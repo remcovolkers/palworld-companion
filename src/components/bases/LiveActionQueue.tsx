@@ -1,6 +1,6 @@
 import React from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
-import { ArrowRight, Check, CheckCircle2, RotateCcw, Sliders, Sparkles, Wrench, Zap } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, RotateCcw, Sliders, Sparkles, Users, Wrench, Zap } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { resolveSpecies } from '../../data/registry';
 import { formatRoiGain, formatSwapGainBadge } from '../../utils/formatters';
@@ -112,7 +112,27 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
               : 'p-3.5 space-y-2.5 flex-1 data-[state=inactive]:hidden'
           }
         >
-          {baseResult.configuredSlotCount === 0 ? (
+          {baseResult.configuredSlotCount === 0 && baseResult.freeActiveWorkers.length > 0 ? (
+            <div className="py-8 px-4 text-center space-y-2.5" data-testid="queue-free-manage-state">
+              <Users className="h-8 w-8 mx-auto text-[var(--sem-paldium)]" />
+              <div className="text-sm font-semibold text-[var(--text-primary)]">
+                Vrij beheer actief ({baseResult.freeActiveWorkers.length} Pals)
+              </div>
+              <p className="text-xs text-[var(--text-secondary)] max-w-[270px] mx-auto leading-relaxed">
+                Zonder vast rol-quota worden er geen swaps afgedwongen. Check &quot;Easy Upgrades&quot; voor trait-groei op je actieve Pals, of voeg optioneel vaste rollen toe.
+              </p>
+              {onOpenBaseSettings && (
+                <button
+                  type="button"
+                  data-testid="queue-free-configure-btn"
+                  onClick={onOpenBaseSettings}
+                  className="mt-1 min-h-9 px-3.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--sem-accent)] font-medium text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Sliders className="h-3.5 w-3.5 text-[var(--text-secondary)]" /> Optioneel rollen toevoegen
+                </button>
+              )}
+            </div>
+          ) : baseResult.configuredSlotCount === 0 ? (
             <div className="py-8 px-4 text-center space-y-2.5" data-testid="queue-empty-base-state">
               <Sliders className="h-8 w-8 mx-auto text-[var(--sem-paldium)]" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">

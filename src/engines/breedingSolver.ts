@@ -486,6 +486,7 @@ export function computeEasyUpgrades(
 ): EasyUpgradeOpportunity[] {
   const opportunities: EasyUpgradeOpportunity[] = [];
   const seenWorkerIds = new Set<string>();
+  const seenSlotPalIds = new Set<string>();
   const ownedSpeciesCounts = new Map<string, number>();
   const ownedCanonicalTraits = new Set<string>();
   const prunedIndexCache = new Map<string, ReturnType<typeof buildPrunedParentIndex>>();
@@ -497,6 +498,7 @@ export function computeEasyUpgrades(
     }
   }
 
+  // Pass 1: Fixed-quota base worker slots
   for (const base of baseResults) {
     for (const slot of base.slots) {
       const worker = slot.currentPal ?? slot.recommendedPal;
@@ -504,6 +506,7 @@ export function computeEasyUpgrades(
       if (!worker || !workerScore) continue;
       if (seenWorkerIds.has(`${base.baseId}:${worker.instanceId}:${slot.role}`)) continue;
       seenWorkerIds.add(`${base.baseId}:${worker.instanceId}:${slot.role}`);
+      seenSlotPalIds.add(worker.instanceId);
 
       const opp = buildUpgradeForSlot(
         base.baseId,
@@ -511,6 +514,46 @@ export function computeEasyUpgrades(
         slot,
         worker,
         workerScore,
+        ownedPals,
+        ownedSpeciesCounts,
+        ownedCanonicalTraits,
+        prunedIndexCache,
+        options,
+      );
+      if (opp && opp.roiGainPct >= 5) {
+        opportunities.push(opp);
+      }
+    }
+  }
+
+  // Pass 2: Quota-free active base workers (inferred strongest work role + base.defaultWorkTraits)
+  for (const base of baseResults) {
+    for (const fw of base.freeActiveWorkers ?? []) {
+      if (fw.inferredScore.totalScore <= 0) continue;
+      if (seenSlotPalIds.has(fw.pal.instanceId)) continue;
+      const dedupKey = `${base.baseId}:${fw.pal.instanceId}:${fw.inferredRole}`;
+      if (seenWorkerIds.has(dedupKey)) continue;
+      seenWorkerIds.add(dedupKey);
+
+      const roleShort =
+        fw.inferredRole === 'ranch_specific' || fw.inferredRole === 'farming'
+          ? 'Ranch'
+          : fw.inferredRole === 'aura_support'
+            ? 'SAN Aura'
+            : fw.inferredRole === 'breeding_pen'
+              ? 'Breeding'
+              : WORK_TYPE_LABELS[fw.inferredRole as WorkType] ?? fw.inferredRole;
+
+      const opp = buildUpgradeForSlot(
+        base.baseId,
+        base.baseName,
+        {
+          role: fw.inferredRole,
+          roleLabel: `${roleShort} · Vrij actief`,
+          desiredTraits: fw.desiredTraits,
+        },
+        fw.pal,
+        fw.inferredScore,
         ownedPals,
         ownedSpeciesCounts,
         ownedCanonicalTraits,
@@ -540,7 +583,7 @@ export function computeEasyUpgrades(
 function buildUpgradeForSlot(
   baseId: string,
   baseName: string,
-  slot: AssignedSlotResult,
+  slot: Pick<AssignedSlotResult, 'role' | 'roleLabel' | 'desiredTraits'>,
   worker: ParsedPal,
   workerScore: ReturnType<typeof evaluatePalForRole>,
   ownedPals: ParsedPal[],

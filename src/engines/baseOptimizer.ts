@@ -7,6 +7,8 @@ import type {
   BaseConfig,
   BaseOptimizationResult,
   BaseRoleSlotConfig,
+  BaseRoleType,
+  FreeBaseWorker,
   GlobalOptimizationResult,
   ParsedPal,
   ScoreBreakdown,
@@ -118,6 +120,67 @@ function solveMaxWeightMatching(weights: number[][]): number[] {
   }
 
   return rowToCol;
+}
+
+const WORK_TIE_PRIORITY: Record<WorkType, number> = {
+  mining: 1,
+  kindling: 2,
+  watering: 3,
+  planting: 4,
+  generating_electricity: 5,
+  handiwork: 6,
+  medicine_production: 7,
+  cooling: 8,
+  farming: 9,
+  gathering: 10,
+  lumbering: 11,
+  transporting: 12,
+};
+
+/**
+ * Infers a Pal's primary work role and top 3 effective suitabilities (incl. ★4 condense + Applied Books)
+ * for quota-free active base workers so they display accurate capabilities and work with Easy Upgrade.
+ */
+export function inferPrimaryRoleForPal(pal: ParsedPal): {
+  inferredRole: BaseRoleType;
+  topSuitabilities: Array<{ workType: WorkType; effectiveLevel: number }>;
+} {
+  const sp = resolveSpecies(pal.speciesId);
+  const condenseBonus = pal.condenseRank >= 4 ? 1 : 0;
+  const entries: Array<{ workType: WorkType; effectiveLevel: number }> = [];
+
+  for (const [k, rawBase] of Object.entries(sp.workSuitabilities)) {
+    if (typeof rawBase === 'number' && rawBase > 0) {
+      const wt = k as WorkType;
+      const books = pal.appliedBooks[wt] ?? 0;
+      entries.push({
+        workType: wt,
+        effectiveLevel: rawBase + condenseBonus + books,
+      });
+    }
+  }
+
+  // Sort by effective level desc; on equal level prefer primary production roles over gathering/lumbering/transporting
+  entries.sort((a, b) => {
+    if (b.effectiveLevel !== a.effectiveLevel) return b.effectiveLevel - a.effectiveLevel;
+    return (WORK_TIE_PRIORITY[a.workType] ?? 99) - (WORK_TIE_PRIORITY[b.workType] ?? 99);
+  });
+
+  const topSuitabilities = entries.slice(0, 3);
+
+  let inferredRole: BaseRoleType;
+  if (sp.auraEffect && /san/i.test(sp.auraEffect)) {
+    // Signature SAN-aura specialists (Shroomer / Shroomer Noct) always evaluate as aura_support
+    inferredRole = 'aura_support';
+  } else if (topSuitabilities[0]) {
+    inferredRole = topSuitabilities[0].workType;
+  } else if (sp.auraEffect) {
+    inferredRole = 'aura_support';
+  } else {
+    inferredRole = 'handiwork';
+  }
+
+  return { inferredRole, topSuitabilities };
 }
 
 /**
@@ -474,6 +537,42 @@ export function optimizeMultiBase(
         : 0;
     const endgamePotentialPct = Math.round(endgameEffSum / denom);
 
+    // Collect ALL real in-game active base Pals from `allPals` (including protected Pals!)
+    // that are NOT matched to any fixed role slot on this base -> quota-free active workers!
+    const allActiveInSaveBase = base.linkedSaveBaseId
+      ? allPals.filter(
+          (p) => p.location.type === 'base' && p.location.baseId === base.linkedSaveBaseId,
+        )
+      : [];
+    const matchedCurrentIds = new Set<string>();
+    for (const cur of currentMatchedToSlot.values()) {
+      matchedCurrentIds.add(cur.pal.instanceId);
+    }
+
+    const freeActiveWorkers: FreeBaseWorker[] = allActiveInSaveBase
+      .filter((p) => !matchedCurrentIds.has(p.instanceId))
+      .sort(
+        (a, b) =>
+          (a.location.slot ?? 999) - (b.location.slot ?? 999) ||
+          a.instanceId.localeCompare(b.instanceId),
+      )
+      .map((pal) => {
+        const { inferredRole, topSuitabilities } = inferPrimaryRoleForPal(pal);
+        const desiredTraits = resolveDesiredTraitsForSlot(base, { role: inferredRole });
+        const inferredScore = evaluatePalForRole(pal, inferredRole, {
+          nightMode247: options.nightMode247,
+          customDesiredTraits: desiredTraits,
+        });
+        return {
+          pal,
+          inferredRole,
+          inferredScore,
+          desiredTraits,
+          topSuitabilities,
+          isProtected: options.protectedPalIds.has(pal.instanceId),
+        };
+      });
+
     baseResults.push({
       baseId: base.id,
       baseName: base.name,
@@ -483,13 +582,27 @@ export function optimizeMultiBase(
       configuredSlotCount: expandedSlots.length,
       assignedCount,
       openCount,
+      activeInSaveCount: allActiveInSaveBase.length,
       currentEfficiencyPct,
       projectedEfficiencyPct,
       avgSuitabilityLevel,
       endgamePotentialPct,
       slots: slotResults,
+      freeActiveWorkers,
       swaps,
     });
+  }
+
+  // Second pass: mark free active workers that another base with fixed quotas wants to recruit
+  const baseNameById = new Map(baseResults.map((b) => [b.baseId, b.baseName]));
+  for (const res of baseResults) {
+    for (const fw of res.freeActiveWorkers) {
+      const targetBaseId = assignedPalIds[fw.pal.instanceId];
+      if (targetBaseId && targetBaseId !== res.baseId) {
+        fw.claimedByBaseId = targetBaseId;
+        fw.claimedByBaseName = baseNameById.get(targetBaseId) ?? 'Andere base';
+      }
+    }
   }
 
   return {

@@ -428,4 +428,47 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
     });
     expect(upgrades).toHaveLength(0);
   });
+
+  it('generates Easy Upgrade opportunities for quota-free active base workers using base.defaultWorkTraits without duplicating fixed-slot workers', () => {
+    const freeWorker: ParsedPal = {
+      instanceId: 'free-farmer',
+      speciesId: 'LilyQueen',
+      gender: 'Female',
+      level: 40,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'save-free-1', baseName: 'Free Base', slot: 1, label: 'Free Base · S.01' },
+    };
+
+    const freeBase = createBaseFromTemplate('custom', 1, 'cfg-free-1', 'save-free-1');
+    freeBase.defaultWorkTraits = ['CraftSpeed_up2', 'PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2', 'Nocturnal'];
+
+    const opt = optimizeMultiBase([freeBase], [freeWorker], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    expect(opt.bases[0]!.configuredSlotCount).toBe(0);
+    expect(opt.bases[0]!.freeActiveWorkers).toHaveLength(1);
+
+    const upgrades = computeEasyUpgrades(opt.bases, [freeWorker], {
+      mode: 'same_species',
+      goalProfile: 'endgame_bis',
+      nightMode247: true,
+      surgery: {
+        enabled: true,
+        unlockedVendorImplants: ['CraftSpeed_up2'],
+      },
+    });
+
+    const freeOpp = upgrades.find((u) => u.currentPal.instanceId === 'free-farmer');
+    expect(freeOpp).toBeDefined();
+    expect(freeOpp!.roleLabel).toContain('Vrij actief');
+    expect(freeOpp!.targetTraits).toContain('PAL_Sanity_Down_2');
+    expect(freeOpp!.targetTraits).toContain('PAL_FullStomach_Down_2');
+  });
 });

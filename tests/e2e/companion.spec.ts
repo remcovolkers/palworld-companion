@@ -759,4 +759,97 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     await assertNoHorizontalOverflow(page, `${testInfo.project.name}:active-first-after-apply`);
     expect(consoleErrors).toEqual([]);
   });
+
+  test('9. Quota-Free Active Base Workers (Vrij beheer) & Partial-Quota Remaining Pals (Desktop + Mobile)', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await bootDemoSave(page);
+
+    // Clear all fixed roles on the save-linked Mining Outpost -> must show ALL active base Pals under Vrij beheer!
+    await page.getByTestId('open-base-settings').click();
+    const settingsModal = page.getByTestId('base-settings-modal');
+    await expect(settingsModal).toBeVisible();
+    await settingsModal.getByTestId('clear-base-roles-btn').click();
+    await settingsModal.getByTestId('base-settings-done-btn').click();
+    await expect(settingsModal).toHaveCount(0);
+
+    // Must NOT show empty-base-state; MUST show free-manage-banner + free-workers-section with active Pals
+    await expect(page.getByTestId('empty-base-state')).toHaveCount(0);
+    await expect(page.getByTestId('free-manage-banner')).toBeVisible();
+    const freeSection = page.getByTestId('free-workers-section');
+    await expect(freeSection).toBeVisible();
+    const initialFreeCards = freeSection.locator('[data-testid^="free-worker-card-"]');
+    const freeCount = await initialFreeCards.count();
+    expect(freeCount).toBeGreaterThanOrEqual(8);
+
+    // Base Priority Card shows "Vrij · N actief" badge (never "Leeg") & no OS lock emoji in subtitle
+    await expect(page.getByTestId('base-priority-strip')).toContainText(`Vrij · ${freeCount} actief`);
+    await expect(freeSection).not.toContainText('🔒');
+
+    if (!isMobile) {
+      await expect(page.getByTestId('queue-free-manage-state')).toBeVisible();
+      await expect(page.getByTestId('queue-free-manage-state')).toContainText(`Vrij beheer actief (${freeCount} Pals)`);
+    } else {
+      const mobileBar = page.getByTestId('mobile-queue-trigger');
+      await expect(mobileBar).toContainText(`Vrij · ${freeCount} actief`);
+      // P1-1: verify mobile floating bar text fits with 0px truncation/ellipsis!
+      const barClipped = await page.getByTestId('mobile-free-bar-label').evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+      expect(barClipped, 'Mobile free-manage bar label truncated/clipped on 390px').toBe(false);
+    }
+
+    // P1-2: verify 24/7 / Overdag indicators stay right-aligned on FreeWorkerCards (never drop to left-aligned 2nd line)
+    const uptimeMisaligned = await freeSection.evaluate((sec) => {
+      const cards = Array.from(sec.querySelectorAll('[data-testid^="free-worker-card-"]'));
+      const bad: string[] = [];
+      for (const card of cards) {
+        const ind = card.querySelector('[data-testid="uptime-indicator-247"], [data-testid="uptime-indicator-daytime"]');
+        if (!ind) continue;
+        const cRect = card.getBoundingClientRect();
+        const iRect = ind.getBoundingClientRect();
+        // Indicator must stay in the right half of the card (right edge within 24px of card right edge)
+        if (cRect.right - iRect.right > 28) {
+          bad.push(`${card.getAttribute('data-testid')}: gap=${Math.round(cRect.right - iRect.right)}px`);
+        }
+      }
+      return bad;
+    });
+    expect(uptimeMisaligned, 'FreeWorkerCard uptime indicator wrapped left').toEqual([]);
+
+    await assertAllImagesLoaded(page);
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:free-manage-view`);
+
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/${testInfo.project.name}-7a-free-base-active-workers.png`,
+      fullPage: false,
+    });
+
+    // Lock-protect first free Pal -> stays visible with "Blijft hier" & aria-pressed="true"
+    const firstProtectBtn = initialFreeCards.first().locator('[data-testid^="protect-free-pal-"]');
+    await firstProtectBtn.click();
+    await expect(firstProtectBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(initialFreeCards.first()).toContainText('Blijft hier');
+    expect(await freeSection.locator('[data-testid^="free-worker-card-"]').count()).toBe(freeCount);
+
+    // Add partial quota (+ Eigen food productie = 4 slots) -> remaining active Pals stay visible under "Vrij actief"
+    await page.getByTestId('free-banner-add-food-btn').click();
+    await expect(page.getByTestId('free-manage-banner')).toHaveCount(0);
+    await expect(page.getByTestId('role-filter-free')).toBeVisible();
+    await expect(page.getByTestId('free-workers-section')).toContainText('Overige actieve Pals · Zonder vast quota');
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:partial-quota-view`);
+
+    // Filter to only "Vrij actief" and capture screenshot
+    await page.getByTestId('role-filter-free').click();
+    await page.getByTestId('free-workers-section').scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/${testInfo.project.name}-7b-partial-quota-free-workers.png`,
+      fullPage: false,
+    });
+
+    expect(consoleErrors).toEqual([]);
+  });
 });

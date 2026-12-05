@@ -1,12 +1,14 @@
 import React from 'react';
 
 interface EfficiencyRingProps {
-  value: number; // 0..100 (Roster Fit %)
+  value: number; // 0..100 (Roster Fit % or occupancy % in paldium mode)
   size?: number;
   strokeWidth?: number;
   subtitle?: string;
   tooltip?: string;
-  emptyLabel?: string; // Renders neutral placeholder ring when a base has 0 configured roles
+  emptyLabel?: string; // Renders neutral placeholder ring when a base has 0 roles & 0 active Pals
+  centerLabel?: string; // Optional custom center text (e.g. '10/15' for Vrij beheer)
+  tone?: 'auto' | 'paldium';
 }
 
 export const EfficiencyRing: React.FC<EfficiencyRingProps> = ({
@@ -16,6 +18,8 @@ export const EfficiencyRing: React.FC<EfficiencyRingProps> = ({
   subtitle,
   tooltip,
   emptyLabel,
+  centerLabel,
+  tone = 'auto',
 }) => {
   const isEmpty = Boolean(emptyLabel);
   const clamped = Math.max(0, Math.min(100, Math.round(value)));
@@ -26,11 +30,13 @@ export const EfficiencyRing: React.FC<EfficiencyRingProps> = ({
   // Strict color semantics: emerald for optimal >=80%, amber for action needed 55..79%, coral <55%
   const strokeColor = isEmpty
     ? 'var(--border-strong)'
-    : clamped >= 80
-      ? 'var(--sem-optimal)'
-      : clamped >= 55
-        ? 'var(--sem-action)'
-        : 'var(--sem-action-coral)';
+    : tone === 'paldium'
+      ? 'var(--sem-paldium)'
+      : clamped >= 80
+        ? 'var(--sem-optimal)'
+        : clamped >= 55
+          ? 'var(--sem-action)'
+          : 'var(--sem-action-coral)';
 
   return (
     <div
@@ -40,7 +46,13 @@ export const EfficiencyRing: React.FC<EfficiencyRingProps> = ({
       <div
         className="relative inline-flex items-center justify-center shrink-0"
         style={{ width: size, height: size }}
-        aria-label={isEmpty ? 'Geen rollen ingesteld' : `Roster Fit ${clamped}%`}
+        aria-label={
+          isEmpty
+            ? 'Geen rollen ingesteld'
+            : centerLabel
+              ? `${centerLabel} ${subtitle ?? ''}`.trim()
+              : `Roster Fit ${clamped}%`
+        }
       >
         <svg width={size} height={size} className="-rotate-90">
           <circle
@@ -62,16 +74,16 @@ export const EfficiencyRing: React.FC<EfficiencyRingProps> = ({
               strokeDasharray={circumference}
               strokeDashoffset={dashOffset}
               strokeLinecap="round"
-              className="transition-all duration-300"
+              className="transition-[stroke-dashoffset] duration-300"
             />
           )}
         </svg>
         <span
-          className={`absolute font-mono-tabular text-xs font-bold ${
-            isEmpty ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
-          }`}
+          className={`absolute font-mono-tabular font-bold ${
+            centerLabel ? 'text-[11px]' : 'text-xs'
+          } ${isEmpty ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}
         >
-          {isEmpty ? '—' : `${clamped}%`}
+          {isEmpty ? '—' : (centerLabel ?? `${clamped}%`)}
         </span>
       </div>
       {(emptyLabel || subtitle) && (

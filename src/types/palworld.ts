@@ -265,6 +265,17 @@ export interface SwapActionItem {
   sourceCoord: string; // e.g. 'P.4 · S.12'
 }
 
+export interface FreeBaseWorker {
+  pal: ParsedPal;
+  inferredRole: BaseRoleType;
+  inferredScore: ScoreBreakdown;
+  desiredTraits?: string[];
+  topSuitabilities: Array<{ workType: WorkType; effectiveLevel: number }>;
+  isProtected: boolean;
+  claimedByBaseId?: string;
+  claimedByBaseName?: string;
+}
+
 export interface BaseOptimizationResult {
   baseId: string;
   baseName: string;
@@ -274,11 +285,13 @@ export interface BaseOptimizationResult {
   configuredSlotCount: number; // Expanded worker slots configured via base.roles (0 when empty)
   assignedCount: number;
   openCount: number;
+  activeInSaveCount: number; // Total real in-game active workers in linked save base
   currentEfficiencyPct: number;   // Roster Fit % (current vs best possible from owned roster)
   projectedEfficiencyPct: number; // Roster Fit % after applying swaps (up to 100%)
   avgSuitabilityLevel?: number;   // Average effective work suitability Lv of assigned workers
   endgamePotentialPct?: number;   // Secondary tooltip telemetry vs endgame meta ceiling
   slots: AssignedSlotResult[];
+  freeActiveWorkers: FreeBaseWorker[]; // Active save-base Pals not bound to any fixed role quota
   swaps: SwapActionItem[];
 }
 

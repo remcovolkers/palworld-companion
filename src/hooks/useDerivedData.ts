@@ -168,6 +168,7 @@ export function useDerivedCompanionData() {
 
     for (const pal of filteredPals) {
       if (pal.location.type === 'party') continue;
+      if (pal.location.type === 'base') continue; // Never count active base workers (incl. quota-free bases) as condense fodder
       if (assigned[pal.instanceId]) continue;
       if (protectedSet.has(pal.instanceId)) continue;
       if (traitDonorMap.has(pal.instanceId)) continue;

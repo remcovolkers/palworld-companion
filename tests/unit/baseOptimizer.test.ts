@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSwapReasonLine, optimizeMultiBase } from '../../src/engines/baseOptimizer';
+import { buildSwapReasonLine, inferPrimaryRoleForPal, optimizeMultiBase } from '../../src/engines/baseOptimizer';
 import { evaluatePalForRole } from '../../src/engines/workScore';
 import {
   createBaseFromTemplate,
@@ -550,5 +550,108 @@ describe('Global Multi-Base Allocator (baseOptimizer.ts)', () => {
       'Mozzarina',
     );
     expect(ranchReason).toContain('0% → +50% WS');
+  });
+
+  it('surfaces all active save-base Pals as freeActiveWorkers on 0-role & partial-quota bases, tracks cross-base claims, and honors protection', () => {
+    const demo = createDemoSaveSnapshot();
+    const miningWorkers = demo.pals.filter(
+      (p) => p.location.type === 'base' && p.location.baseId === 'save-base-mining-02',
+    );
+    expect(miningWorkers.length).toBeGreaterThan(5);
+
+    // 1. 0 fixed roles on a save-linked base (#1 free, #2 fixed Main Production)
+    const freeBase = createBaseFromTemplate('custom', 1, 'b-free-mining', 'save-base-mining-02');
+    const fixedBase = createBaseFromTemplate('main_production', 2, 'b-fixed-main', 'save-base-main-01');
+    const optFree = optimizeMultiBase([freeBase, fixedBase], demo.pals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    const freeRes = optFree.bases[0]!;
+    expect(freeRes.configuredSlotCount).toBe(0);
+    expect(freeRes.swaps).toHaveLength(0);
+    expect(freeRes.activeInSaveCount).toBe(miningWorkers.length);
+    expect(freeRes.freeActiveWorkers.length).toBe(miningWorkers.length);
+    // Sorted by in-game slot ascending
+    for (let i = 1; i < freeRes.freeActiveWorkers.length; i++) {
+      expect(freeRes.freeActiveWorkers[i]!.pal.location.slot ?? 999).toBeGreaterThanOrEqual(
+        freeRes.freeActiveWorkers[i - 1]!.pal.location.slot ?? 0,
+      );
+    }
+    // Check inferPrimaryRoleForPal includes ★4 condense + Applied Books
+    const digtoiseWithBook = miningWorkers.find((p) => p.nickname === 'Old Faithful')!;
+    const inferred = inferPrimaryRoleForPal(digtoiseWithBook);
+    expect(inferred.inferredRole).toBe('mining');
+    expect(inferred.topSuitabilities[0]!.effectiveLevel).toBeGreaterThanOrEqual(4);
+
+    // ★4 Shroomer Noct (base work Lv 2 -> effective Lv 3) must STILL infer aura_support, while Lv 3 base Lullu infers planting
+    const shroomer4Star: ParsedPal = {
+      ...digtoiseWithBook,
+      instanceId: 'shroom-4star',
+      speciesId: 'MushroomDragon_Dark',
+      condenseRank: 4,
+      appliedBooks: {},
+    };
+    const lulluWorker: ParsedPal = {
+      ...shroomer4Star,
+      instanceId: 'lullu-1',
+      speciesId: 'LeafPrincess',
+      condenseRank: 0,
+    };
+    expect(inferPrimaryRoleForPal(shroomer4Star).inferredRole).toBe('aura_support');
+    expect(inferPrimaryRoleForPal(lulluWorker).inferredRole).toBe('planting');
+
+    // 2. Partial quota (only 2 Mining slots) leaves remaining active workers in freeActiveWorkers without duplicates
+    const partialBase = createBaseFromTemplate('custom', 1, 'b-partial-mining', 'save-base-mining-02');
+    partialBase.roles = [{ id: 'r-m2', role: 'mining', label: 'Mining', count: 2, pinnedPalIds: {} }];
+    const optPartial = optimizeMultiBase([partialBase], demo.pals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const partialRes = optPartial.bases[0]!;
+    expect(partialRes.configuredSlotCount).toBe(2);
+    expect(partialRes.freeActiveWorkers.length).toBe(miningWorkers.length - 2);
+    const fixedCurrentIds = new Set(partialRes.slots.map((s) => s.currentPal?.instanceId).filter(Boolean));
+    for (const fw of partialRes.freeActiveWorkers) {
+      expect(fixedCurrentIds.has(fw.pal.instanceId)).toBe(false);
+    }
+
+    // 3. Cross-base claim detection & 🔒 protection keeps Pal visible on free base while blocking recruitment
+    const freePal: ParsedPal = {
+      instanceId: 'free-anubis',
+      speciesId: 'Anubis',
+      gender: 'Male',
+      level: 50,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 4,
+      workSpeedSoulRank: 0,
+      passives: ['CraftSpeed_up3', 'CraftSpeed_up2'],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'save-free', baseName: 'Vrije Base', slot: 1, label: 'Vrije Base · S.01' },
+    };
+    const b1Free = createBaseFromTemplate('custom', 1, 'cfg-free', 'save-free');
+    const b2Fixed = createBaseFromTemplate('custom', 2, 'cfg-fixed', 'save-fixed');
+    b2Fixed.roles = [{ id: 'r-hw', role: 'handiwork', label: 'Handiwork', count: 1, pinnedPalIds: {} }];
+
+    const claimedOpt = optimizeMultiBase([b1Free, b2Fixed], [freePal], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    expect(claimedOpt.bases[0]!.freeActiveWorkers[0]!.claimedByBaseId).toBe('cfg-fixed');
+    expect(claimedOpt.bases[0]!.freeActiveWorkers[0]!.claimedByBaseName).toBe(b2Fixed.name);
+
+    const protectedOpt = optimizeMultiBase([b1Free, b2Fixed], [freePal], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(['free-anubis']),
+    });
+    expect(protectedOpt.bases[0]!.freeActiveWorkers).toHaveLength(1);
+    expect(protectedOpt.bases[0]!.freeActiveWorkers[0]!.isProtected).toBe(true);
+    expect(protectedOpt.bases[0]!.freeActiveWorkers[0]!.claimedByBaseId).toBeUndefined();
+    expect(protectedOpt.bases[1]!.assignedCount).toBe(0);
   });
 });

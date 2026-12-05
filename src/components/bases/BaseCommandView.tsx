@@ -12,6 +12,7 @@ import {
   Sliders,
   Sun,
   Unlock,
+  Users,
   UtensilsCrossed,
   Wheat,
   Wrench,
@@ -32,6 +33,7 @@ import type {
   BaseOptimizationResult,
   BaseRoleType,
   EasyUpgradeOpportunity,
+  FreeBaseWorker,
   GlobalOptimizationResult,
   WorkType,
 } from '../../types/palworld';
@@ -65,6 +67,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
   const moveBasePriority = useAppStore((s) => s.moveBasePriority);
   const applyBaseModule = useAppStore((s) => s.applyBaseModule);
   const togglePinPal = useAppStore((s) => s.togglePinPal);
+  const toggleProtectedPal = useAppStore((s) => s.toggleProtectedPal);
   const openUpgradeForPal = useAppStore((s) => s.openUpgradeForPal);
   const appliedSwapIds = useAppStore((s) => s.appliedSwapIds);
   const mobileQueueOpen = useAppStore((s) => s.mobileQueueOpen);
@@ -98,8 +101,11 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
   }, [sameSpeciesUpgrades, activeBaseResult]);
 
   // Guard against stale roleFilter if the previously filtered role was removed or cleared
+  const hasFreeWorkers = (activeBaseResult?.freeActiveWorkers.length ?? 0) > 0;
   const effectiveRoleFilter =
-    roleFilter === 'all' || Boolean(activeBaseConfig?.roles.some((r) => r.id === roleFilter))
+    roleFilter === 'all' ||
+    (roleFilter === '__free__' && hasFreeWorkers) ||
+    Boolean(activeBaseConfig?.roles.some((r) => r.id === roleFilter))
       ? roleFilter
       : 'all';
 
@@ -136,13 +142,27 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
   const { pendingCount: pendingSwapsCount, liveEfficiencyPct: activeLiveEfficiencyPct } =
     computeLiveEfficiencyPct(activeBaseResult, appliedSet);
 
+  const isActiveFreeOnlyBase =
+    activeBaseResult.configuredSlotCount === 0 && activeBaseResult.freeActiveWorkers.length > 0;
+  const isActiveTrulyEmptyBase =
+    activeBaseResult.configuredSlotCount === 0 && activeBaseResult.freeActiveWorkers.length === 0;
+
+  const totalDisplayedWorkers = optimization.bases.reduce(
+    (sum, b) => sum + b.assignedCount + b.freeActiveWorkers.length,
+    0,
+  );
+  const totalAvailableSlots = optimization.bases.reduce(
+    (sum, b) => sum + Math.max(0, b.maxSlots - b.reservedBreedingSlots),
+    0,
+  );
+
   return (
     <div className="space-y-5 pb-36 lg:pb-0" data-testid="base-command-view">
       {/* Top Section Header + Add Template */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            Base Priority Index · {sortedBases.length} Actieve Bases · {optimization.totalAssigned}/{optimization.totalCapacity} Slots
+            Base Priority Index · {sortedBases.length} Actieve Bases · {totalDisplayedWorkers}/{totalAvailableSlots} Slots
           </div>
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight mt-0.5">
             Multi-Base Command
@@ -190,7 +210,10 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
           const res = optimization.bases.find((b) => b.baseId === baseCfg.id);
           if (!res) return null;
           const isSelected = baseCfg.id === activeBaseConfig.id;
-          const isEmptyBase = res.configuredSlotCount === 0;
+          const freeCount = res.freeActiveWorkers.length;
+          const isFreeManageBase = res.configuredSlotCount === 0 && freeCount > 0;
+          const isEmptyBase = res.configuredSlotCount === 0 && freeCount === 0;
+          const availableSlots = Math.max(0, res.maxSlots - res.reservedBreedingSlots);
           const { pendingCount, liveEfficiencyPct } = computeLiveEfficiencyPct(res, appliedSet);
           const ranchSpecies = baseCfg.roles
             .filter(
@@ -206,11 +229,15 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
               ? `Gem. Lv ${res.avgSuitabilityLevel.toFixed(1)}`
               : undefined;
 
-          const ringTooltip = `Roster Fit: ${liveEfficiencyPct}% van optimaal uit jouw eigen Pals${
-            res.endgamePotentialPct !== undefined
-              ? ` · Endgame plafond: ${res.endgamePotentialPct}%`
-              : ''
-          }`;
+          const ringTooltip = isFreeManageBase
+            ? `Vrij beheer: ${freeCount} van ${availableSlots} slots actief zonder vast rol-quota`
+            : `Roster Fit: ${liveEfficiencyPct}% van optimaal uit jouw eigen Pals${
+                freeCount > 0 ? ` · +${freeCount} vrij actief` : ''
+              }${
+                res.endgamePotentialPct !== undefined
+                  ? ` · Endgame plafond: ${res.endgamePotentialPct}%`
+                  : ''
+              }`;
 
           return (
             <div
@@ -236,6 +263,17 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                   {isEmptyBase ? (
                     <span className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                       Leeg
+                    </span>
+                  ) : isFreeManageBase ? (
+                    <span
+                      className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded border"
+                      style={{
+                        backgroundColor: 'var(--sem-paldium-soft)',
+                        borderColor: 'var(--sem-paldium-border)',
+                        color: 'var(--sem-paldium)',
+                      }}
+                    >
+                      Vrij · {freeCount} actief
                     </span>
                   ) : pendingCount === 0 ? (
                     <span
@@ -311,10 +349,14 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono-tabular text-[var(--text-secondary)]">
                   <span>
                     {isEmptyBase
-                      ? `0 rollen · ${res.maxSlots - res.reservedBreedingSlots} slots vrij`
-                      : `${res.assignedCount}/${res.maxSlots - res.reservedBreedingSlots} workers`}
+                      ? `0 rollen · ${availableSlots} slots vrij`
+                      : isFreeManageBase
+                        ? `${freeCount}/${availableSlots} actief · vrij beheer`
+                        : freeCount > 0
+                          ? `${res.assignedCount} vast + ${freeCount} vrij / ${availableSlots}`
+                          : `${res.assignedCount}/${availableSlots} workers`}
                   </span>
-                  {!isEmptyBase && res.projectedEfficiencyPct > liveEfficiencyPct && (
+                  {!isEmptyBase && !isFreeManageBase && res.projectedEfficiencyPct > liveEfficiencyPct && (
                     <span style={{ color: 'var(--sem-optimal)' }} className="font-semibold">
                       → {res.projectedEfficiencyPct}%
                     </span>
@@ -345,9 +387,15 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
               </div>
 
               <EfficiencyRing
-                value={liveEfficiencyPct}
+                value={
+                  isFreeManageBase
+                    ? Math.round((freeCount / Math.max(1, availableSlots)) * 100)
+                    : liveEfficiencyPct
+                }
                 size={56}
-                subtitle={isEmptyBase ? undefined : avgLvLabel}
+                tone={isFreeManageBase ? 'paldium' : 'auto'}
+                centerLabel={isFreeManageBase ? `${freeCount}/${availableSlots}` : undefined}
+                subtitle={isEmptyBase ? undefined : isFreeManageBase ? 'Vrij beheer' : avgLvLabel}
                 emptyLabel={isEmptyBase ? '0 rollen' : undefined}
                 tooltip={isEmptyBase ? 'Nog geen rollen ingesteld voor deze base' : ringTooltip}
               />
@@ -358,9 +406,9 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
 
       {/* Main Split Workspace: Left Roster (64%) + Right Docked Live Action Queue (36%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT COLUMN: Role Filter + Grouped Pal Worker Cards (or Empty-Base Onboarding) */}
+        {/* LEFT COLUMN: Role Filter + Grouped Pal Worker Cards / Free Active Workers / Empty Onboarding */}
         <div className="lg:col-span-8 space-y-4 min-w-0">
-          {activeBaseResult.configuredSlotCount === 0 ? (
+          {isActiveTrulyEmptyBase ? (
             <section
               data-testid="empty-base-state"
               className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 sm:p-8 text-center space-y-4"
@@ -422,6 +470,107 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                 </button>
               </div>
             </section>
+          ) : isActiveFreeOnlyBase ? (
+            <>
+              {/* Slim Single-Row Optional Action Strip for Vrij Beheer (keeps active Pals right in view!) */}
+              <div
+                data-testid="free-manage-banner"
+                className="rounded-xl border border-[var(--sem-paldium-border)] bg-[var(--bg-surface)] px-3.5 py-2.5 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2.5"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-display font-semibold text-sm text-[var(--text-primary)] whitespace-nowrap">
+                      Vrij beheer
+                    </span>
+                    <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
+                      {activeBaseResult.freeActiveWorkers.length} Pals zonder vast rol-quota
+                    </span>
+                  </div>
+                  {activeBaseConfig.defaultWorkTraits && activeBaseConfig.defaultWorkTraits.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                      <span className="font-mono-tabular text-[10px] text-[var(--text-muted)] mr-0.5">
+                        Base-traits:
+                      </span>
+                      {activeBaseConfig.defaultWorkTraits.map((tid) => (
+                        <TraitPill key={tid} passiveId={tid} compact />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full xl:shrink-0">
+                  <button
+                    type="button"
+                    data-testid="free-banner-add-food-btn"
+                    onClick={() => applyBaseModule(activeBaseConfig.id, 'self_food')}
+                    className="min-h-9 px-2.5 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] hover:brightness-110 font-semibold text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <UtensilsCrossed className="h-3.5 w-3.5 shrink-0" /> + Eigen food productie
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="free-banner-add-ranch-btn"
+                    onClick={() => applyBaseModule(activeBaseConfig.id, 'cake_ranch')}
+                    className="min-h-9 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <Wheat className="h-3.5 w-3.5 text-[var(--sem-gold)] shrink-0" /> + Cake &amp; Ranch
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="free-banner-configure-btn"
+                    onClick={() => {
+                      setSettingsFocusRoleId(null);
+                      setSettingsOpen(true);
+                    }}
+                    className="min-h-9 px-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] hover:border-[var(--sem-accent)] text-[var(--text-primary)] font-medium text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <Sliders className="h-3.5 w-3.5 text-[var(--text-secondary)] shrink-0" /> Base &amp; Traits
+                  </button>
+                </div>
+              </div>
+
+              {/* Active Pals Without Fixed Quota */}
+              <section
+                data-testid="free-workers-section"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="h-8 w-8 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] flex items-center justify-center shrink-0">
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="font-display font-semibold text-base text-[var(--text-primary)] truncate">
+                        Actieve Pals op deze base ({activeBaseResult.freeActiveWorkers.length})
+                      </h2>
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        Zonder vast rol-quota · klik op{' '}
+                        <Lock
+                          className="inline h-3 w-3 align-text-bottom mx-0.5 text-[var(--text-primary)]"
+                          aria-hidden="true"
+                        />{' '}
+                        om een Pal op deze base te houden
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+                  {activeBaseResult.freeActiveWorkers.map((fw) => (
+                    <FreeWorkerCard
+                      key={fw.pal.instanceId}
+                      worker={fw}
+                      onToggleProtect={(palId) => toggleProtectedPal(palId)}
+                      onUpgrade={(palId) => openUpgradeForPal(palId)}
+                      onNavigateToBase={(baseId) => {
+                        setSelectedBaseId(baseId);
+                        setRoleFilter('all');
+                      }}
+                    />
+                  ))}
+                </div>
+              </section>
+            </>
           ) : (
             <>
               {/* Role Filter Pills: flex-wrap on desktop (no clipped pill!), horizontal scroll + right fade on mobile */}
@@ -436,7 +585,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    Alle rollen ({activeBaseResult.slots.length})
+                    Alle rollen ({activeBaseResult.slots.length + activeBaseResult.freeActiveWorkers.length})
                   </button>
                   {activeBaseConfig.roles.map((rc) => {
                     const isAct = effectiveRoleFilter === rc.id;
@@ -458,6 +607,21 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                       </button>
                     );
                   })}
+                  {activeBaseResult.freeActiveWorkers.length > 0 && (
+                    <button
+                      type="button"
+                      data-testid="role-filter-free"
+                      onClick={() => setRoleFilter('__free__')}
+                      className={`min-h-9 px-3 rounded-md text-xs font-mono-tabular font-medium whitespace-nowrap border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        effectiveRoleFilter === '__free__'
+                          ? 'border-[var(--sem-paldium)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] font-semibold'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Users className="h-3.5 w-3.5" />
+                      <span>Vrij actief ({activeBaseResult.freeActiveWorkers.length})</span>
+                    </button>
+                  )}
                 </div>
                 <div
                   aria-hidden="true"
@@ -516,6 +680,51 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                   </div>
                 </section>
               ))}
+
+              {/* Remaining Free Active Workers on Partial-Quota Bases */}
+              {activeBaseResult.freeActiveWorkers.length > 0 &&
+                (effectiveRoleFilter === 'all' || effectiveRoleFilter === '__free__') && (
+                  <section
+                    data-testid="free-workers-section"
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-8 w-8 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] flex items-center justify-center shrink-0">
+                          <Users className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className="font-display font-semibold text-base text-[var(--text-primary)] truncate">
+                            Overige actieve Pals · Zonder vast quota ({activeBaseResult.freeActiveWorkers.length})
+                          </h2>
+                          <p className="text-xs text-[var(--text-secondary)]">
+                            Actief op deze base naast je vaste rollen · klik op{' '}
+                            <Lock
+                              className="inline h-3 w-3 align-text-bottom mx-0.5 text-[var(--text-primary)]"
+                              aria-hidden="true"
+                            />{' '}
+                            om een Pal op deze base te houden
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+                      {activeBaseResult.freeActiveWorkers.map((fw) => (
+                        <FreeWorkerCard
+                          key={fw.pal.instanceId}
+                          worker={fw}
+                          onToggleProtect={(palId) => toggleProtectedPal(palId)}
+                          onUpgrade={(palId) => openUpgradeForPal(palId)}
+                          onNavigateToBase={(baseId) => {
+                            setSelectedBaseId(baseId);
+                            setRoleFilter('all');
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
             </>
           )}
         </div>
@@ -535,7 +744,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
 
       {/* MOBILE / TABLET (<1024px): Sticky Floating Bar + Bottom Sheet Action Queue */}
       <div className="lg:hidden fixed bottom-[4.4rem] md:bottom-4 inset-x-3 z-30">
-        {activeBaseResult.configuredSlotCount === 0 ? (
+        {isActiveTrulyEmptyBase ? (
           <button
             type="button"
             data-testid="mobile-queue-trigger"
@@ -555,6 +764,28 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 rounded bg-white/12 whitespace-nowrap shrink-0">
               Inrichten
+            </span>
+          </button>
+        ) : isActiveFreeOnlyBase ? (
+          <button
+            type="button"
+            data-testid="mobile-queue-trigger"
+            onClick={() => setMobileQueueOpen(true)}
+            className="w-full min-h-12 px-3.5 rounded-xl border border-[var(--border-strong)] shadow-xl flex items-center justify-between gap-2 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bg-header)',
+              color: 'var(--text-on-header)',
+            }}
+          >
+            <div className="flex items-center gap-2 font-mono-tabular text-xs font-semibold min-w-0">
+              <span className="h-2.5 w-2.5 rounded-full shrink-0 bg-[var(--sem-paldium)]" />
+              <span data-testid="mobile-free-bar-label" className="truncate">
+                Vrij · {activeBaseResult.freeActiveWorkers.length} actief
+                {baseUpgrades.length > 0 ? ` · ${baseUpgrades.length} Upgrades` : ''}
+              </span>
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded bg-white/12 whitespace-nowrap shrink-0">
+              Queue
             </span>
           </button>
         ) : (
@@ -1133,6 +1364,241 @@ const WorkerSlotCard: React.FC<WorkerSlotCardProps> = ({
           </button>
         </div>
       ) : null}
+    </div>
+  );
+};
+
+interface FreeWorkerCardProps {
+  worker: FreeBaseWorker;
+  onToggleProtect: (palInstanceId: string) => void;
+  onUpgrade: (palInstanceId: string) => void;
+  onNavigateToBase: (baseId: string) => void;
+}
+
+const FreeWorkerCard: React.FC<FreeWorkerCardProps> = ({
+  worker,
+  onToggleProtect,
+  onUpgrade,
+  onNavigateToBase,
+}) => {
+  const { pal, inferredRole, inferredScore, topSuitabilities, isProtected, claimedByBaseId, claimedByBaseName } =
+    worker;
+  const sp = resolveSpecies(pal.speciesId);
+  const hasBooks = Object.values(pal.appliedBooks).some((v) => (v ?? 0) > 0);
+  const slotTag =
+    pal.location.type === 'base' && pal.location.slot
+      ? `S.${String(pal.location.slot).padStart(2, '0')}`
+      : null;
+
+  return (
+    <div
+      data-testid={`free-worker-card-${pal.instanceId}`}
+      className="h-full rounded-lg border p-3.5 flex flex-col gap-2.5"
+      style={{
+        backgroundColor: 'var(--bg-worker-card)',
+        borderColor: isProtected ? 'var(--sem-paldium-border)' : 'var(--border-subtle)',
+      }}
+    >
+      {/* Layer 1: Avatar + Name + Elements + Active Slot + Lock Protect */}
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <PalAvatar
+            speciesId={pal.speciesId}
+            size="md"
+            isAlpha={pal.isAlpha}
+            isLucky={pal.isLucky}
+          />
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-display font-semibold text-sm text-[var(--text-primary)] truncate">
+                {sp.name}
+              </span>
+              {pal.nickname && (
+                <span className="text-xs text-[var(--text-muted)] truncate">
+                  &ldquo;{pal.nickname}&rdquo;
+                </span>
+              )}
+              {pal.condenseRank > 0 && (
+                <span
+                  className="font-mono-tabular text-xs font-bold"
+                  style={{ color: 'var(--sem-gold)' }}
+                  title={`Condense Rank ${pal.condenseRank} sterren`}
+                >
+                  ★{pal.condenseRank}
+                </span>
+              )}
+              <span className="text-xs text-[var(--text-muted)]">
+                {pal.gender === 'Male' ? '♂' : pal.gender === 'Female' ? '♀' : ''}
+              </span>
+              <div className="inline-flex items-center gap-0.5">
+                {sp.elements.slice(0, 2).map((el) => (
+                  <ElementBadge key={el} element={el} size="xs" />
+                ))}
+              </div>
+              {hasBooks && (
+                <span
+                  title="Bevat Applied Work Suitability Books"
+                  className="inline-flex items-center gap-0.5 font-mono-tabular text-[10px] font-semibold px-1.5 py-0.5 rounded border"
+                  style={{
+                    backgroundColor: 'var(--sem-action-soft)',
+                    borderColor: 'var(--sem-action-border)',
+                    color: 'var(--sem-action)',
+                  }}
+                >
+                  <AlertTriangle className="h-3 w-3" /> Book
+                </span>
+              )}
+            </div>
+
+            <div className="mt-0.5 flex items-center gap-1.5 flex-wrap text-[11px] font-mono-tabular text-[var(--text-muted)]">
+              <span>
+                Actief op base{slotTag ? ` · ${slotTag}` : ''} · Lv.{pal.level}
+              </span>
+              {isProtected && (
+                <span
+                  className="px-1.5 py-0.2 rounded font-semibold"
+                  style={{
+                    backgroundColor: 'var(--sem-paldium-soft)',
+                    color: 'var(--sem-paldium)',
+                  }}
+                >
+                  Blijft hier
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Protect Lock: keeps this free worker on this base (blocks other bases from recruiting it) */}
+        <button
+          type="button"
+          data-testid={`protect-free-pal-${pal.instanceId}`}
+          aria-pressed={isProtected}
+          onClick={() => onToggleProtect(pal.instanceId)}
+          aria-label={
+            isProtected
+              ? `Geef ${sp.name} weer vrij voor andere bases`
+              : `Houd ${sp.name} op deze base (niet uitlenen aan andere bases)`
+          }
+          title={
+            isProtected
+              ? 'Beschermd op deze base — klik om weer vrij te geven'
+              : `Houd ${sp.name} op deze base (niet uitlenen aan andere bases)`
+          }
+          className={`min-h-10 min-w-10 sm:min-h-9 sm:min-w-9 rounded-md border inline-flex items-center justify-center shrink-0 cursor-pointer ${
+            isProtected
+              ? 'border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)]'
+              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          {isProtected ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+        </button>
+      </div>
+
+      {/* Optional Clickable Cross-Base Claim Badge */}
+      {claimedByBaseId && claimedByBaseName && (
+        <div className="flex items-center min-w-0">
+          <button
+            type="button"
+            data-testid="claimed-by-base-pill"
+            onClick={() => onNavigateToBase(claimedByBaseId)}
+            className="min-h-7 max-w-full px-2 py-0.5 rounded-md border text-[11px] font-mono-tabular font-semibold inline-flex items-center gap-1 hover:brightness-110 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--sem-action-soft)',
+              borderColor: 'var(--sem-action-border)',
+              color: 'var(--sem-action)',
+            }}
+            title={`Deze vrije Pal wordt voorgesteld als swap op ${claimedByBaseName}. Klik om te bekijken of klik op het slotje om hem hier te houden.`}
+          >
+            <span className="truncate">Gevraagd op {claimedByBaseName}</span>
+            <ArrowUpRight className="h-3 w-3 shrink-0" />
+          </button>
+        </div>
+      )}
+
+      {/* Layer 2: Top 3 Effective Work Suitabilities (left wrap) + Fixed Right 24/7 / Overdag */}
+      <div className="flex items-start justify-between gap-2 text-xs font-mono-tabular">
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+          {topSuitabilities.length > 0 ? (
+            topSuitabilities.map((s, idx) => (
+              <span
+                key={s.workType}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border whitespace-nowrap ${
+                  idx === 0
+                    ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] font-semibold text-[var(--text-primary)]'
+                    : 'bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                }`}
+                title={`${WORK_TYPE_LABELS[s.workType]} Lv ${s.effectiveLevel}`}
+              >
+                <WorkIcon role={s.workType} size={13} />
+                <span>
+                  {idx === 0 ? `${WORK_TYPE_LABELS[s.workType]} Lv ${s.effectiveLevel}` : `Lv ${s.effectiveLevel}`}
+                </span>
+              </span>
+            ))
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)] font-semibold text-[var(--text-primary)]">
+              <WorkIcon role={inferredRole} size={13} />
+              <span>{inferredScore.badges[0] ?? 'Base Support'}</span>
+            </span>
+          )}
+        </div>
+
+        {inferredScore.totalScore > 0 &&
+          (inferredScore.is247 ? (
+            <span
+              data-testid="uptime-indicator-247"
+              className="inline-flex items-center gap-1 font-semibold text-[11px] shrink-0 pt-0.5 whitespace-nowrap"
+              style={{ color: 'var(--sem-optimal)' }}
+            >
+              <Moon className="h-3 w-3" />
+              {inferredScore.isDarkFree247 ? 'Dark 24/7' : '24/7'}
+            </span>
+          ) : (
+            <span
+              data-testid="uptime-indicator-daytime"
+              className="inline-flex items-center gap-1 font-medium text-[11px] text-[var(--text-secondary)] shrink-0 pt-0.5 whitespace-nowrap"
+              title="Werkt alleen overdag (slaapt 's nachts)"
+            >
+              <Sun className="h-3 w-3" style={{ color: 'var(--sem-gold)' }} />
+              <span>Overdag</span>
+            </span>
+          ))}
+      </div>
+
+      {/* Layer 3: Metric Breakdown + Passives */}
+      <div className="text-xs font-mono-tabular text-[var(--text-secondary)]">
+        {formatCardMetricLine(inferredScore.metricDetail ?? inferredScore.whySummary)}
+      </div>
+
+      <div className="flex flex-wrap gap-1 min-w-0">
+        {pal.passives.length === 0 ? (
+          <span className="text-[11px] text-[var(--text-muted)] italic">Geen passives</span>
+        ) : (
+          pal.passives.map((pid, i) => <TraitPill key={`${pid}-${i}`} passiveId={pid} compact />)
+        )}
+      </div>
+
+      {/* Layer 4: Easy Upgrade CTA */}
+      {inferredScore.totalScore > 0 && inferredScore.missingTraits.length > 0 && (
+        <div className="mt-auto pt-2 border-t border-[var(--border-subtle)] flex justify-end">
+          <button
+            type="button"
+            data-testid={`free-upgrade-btn-${pal.instanceId}`}
+            onClick={() => onUpgrade(pal.instanceId)}
+            className="min-h-8 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+            style={{
+              backgroundColor: 'var(--sem-action-soft)',
+              color: 'var(--sem-action)',
+              border: '1px solid var(--sem-action-border)',
+            }}
+          >
+            <span>Easy Upgrade</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };
