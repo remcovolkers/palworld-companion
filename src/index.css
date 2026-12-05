@@ -1,0 +1,313 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", "Segoe UI Variable Display", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ============================================================================
+   PALFORGE PALWORLD HYBRID THEME TOKENS:
+   - Default Dark ("Paldium Foundry"): matte obsidian surfaces enriched with
+     subtle Paldium-sky cyan accents, surgical emerald gains, warm amber actions,
+     and authentic Palworld Rainbow/Gold/Negative passive tiers.
+   - Light Toggle ("Palpagos Field Atlas"): warm alabaster paper, deep sea-teal
+     command anchor, crisp high-contrast surfaces.
+   ============================================================================ */
+
+:root,
+.dark {
+  --bg-canvas: #0f1215;
+  --bg-surface: #161a1f;
+  --bg-surface-elevated: #1c2128;
+  --bg-surface-hover: #212730;
+  --bg-header: #11161d;
+
+  --border-subtle: #252c36;
+  --border-strong: #364150;
+
+  --text-primary: #eef1f4;
+  --text-secondary: #9aa6b4;
+  --text-muted: #6e7a89;
+  --text-on-header: #eef1f4;
+
+  /* Strict Semantic Roles */
+  --sem-optimal: #2fbf71;
+  --sem-optimal-fg: #101214;
+  --sem-optimal-soft: rgba(47, 191, 113, 0.13);
+  --sem-optimal-border: rgba(47, 191, 113, 0.36);
+
+  --sem-action: #e59a38;
+  --sem-action-coral: #e8624a;
+  --sem-action-soft: rgba(229, 154, 56, 0.14);
+  --sem-action-border: rgba(229, 154, 56, 0.42);
+  --sem-action-text: #101214;
+
+  --sem-negative: #f0715b;
+  --sem-negative-soft: rgba(232, 98, 74, 0.12);
+  --sem-negative-border: rgba(232, 98, 74, 0.36);
+
+  --sem-gold: #e4b64c;
+  --sem-gold-soft: rgba(228, 182, 76, 0.14);
+  --sem-gold-border: rgba(228, 182, 76, 0.42);
+
+  /* Palworld Paldium & Rainbow Tier-4 Tokens */
+  --sem-paldium: #38bdf8;
+  --sem-paldium-soft: rgba(56, 189, 248, 0.13);
+  --sem-paldium-border: rgba(56, 189, 248, 0.38);
+
+  --sem-rainbow-bg: linear-gradient(
+    135deg,
+    rgba(56, 189, 248, 0.16) 0%,
+    rgba(228, 182, 76, 0.16) 52%,
+    rgba(192, 132, 252, 0.16) 100%
+  );
+  --sem-rainbow-border: rgba(125, 211, 252, 0.55);
+  --sem-rainbow-text: #bae6fd;
+
+  --sem-coord-bg: #eef1f4;
+  --sem-coord-text: #101214;
+
+  --sem-accent: #e59a38;
+  --sem-accent-fg: #101214;
+
+  /* Worker Card Surface Differentiation */
+  --bg-worker-card: #1c2128;
+  --bg-worker-swap: #211f1d;
+
+  /* Palworld Element Palette (Dark — crisp luminescence on obsidian) */
+  --el-neutral: #c4b5a6;
+  --el-neutral-soft: rgba(196, 181, 166, 0.16);
+  --el-neutral-border: rgba(196, 181, 166, 0.40);
+
+  --el-fire: #fb923c;
+  --el-fire-soft: rgba(249, 115, 22, 0.15);
+  --el-fire-border: rgba(249, 115, 22, 0.42);
+
+  --el-water: #38bdf8;
+  --el-water-soft: rgba(56, 189, 248, 0.15);
+  --el-water-border: rgba(56, 189, 248, 0.42);
+
+  --el-grass: #4ade80;
+  --el-grass-soft: rgba(74, 222, 128, 0.14);
+  --el-grass-border: rgba(74, 222, 128, 0.40);
+
+  --el-electric: #facc15;
+  --el-electric-soft: rgba(250, 204, 21, 0.14);
+  --el-electric-border: rgba(250, 204, 21, 0.42);
+
+  --el-ice: #67e8f9;
+  --el-ice-soft: rgba(103, 232, 249, 0.15);
+  --el-ice-border: rgba(103, 232, 249, 0.42);
+
+  --el-ground: #e0a463;
+  --el-ground-soft: rgba(217, 154, 91, 0.15);
+  --el-ground-border: rgba(217, 154, 91, 0.42);
+
+  --el-dark: #c084fc;
+  --el-dark-soft: rgba(192, 132, 252, 0.16);
+  --el-dark-border: rgba(192, 132, 252, 0.42);
+
+  --el-dragon: #a78bfa;
+  --el-dragon-soft: rgba(167, 139, 250, 0.16);
+  --el-dragon-border: rgba(167, 139, 250, 0.44);
+
+  /* Work Suitability Icon Colors (Dark) */
+  --work-kindling: #fb923c;
+  --work-watering: #38bdf8;
+  --work-planting: #4ade80;
+  --work-electric: #facc15;
+  --work-handiwork: #f59e0b;
+  --work-gathering: #4ade80;
+  --work-lumbering: #a3e635;
+  --work-mining: #94a3b8;
+  --work-medicine: #34d399;
+  --work-cooling: #67e8f9;
+  --work-transport: #60a5fa;
+  --work-farming: #fbbf24;
+  --work-breeding: #f472b6;
+  --work-aura: #c084fc;
+
+  color-scheme: dark;
+}
+
+.light {
+  --bg-canvas: #f3f1ea;
+  --bg-surface: #fffdf9;
+  --bg-surface-elevated: #f6f3eb;
+  --bg-surface-hover: #ede8dc;
+  --bg-header: #0e2a33;
+
+  --border-subtle: #dcd6c8;
+  --border-strong: #c2baa8;
+
+  --text-primary: #181d1c;
+  --text-secondary: #4e5957;
+  --text-muted: #6e7a77;
+  --text-on-header: #f4f8f8;
+
+  /* Strict Semantic Roles (Light) */
+  --sem-optimal: #1c7c58;
+  --sem-optimal-fg: #ffffff;
+  --sem-optimal-soft: rgba(28, 124, 88, 0.11);
+  --sem-optimal-border: rgba(28, 124, 88, 0.34);
+
+  --sem-action: #c95628;
+  --sem-action-coral: #d94c34;
+  --sem-action-soft: rgba(217, 76, 52, 0.10);
+  --sem-action-border: rgba(217, 76, 52, 0.36);
+  --sem-action-text: #ffffff;
+
+  --sem-negative: #c43c28;
+  --sem-negative-soft: rgba(196, 60, 40, 0.09);
+  --sem-negative-border: rgba(196, 60, 40, 0.34);
+
+  --sem-gold: #9a6708;
+  --sem-gold-soft: rgba(169, 115, 16, 0.12);
+  --sem-gold-border: rgba(169, 115, 16, 0.38);
+
+  /* Palworld Paldium & Rainbow Tier-4 Tokens (Light WCAG-safe) */
+  --sem-paldium: #0284c7;
+  --sem-paldium-soft: rgba(2, 132, 199, 0.10);
+  --sem-paldium-border: rgba(2, 132, 199, 0.34);
+
+  --sem-rainbow-bg: linear-gradient(
+    135deg,
+    rgba(2, 132, 199, 0.12) 0%,
+    rgba(217, 119, 6, 0.13) 52%,
+    rgba(124, 58, 237, 0.12) 100%
+  );
+  --sem-rainbow-border: rgba(2, 132, 199, 0.45);
+  --sem-rainbow-text: #075985;
+
+  --sem-coord-bg: #0e2a33;
+  --sem-coord-text: #ffffff;
+
+  --sem-accent: #0e2a33;
+  --sem-accent-fg: #ffffff;
+
+  /* Worker Card Surface Differentiation (Light — crisp neutral stone vs warm swap) */
+  --bg-worker-card: #f7f7f5;
+  --bg-worker-swap: #fff7f3;
+
+  /* Palworld Element Palette (Light — deep saturated WCAG-safe contrast on alabaster/white) */
+  --el-neutral: #57534e;
+  --el-neutral-soft: rgba(87, 83, 78, 0.10);
+  --el-neutral-border: rgba(87, 83, 78, 0.34);
+
+  --el-fire: #c2410c;
+  --el-fire-soft: rgba(194, 65, 12, 0.10);
+  --el-fire-border: rgba(194, 65, 12, 0.36);
+
+  --el-water: #0369a1;
+  --el-water-soft: rgba(3, 105, 161, 0.10);
+  --el-water-border: rgba(3, 105, 161, 0.36);
+
+  --el-grass: #15803d;
+  --el-grass-soft: rgba(21, 128, 61, 0.10);
+  --el-grass-border: rgba(21, 128, 61, 0.36);
+
+  --el-electric: #b45309;
+  --el-electric-soft: rgba(180, 83, 9, 0.11);
+  --el-electric-border: rgba(180, 83, 9, 0.38);
+
+  --el-ice: #0e7490;
+  --el-ice-soft: rgba(14, 116, 144, 0.10);
+  --el-ice-border: rgba(14, 116, 144, 0.36);
+
+  --el-ground: #9a3412;
+  --el-ground-soft: rgba(154, 52, 18, 0.10);
+  --el-ground-border: rgba(154, 52, 18, 0.36);
+
+  --el-dark: #6d28d9;
+  --el-dark-soft: rgba(109, 40, 217, 0.10);
+  --el-dark-border: rgba(109, 40, 217, 0.36);
+
+  --el-dragon: #5b21b6;
+  --el-dragon-soft: rgba(91, 33, 182, 0.10);
+  --el-dragon-border: rgba(91, 33, 182, 0.36);
+
+  /* Work Suitability Icon Colors (Light — high contrast >= 4.5:1) */
+  --work-kindling: #c2410c;
+  --work-watering: #0369a1;
+  --work-planting: #15803d;
+  --work-electric: #b45309;
+  --work-handiwork: #b45309;
+  --work-gathering: #15803d;
+  --work-lumbering: #3f6212;
+  --work-mining: #475569;
+  --work-medicine: #047857;
+  --work-cooling: #0369a1;
+  --work-transport: #1d4ed8;
+  --work-farming: #a16207;
+  --work-breeding: #be185d;
+  --work-aura: #6d28d9;
+
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Paldium radial sheen for hero/onboarding cards */
+.palworld-hero-surface {
+  background-image: radial-gradient(
+    ellipse 70% 55% at 50% 0%,
+    var(--sem-paldium-soft),
+    transparent 72%
+  );
+}
+
+/* Custom thin scrollbars for matte telemetry look */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Suppress all CSS color/background transitions during instant Light<->Dark theme switch
+   so cards and text flip atomically with zero contrast flash */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+/* Safe area padding for mobile bottom navigation */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

@@ -1,0 +1,5287 @@
+[
+  {
+    "id": "SheepBall",
+    "dexNo": "001",
+    "name": "Lamball",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 1,
+      "transporting": 1,
+      "farming": 1
+    },
+    "combiRank": 3050,
+    "indexOrder": 378,
+    "maleProbability": 50,
+    "transportSpeed": 160,
+    "ranchDrops": [
+      "Wool"
+    ]
+  },
+  {
+    "id": "PinkCat",
+    "dexNo": "002",
+    "name": "Cattiva",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 1,
+      "gathering": 1,
+      "mining": 1,
+      "transporting": 1
+    },
+    "combiRank": 2760,
+    "indexOrder": 399,
+    "maleProbability": 50,
+    "transportSpeed": 160
+  },
+  {
+    "id": "ChickenPal",
+    "dexNo": "003",
+    "name": "Chikipi",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 1,
+      "farming": 1
+    },
+    "combiRank": 3080,
+    "indexOrder": 417,
+    "maleProbability": 50,
+    "transportSpeed": 212,
+    "ranchDrops": [
+      "Egg"
+    ],
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Carbunclo",
+    "dexNo": "004",
+    "name": "Lifmunk",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 1,
+      "handiwork": 1,
+      "gathering": 1,
+      "lumbering": 1,
+      "medicine_production": 1
+    },
+    "combiRank": 3020,
+    "indexOrder": 355,
+    "maleProbability": 50,
+    "transportSpeed": 250
+  },
+  {
+    "id": "BluePlatypus",
+    "dexNo": "005",
+    "name": "Fuack",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 1,
+      "handiwork": 1,
+      "transporting": 1
+    },
+    "combiRank": 2980,
+    "indexOrder": 412,
+    "maleProbability": 50,
+    "transportSpeed": 202
+  },
+  {
+    "id": "BluePlatypus_Fire",
+    "dexNo": "005B",
+    "name": "Fuack Ignis",
+    "elements": [
+      "Water",
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 2,
+      "watering": 2,
+      "handiwork": 1,
+      "transporting": 1
+    },
+    "combiRank": 2300,
+    "indexOrder": 413,
+    "maleProbability": 50,
+    "transportSpeed": 202,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "CuteFox",
+    "dexNo": "006",
+    "name": "Vixy",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 1,
+      "farming": 1
+    },
+    "combiRank": 3060,
+    "indexOrder": 436,
+    "maleProbability": 50,
+    "transportSpeed": 190
+  },
+  {
+    "id": "FlyingManta",
+    "dexNo": "007",
+    "name": "Celaray",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2740,
+    "indexOrder": 499,
+    "maleProbability": 50,
+    "transportSpeed": 350
+  },
+  {
+    "id": "FlyingManta_Thunder",
+    "dexNo": "007B",
+    "name": "Celaray Lux",
+    "elements": [
+      "Water",
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 1,
+      "generating_electricity": 2,
+      "transporting": 1
+    },
+    "combiRank": 2380,
+    "indexOrder": 500,
+    "maleProbability": 50,
+    "transportSpeed": 350,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "WoolFox",
+    "dexNo": "008",
+    "name": "Cremis",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 1,
+      "farming": 2
+    },
+    "combiRank": 2890,
+    "indexOrder": 509,
+    "maleProbability": 50,
+    "transportSpeed": 170
+  },
+  {
+    "id": "KendoFrog",
+    "dexNo": "009",
+    "name": "Croajiro",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 1,
+      "handiwork": 1,
+      "gathering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2600,
+    "indexOrder": 517,
+    "maleProbability": 50,
+    "transportSpeed": 300
+  },
+  {
+    "id": "KendoFrog_Dark",
+    "dexNo": "009B",
+    "name": "Croajiro Noct",
+    "elements": [
+      "Water",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "watering": 1,
+      "handiwork": 2,
+      "gathering": 1,
+      "transporting": 1
+    },
+    "combiRank": 1860,
+    "indexOrder": 518,
+    "maleProbability": 50,
+    "transportSpeed": 300,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "LeafMomonga",
+    "dexNo": "010",
+    "name": "Herbil",
+    "elements": [
+      "Grass",
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 1,
+      "gathering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2630,
+    "indexOrder": 632,
+    "maleProbability": 50,
+    "transportSpeed": 350
+  },
+  {
+    "id": "Ganesha",
+    "dexNo": "011",
+    "name": "Teafant",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 1
+    },
+    "combiRank": 3070,
+    "indexOrder": 362,
+    "maleProbability": 50,
+    "transportSpeed": 180
+  },
+  {
+    "id": "PlantSlime",
+    "dexNo": "012",
+    "name": "Gumoss",
+    "elements": [
+      "Grass",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 1
+    },
+    "combiRank": 2950,
+    "indexOrder": 474,
+    "maleProbability": 50,
+    "transportSpeed": 175
+  },
+  {
+    "id": "SamuraiDog",
+    "dexNo": "013",
+    "name": "Pupperai",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 1,
+      "lumbering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2930,
+    "indexOrder": 660,
+    "maleProbability": 50,
+    "transportSpeed": 200
+  },
+  {
+    "id": "CloverFairy",
+    "dexNo": "014",
+    "name": "Clovee",
+    "elements": [
+      "Grass",
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 1,
+      "gathering": 1
+    },
+    "combiRank": 2970,
+    "indexOrder": 643,
+    "maleProbability": 50,
+    "transportSpeed": 200
+  },
+  {
+    "id": "Hedgehog",
+    "dexNo": "015",
+    "name": "Jolthog",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 1
+    },
+    "combiRank": 3030,
+    "indexOrder": 366,
+    "maleProbability": 50,
+    "transportSpeed": 215
+  },
+  {
+    "id": "Hedgehog_Ice",
+    "dexNo": "015B",
+    "name": "Jolthog Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "cooling": 1
+    },
+    "combiRank": 2850,
+    "indexOrder": 367,
+    "maleProbability": 50,
+    "transportSpeed": 215,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "NegativeKoala",
+    "dexNo": "016",
+    "name": "Depresso",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 1,
+      "mining": 1,
+      "transporting": 1,
+      "farming": 1
+    },
+    "combiRank": 3000,
+    "indexOrder": 400,
+    "maleProbability": 50,
+    "transportSpeed": 100
+  },
+  {
+    "id": "Penguin",
+    "dexNo": "017",
+    "name": "Pengullet",
+    "elements": [
+      "Water",
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 1,
+      "handiwork": 1,
+      "cooling": 1,
+      "transporting": 1
+    },
+    "combiRank": 2960,
+    "indexOrder": 373,
+    "maleProbability": 50,
+    "transportSpeed": 265
+  },
+  {
+    "id": "Penguin_Electric",
+    "dexNo": "017B",
+    "name": "Pengullet Lux",
+    "elements": [
+      "Water",
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 1,
+      "generating_electricity": 2,
+      "handiwork": 1,
+      "transporting": 1
+    },
+    "combiRank": 2490,
+    "indexOrder": 374,
+    "maleProbability": 50,
+    "transportSpeed": 265,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "CaptainPenguin",
+    "dexNo": "018",
+    "name": "Penking",
+    "elements": [
+      "Water",
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "handiwork": 2,
+      "mining": 3,
+      "cooling": 2,
+      "transporting": 3
+    },
+    "combiRank": 2070,
+    "indexOrder": 488,
+    "maleProbability": 50,
+    "transportSpeed": 280
+  },
+  {
+    "id": "CaptainPenguin_Black",
+    "dexNo": "018B",
+    "name": "Penking Lux",
+    "elements": [
+      "Water",
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "generating_electricity": 3,
+      "handiwork": 2,
+      "mining": 3,
+      "transporting": 3
+    },
+    "combiRank": 1850,
+    "indexOrder": 489,
+    "maleProbability": 50,
+    "transportSpeed": 280,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "WizardOwl",
+    "dexNo": "019",
+    "name": "Hoocrates",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 1
+    },
+    "combiRank": 2940,
+    "indexOrder": 440,
+    "maleProbability": 50,
+    "transportSpeed": 225
+  },
+  {
+    "id": "Alpaca",
+    "dexNo": "020",
+    "name": "Melpaca",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "farming": 2
+    },
+    "combiRank": 2720,
+    "indexOrder": 393,
+    "maleProbability": 50,
+    "transportSpeed": 261,
+    "ranchDrops": [
+      "Wool"
+    ]
+  },
+  {
+    "id": "KingAlpaca",
+    "dexNo": "021",
+    "name": "Kingpaca",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 2
+    },
+    "combiRank": 2220,
+    "indexOrder": 472,
+    "maleProbability": 90,
+    "transportSpeed": 290
+  },
+  {
+    "id": "KingAlpaca_Ice",
+    "dexNo": "021B",
+    "name": "Kingpaca Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 2,
+      "cooling": 4
+    },
+    "combiRank": 1530,
+    "indexOrder": 473,
+    "maleProbability": 90,
+    "transportSpeed": 290,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "DreamDemon",
+    "dexNo": "022",
+    "name": "Daedream",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 1,
+      "gathering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2910,
+    "indexOrder": 466,
+    "maleProbability": 50,
+    "transportSpeed": 220
+  },
+  {
+    "id": "Monkey",
+    "dexNo": "023",
+    "name": "Tanzee",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 1,
+      "handiwork": 1,
+      "gathering": 1,
+      "lumbering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2900,
+    "indexOrder": 467,
+    "maleProbability": 50,
+    "transportSpeed": 174
+  },
+  {
+    "id": "Monkey_Fire",
+    "dexNo": "023B",
+    "name": "Tanzee Ignis",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 1,
+      "handiwork": 1,
+      "lumbering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2830,
+    "indexOrder": 469,
+    "maleProbability": 50,
+    "transportSpeed": 174,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "NightFox",
+    "dexNo": "024",
+    "name": "Nox",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 1
+    },
+    "combiRank": 2920,
+    "indexOrder": 487,
+    "maleProbability": 50,
+    "transportSpeed": 164
+  },
+  {
+    "id": "LavaGirl",
+    "dexNo": "025",
+    "name": "Flambelle",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 1,
+      "handiwork": 1,
+      "transporting": 1,
+      "farming": 1
+    },
+    "combiRank": 2700,
+    "indexOrder": 512,
+    "maleProbability": 50,
+    "transportSpeed": 140
+  },
+  {
+    "id": "FlameBambi",
+    "dexNo": "026",
+    "name": "Rooby",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 1,
+      "farming": 1
+    },
+    "combiRank": 2870,
+    "indexOrder": 513,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "Bastet",
+    "dexNo": "027",
+    "name": "Mau",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 1,
+      "farming": 1
+    },
+    "combiRank": 3040,
+    "indexOrder": 352,
+    "maleProbability": 50,
+    "transportSpeed": 317,
+    "ranchDrops": [
+      "Gold Coin"
+    ]
+  },
+  {
+    "id": "Bastet_Ice",
+    "dexNo": "027B",
+    "name": "Mau Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "cooling": 1,
+      "farming": 1
+    },
+    "combiRank": 2750,
+    "indexOrder": 353,
+    "maleProbability": 50,
+    "transportSpeed": 317,
+    "ranchDrops": [
+      "Gold Coin"
+    ],
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Boar",
+    "dexNo": "028",
+    "name": "Rushoar",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 1
+    },
+    "combiRank": 2880,
+    "indexOrder": 354,
+    "maleProbability": 50,
+    "transportSpeed": 300
+  },
+  {
+    "id": "Kitsunebi",
+    "dexNo": "029",
+    "name": "Foxparks",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 1
+    },
+    "combiRank": 2990,
+    "indexOrder": 370,
+    "maleProbability": 50,
+    "transportSpeed": 240
+  },
+  {
+    "id": "Kitsunebi_Ice",
+    "dexNo": "029B",
+    "name": "Foxparks Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "cooling": 2
+    },
+    "combiRank": 2500,
+    "indexOrder": 610,
+    "maleProbability": 50,
+    "transportSpeed": 240,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "NegativeOctopus",
+    "dexNo": "030",
+    "name": "Killamari",
+    "elements": [
+      "Dark",
+      "Water"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "watering": 1,
+      "gathering": 1,
+      "transporting": 2
+    },
+    "combiRank": 2770,
+    "indexOrder": 443,
+    "maleProbability": 50,
+    "transportSpeed": 260
+  },
+  {
+    "id": "NegativeOctopus_Neutral",
+    "dexNo": "030B",
+    "name": "Killamari Primo",
+    "elements": [
+      "Neutral",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 1,
+      "gathering": 1,
+      "transporting": 2
+    },
+    "combiRank": 2540,
+    "indexOrder": 444,
+    "maleProbability": 50,
+    "transportSpeed": 260,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "CuteMole",
+    "dexNo": "031",
+    "name": "Fuddler",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 1,
+      "mining": 1,
+      "transporting": 1
+    },
+    "combiRank": 2790,
+    "indexOrder": 461,
+    "maleProbability": 50,
+    "transportSpeed": 240
+  },
+  {
+    "id": "Deer",
+    "dexNo": "032",
+    "name": "Eikthyrdeer",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 2
+    },
+    "combiRank": 2710,
+    "indexOrder": 357,
+    "maleProbability": 50,
+    "transportSpeed": 390
+  },
+  {
+    "id": "Deer_Ground",
+    "dexNo": "032B",
+    "name": "Eikthyrdeer Terra",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 2
+    },
+    "combiRank": 2580,
+    "indexOrder": 358,
+    "maleProbability": 50,
+    "transportSpeed": 390,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Garm",
+    "dexNo": "033",
+    "name": "Direhowl",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 1
+    },
+    "combiRank": 2680,
+    "indexOrder": 363,
+    "maleProbability": 50,
+    "transportSpeed": 460
+  },
+  {
+    "id": "BerryGoat",
+    "dexNo": "034",
+    "name": "Caprity",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 2,
+      "farming": 1
+    },
+    "combiRank": 2610,
+    "indexOrder": 431,
+    "maleProbability": 50,
+    "transportSpeed": 235,
+    "ranchDrops": [
+      "Red Berries"
+    ]
+  },
+  {
+    "id": "BerryGoat_Dark",
+    "dexNo": "034B",
+    "name": "Caprity Noct",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "planting": 2,
+      "farming": 1
+    },
+    "combiRank": 1940,
+    "indexOrder": 611,
+    "maleProbability": 50,
+    "transportSpeed": 235,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "MopBaby",
+    "dexNo": "035",
+    "name": "Swee",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 1,
+      "cooling": 1
+    },
+    "combiRank": 2840,
+    "indexOrder": 477,
+    "maleProbability": 50,
+    "transportSpeed": 175
+  },
+  {
+    "id": "MopKing",
+    "dexNo": "036",
+    "name": "Sweepa",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 2,
+      "cooling": 3
+    },
+    "combiRank": 2150,
+    "indexOrder": 478,
+    "maleProbability": 50,
+    "transportSpeed": 210,
+    "ranchDrops": [
+      "Cotton Candy"
+    ]
+  },
+  {
+    "id": "TentacleTurtle",
+    "dexNo": "037",
+    "name": "Turtacle",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "mining": 1,
+      "transporting": 1
+    },
+    "combiRank": 2410,
+    "indexOrder": 344,
+    "maleProbability": 50,
+    "transportSpeed": 190
+  },
+  {
+    "id": "TentacleTurtle_Ground",
+    "dexNo": "037B",
+    "name": "Turtacle Terra",
+    "elements": [
+      "Water",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "mining": 3,
+      "transporting": 1
+    },
+    "combiRank": 1330,
+    "indexOrder": 345,
+    "maleProbability": 50,
+    "transportSpeed": 190,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "WindChimes",
+    "dexNo": "038",
+    "name": "Hangyu",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 1,
+      "gathering": 1,
+      "transporting": 2
+    },
+    "combiRank": 2780,
+    "indexOrder": 382,
+    "maleProbability": 50,
+    "transportSpeed": 250
+  },
+  {
+    "id": "WindChimes_Ice",
+    "dexNo": "038B",
+    "name": "Hangyu Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "gathering": 2,
+      "cooling": 2,
+      "transporting": 3
+    },
+    "combiRank": 2510,
+    "indexOrder": 383,
+    "maleProbability": 50,
+    "transportSpeed": 250,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "SweetsSheep",
+    "dexNo": "039",
+    "name": "Woolipop",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "farming": 1
+    },
+    "combiRank": 2820,
+    "indexOrder": 390,
+    "maleProbability": 50,
+    "transportSpeed": 200,
+    "ranchDrops": [
+      "Cotton Candy"
+    ]
+  },
+  {
+    "id": "SweetsSheep_Ground",
+    "dexNo": "039B",
+    "name": "Woolipop Terra",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "farming": 1
+    },
+    "combiRank": 2030,
+    "indexOrder": 391,
+    "maleProbability": 50,
+    "transportSpeed": 200,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "CowPal",
+    "dexNo": "040",
+    "name": "Mozzarina",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "farming": 2
+    },
+    "combiRank": 2800,
+    "indexOrder": 445,
+    "maleProbability": 20,
+    "transportSpeed": 317,
+    "ranchDrops": [
+      "Milk"
+    ]
+  },
+  {
+    "id": "BlueDragon",
+    "dexNo": "041",
+    "name": "Azurobe",
+    "elements": [
+      "Water",
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 4
+    },
+    "combiRank": 1830,
+    "indexOrder": 397,
+    "maleProbability": 50,
+    "transportSpeed": 350
+  },
+  {
+    "id": "BlueDragon_Ice",
+    "dexNo": "041B",
+    "name": "Azurobe Cryst",
+    "elements": [
+      "Ice",
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "cooling": 4
+    },
+    "combiRank": 1220,
+    "indexOrder": 398,
+    "maleProbability": 50,
+    "transportSpeed": 350,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "ElecCat",
+    "dexNo": "042",
+    "name": "Sparkit",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 1,
+      "handiwork": 1,
+      "transporting": 1,
+      "farming": 1
+    },
+    "combiRank": 3010,
+    "indexOrder": 420,
+    "maleProbability": 50,
+    "transportSpeed": 270
+  },
+  {
+    "id": "Kelpie",
+    "dexNo": "043",
+    "name": "Kelpsea",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 1,
+      "farming": 1
+    },
+    "combiRank": 2810,
+    "indexOrder": 441,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "ranchDrops": [
+      "Pal Fluids"
+    ]
+  },
+  {
+    "id": "Kelpie_Fire",
+    "dexNo": "043B",
+    "name": "Kelpsea Ignis",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 1,
+      "farming": 1
+    },
+    "combiRank": 2470,
+    "indexOrder": 442,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "ranchDrops": [
+      "Flame Organ"
+    ]
+  },
+  {
+    "id": "PinkRabbit",
+    "dexNo": "044",
+    "name": "Ribbuny",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 1,
+      "gathering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2860,
+    "indexOrder": 481,
+    "maleProbability": 50,
+    "transportSpeed": 172
+  },
+  {
+    "id": "PinkRabbit_Grass",
+    "dexNo": "044B",
+    "name": "Ribbuny Botan",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 2,
+      "handiwork": 2,
+      "gathering": 2,
+      "transporting": 1
+    },
+    "combiRank": 2460,
+    "indexOrder": 612,
+    "maleProbability": 50,
+    "transportSpeed": 172,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "JellyfishFairy",
+    "dexNo": "045",
+    "name": "Jelliette",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "handiwork": 1,
+      "transporting": 1
+    },
+    "combiRank": 2650,
+    "indexOrder": 560,
+    "maleProbability": 50,
+    "transportSpeed": 160
+  },
+  {
+    "id": "JellyfishGhost",
+    "dexNo": "046",
+    "name": "Jellroy",
+    "elements": [
+      "Water",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "watering": 2,
+      "handiwork": 1,
+      "transporting": 1
+    },
+    "combiRank": 2590,
+    "indexOrder": 657,
+    "maleProbability": 50,
+    "transportSpeed": 300
+  },
+  {
+    "id": "ClioneTwins",
+    "dexNo": "047",
+    "name": "Amione",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 1,
+      "handiwork": 2,
+      "transporting": 1
+    },
+    "combiRank": 2520,
+    "indexOrder": 707,
+    "maleProbability": 40,
+    "transportSpeed": 150
+  },
+  {
+    "id": "OctopusGirl",
+    "dexNo": "048",
+    "name": "Gloopie",
+    "elements": [
+      "Water",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "watering": 2,
+      "handiwork": 2,
+      "transporting": 2
+    },
+    "combiRank": 2530,
+    "indexOrder": 556,
+    "maleProbability": 50,
+    "transportSpeed": 210
+  },
+  {
+    "id": "OctopusGirl_Neutral",
+    "dexNo": "048B",
+    "name": "Gloopie Primo",
+    "elements": [
+      "Water",
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "handiwork": 2,
+      "transporting": 2
+    },
+    "combiRank": 1630,
+    "indexOrder": 557,
+    "maleProbability": 50,
+    "transportSpeed": 210,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Eagle",
+    "dexNo": "049",
+    "name": "Galeclaw",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 2
+    },
+    "combiRank": 2570,
+    "indexOrder": 360,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "GhostBlackCat",
+    "dexNo": "050",
+    "name": "Wispaw",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 2,
+      "lumbering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2250,
+    "indexOrder": 645,
+    "maleProbability": 50,
+    "transportSpeed": 240
+  },
+  {
+    "id": "HawkBird",
+    "dexNo": "051",
+    "name": "Nitewing",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 2
+    },
+    "combiRank": 2560,
+    "indexOrder": 449,
+    "maleProbability": 50,
+    "transportSpeed": 450
+  },
+  {
+    "id": "CatBat",
+    "dexNo": "052",
+    "name": "Tombat",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 2,
+      "mining": 3,
+      "transporting": 2
+    },
+    "combiRank": 2340,
+    "indexOrder": 455,
+    "maleProbability": 50,
+    "transportSpeed": 270
+  },
+  {
+    "id": "ColorfulBird",
+    "dexNo": "053",
+    "name": "Tocotoco",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 1
+    },
+    "combiRank": 2730,
+    "indexOrder": 356,
+    "maleProbability": 50,
+    "transportSpeed": 170
+  },
+  {
+    "id": "Kirin",
+    "dexNo": "054",
+    "name": "Univolt",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 3,
+      "lumbering": 1
+    },
+    "combiRank": 2270,
+    "indexOrder": 368,
+    "maleProbability": 50,
+    "transportSpeed": 425
+  },
+  {
+    "id": "Kirin_Ice",
+    "dexNo": "054B",
+    "name": "Univolt Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 3,
+      "cooling": 6
+    },
+    "combiRank": 540,
+    "indexOrder": 369,
+    "maleProbability": 50,
+    "transportSpeed": 425,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "SharkKid",
+    "dexNo": "055",
+    "name": "Gobfin",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "handiwork": 2,
+      "transporting": 1
+    },
+    "combiRank": 2550,
+    "indexOrder": 376,
+    "maleProbability": 50,
+    "transportSpeed": 120
+  },
+  {
+    "id": "SharkKid_Fire",
+    "dexNo": "055B",
+    "name": "Gobfin Ignis",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 2,
+      "handiwork": 2,
+      "transporting": 1
+    },
+    "combiRank": 2430,
+    "indexOrder": 377,
+    "maleProbability": 50,
+    "transportSpeed": 120,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Werewolf",
+    "dexNo": "056",
+    "name": "Loupmoon",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 2
+    },
+    "combiRank": 2110,
+    "indexOrder": 381,
+    "maleProbability": 50,
+    "transportSpeed": 375
+  },
+  {
+    "id": "Werewolf_Ice",
+    "dexNo": "056B",
+    "name": "Loupmoon Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 4,
+      "cooling": 4
+    },
+    "combiRank": 1290,
+    "indexOrder": 613,
+    "maleProbability": 50,
+    "transportSpeed": 375,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "DarkCrow",
+    "dexNo": "057",
+    "name": "Cawgnito",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "lumbering": 2,
+      "farming": 1
+    },
+    "combiRank": 2370,
+    "indexOrder": 396,
+    "maleProbability": 50,
+    "transportSpeed": 545
+  },
+  {
+    "id": "FlameBuffalo",
+    "dexNo": "058",
+    "name": "Arsox",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 3,
+      "lumbering": 2
+    },
+    "combiRank": 2320,
+    "indexOrder": 458,
+    "maleProbability": 50,
+    "transportSpeed": 343,
+    "ranchDrops": [
+      "Flame Organ"
+    ]
+  },
+  {
+    "id": "FluffyBird",
+    "dexNo": "059",
+    "name": "Muffly",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "cooling": 2,
+      "transporting": 1
+    },
+    "combiRank": 2480,
+    "indexOrder": 701,
+    "maleProbability": 50,
+    "transportSpeed": 75
+  },
+  {
+    "id": "LittleBriarRose",
+    "dexNo": "060",
+    "name": "Bristla",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 2,
+      "handiwork": 2,
+      "gathering": 2,
+      "medicine_production": 2,
+      "transporting": 1
+    },
+    "combiRank": 2690,
+    "indexOrder": 371,
+    "maleProbability": 50,
+    "transportSpeed": 250
+  },
+  {
+    "id": "CuteButterfly",
+    "dexNo": "061",
+    "name": "Cinnamoth",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 2,
+      "gathering": 2,
+      "medicine_production": 1
+    },
+    "combiRank": 2620,
+    "indexOrder": 505,
+    "maleProbability": 50,
+    "transportSpeed": 350
+  },
+  {
+    "id": "ElecPomeranian",
+    "dexNo": "062",
+    "name": "Puffolt",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 2,
+      "transporting": 1
+    },
+    "combiRank": 2360,
+    "indexOrder": 644,
+    "maleProbability": 50,
+    "transportSpeed": 200
+  },
+  {
+    "id": "FairyDragon",
+    "dexNo": "063",
+    "name": "Elphidran",
+    "elements": [
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 3
+    },
+    "combiRank": 2280,
+    "indexOrder": 388,
+    "maleProbability": 50,
+    "transportSpeed": 456
+  },
+  {
+    "id": "FairyDragon_Water",
+    "dexNo": "063B",
+    "name": "Elphidran Aqua",
+    "elements": [
+      "Dragon",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 4,
+      "lumbering": 3
+    },
+    "combiRank": 1640,
+    "indexOrder": 389,
+    "maleProbability": 50,
+    "transportSpeed": 456,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "BirdDragon",
+    "dexNo": "064",
+    "name": "Vanwyrm",
+    "elements": [
+      "Fire",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 2,
+      "transporting": 3
+    },
+    "combiRank": 1650,
+    "indexOrder": 415,
+    "maleProbability": 50,
+    "transportSpeed": 475
+  },
+  {
+    "id": "BirdDragon_Ice",
+    "dexNo": "064B",
+    "name": "Vanwyrm Cryst",
+    "elements": [
+      "Ice",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "cooling": 2,
+      "transporting": 3
+    },
+    "combiRank": 1430,
+    "indexOrder": 416,
+    "maleProbability": 50,
+    "transportSpeed": 475,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "CatVampire",
+    "dexNo": "065",
+    "name": "Felbat",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "medicine_production": 3
+    },
+    "combiRank": 1570,
+    "indexOrder": 425,
+    "maleProbability": 50,
+    "transportSpeed": 325
+  },
+  {
+    "id": "VioletFairy",
+    "dexNo": "066",
+    "name": "Vaelet",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "handiwork": 3,
+      "gathering": 3,
+      "medicine_production": 3,
+      "transporting": 2,
+      "farming": 2
+    },
+    "combiRank": 1480,
+    "indexOrder": 448,
+    "maleProbability": 50,
+    "transportSpeed": 275
+  },
+  {
+    "id": "SoldierBee",
+    "dexNo": "067",
+    "name": "Beegarde",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 2,
+      "handiwork": 2,
+      "gathering": 3,
+      "lumbering": 2,
+      "medicine_production": 1,
+      "transporting": 2,
+      "farming": 3
+    },
+    "combiRank": 2350,
+    "indexOrder": 454,
+    "maleProbability": 10,
+    "transportSpeed": 350,
+    "ranchDrops": [
+      "Honey"
+    ]
+  },
+  {
+    "id": "QueenBee",
+    "dexNo": "068",
+    "name": "Elizabee",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 4,
+      "handiwork": 4,
+      "gathering": 4,
+      "lumbering": 3,
+      "medicine_production": 2
+    },
+    "combiRank": 1790,
+    "indexOrder": 453,
+    "maleProbability": 10,
+    "transportSpeed": 350
+  },
+  {
+    "id": "PinkLizard",
+    "dexNo": "069",
+    "name": "Lovander",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "mining": 2,
+      "medicine_production": 2,
+      "transporting": 2
+    },
+    "combiRank": 2090,
+    "indexOrder": 439,
+    "maleProbability": 30,
+    "transportSpeed": 460
+  },
+  {
+    "id": "NaughtyCat",
+    "dexNo": "070",
+    "name": "Grintale",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 3
+    },
+    "combiRank": 2120,
+    "indexOrder": 504,
+    "maleProbability": 50,
+    "transportSpeed": 332
+  },
+  {
+    "id": "PurpleSpider",
+    "dexNo": "071",
+    "name": "Tarantriss",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "gathering": 3,
+      "transporting": 2
+    },
+    "combiRank": 1730,
+    "indexOrder": 552,
+    "maleProbability": 50,
+    "transportSpeed": 200
+  },
+  {
+    "id": "IceSeal",
+    "dexNo": "072",
+    "name": "Polapup",
+    "elements": [
+      "Ice",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 3,
+      "cooling": 4
+    },
+    "combiRank": 1660,
+    "indexOrder": 641,
+    "maleProbability": 50,
+    "transportSpeed": 250
+  },
+  {
+    "id": "IceSeal_Ground",
+    "dexNo": "072B",
+    "name": "Polapup Terra",
+    "elements": [
+      "Ice",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 4,
+      "cooling": 4
+    },
+    "combiRank": 1100,
+    "indexOrder": 642,
+    "maleProbability": 50,
+    "transportSpeed": 250,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "LizardMan",
+    "dexNo": "073",
+    "name": "Leezpunk",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 2,
+      "gathering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2670,
+    "indexOrder": 410,
+    "maleProbability": 50,
+    "transportSpeed": 270
+  },
+  {
+    "id": "LizardMan_Fire",
+    "dexNo": "073B",
+    "name": "Leezpunk Ignis",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 2,
+      "handiwork": 2,
+      "gathering": 1,
+      "transporting": 1
+    },
+    "combiRank": 2640,
+    "indexOrder": 411,
+    "maleProbability": 50,
+    "transportSpeed": 270,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Gorilla",
+    "dexNo": "074",
+    "name": "Gorirat",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 2,
+      "lumbering": 3,
+      "transporting": 3
+    },
+    "combiRank": 2140,
+    "indexOrder": 364,
+    "maleProbability": 50,
+    "transportSpeed": 250
+  },
+  {
+    "id": "Gorilla_Ground",
+    "dexNo": "074B",
+    "name": "Gorirat Terra",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 2,
+      "mining": 3,
+      "transporting": 3
+    },
+    "combiRank": 1880,
+    "indexOrder": 365,
+    "maleProbability": 50,
+    "transportSpeed": 250,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Serpent",
+    "dexNo": "075",
+    "name": "Surfent",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 3,
+      "farming": 2
+    },
+    "combiRank": 2440,
+    "indexOrder": 394,
+    "maleProbability": 50,
+    "transportSpeed": 350
+  },
+  {
+    "id": "Serpent_Ground",
+    "dexNo": "075B",
+    "name": "Surfent Terra",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 3
+    },
+    "combiRank": 1840,
+    "indexOrder": 395,
+    "maleProbability": 50,
+    "transportSpeed": 350,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "RobinHood",
+    "dexNo": "076",
+    "name": "Robinquill",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 2,
+      "handiwork": 3,
+      "gathering": 3,
+      "lumbering": 2,
+      "medicine_production": 1,
+      "transporting": 2
+    },
+    "combiRank": 2260,
+    "indexOrder": 405,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "RobinHood_Ground",
+    "dexNo": "076B",
+    "name": "Robinquill Terra",
+    "elements": [
+      "Grass",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "gathering": 3,
+      "lumbering": 2,
+      "medicine_production": 1,
+      "transporting": 2
+    },
+    "combiRank": 2050,
+    "indexOrder": 406,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "FlowerRabbit",
+    "dexNo": "077",
+    "name": "Flopie",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 2,
+      "handiwork": 2,
+      "gathering": 2,
+      "medicine_production": 1,
+      "transporting": 1
+    },
+    "combiRank": 2660,
+    "indexOrder": 450,
+    "maleProbability": 50,
+    "transportSpeed": 250
+  },
+  {
+    "id": "FoxMage",
+    "dexNo": "078",
+    "name": "Wixen",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 3,
+      "handiwork": 3,
+      "transporting": 2
+    },
+    "combiRank": 2080,
+    "indexOrder": 437,
+    "maleProbability": 50,
+    "transportSpeed": 292
+  },
+  {
+    "id": "FoxMage_Dark",
+    "dexNo": "078B",
+    "name": "Wixen Noct",
+    "elements": [
+      "Fire",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 4,
+      "handiwork": 4,
+      "transporting": 2
+    },
+    "combiRank": 1490,
+    "indexOrder": 438,
+    "maleProbability": 50,
+    "transportSpeed": 292,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "CatMage",
+    "dexNo": "079",
+    "name": "Katress",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "medicine_production": 2,
+      "transporting": 2
+    },
+    "combiRank": 2040,
+    "indexOrder": 479,
+    "maleProbability": 50,
+    "transportSpeed": 292
+  },
+  {
+    "id": "CatMage_Fire",
+    "dexNo": "079B",
+    "name": "Katress Ignis",
+    "elements": [
+      "Dark",
+      "Fire"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 3,
+      "handiwork": 3,
+      "transporting": 2
+    },
+    "combiRank": 1800,
+    "indexOrder": 480,
+    "maleProbability": 50,
+    "transportSpeed": 292,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "HadesBird",
+    "dexNo": "080",
+    "name": "Helzephyr",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "transporting": 4
+    },
+    "combiRank": 1130,
+    "indexOrder": 494,
+    "maleProbability": 50,
+    "transportSpeed": 450
+  },
+  {
+    "id": "HadesBird_Electric",
+    "dexNo": "080B",
+    "name": "Helzephyr Lux",
+    "elements": [
+      "Dark",
+      "Electric"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "generating_electricity": 4,
+      "transporting": 5
+    },
+    "combiRank": 960,
+    "indexOrder": 495,
+    "maleProbability": 50,
+    "transportSpeed": 450,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "GrassMinotaur",
+    "dexNo": "081",
+    "name": "Elgrove",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "gathering": 2,
+      "lumbering": 3,
+      "mining": 2,
+      "transporting": 3
+    },
+    "combiRank": 2020,
+    "indexOrder": 716,
+    "maleProbability": 60,
+    "transportSpeed": 200
+  },
+  {
+    "id": "GrassMinotaur_Ice",
+    "dexNo": "081B",
+    "name": "Elgrove Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 3,
+      "mining": 3,
+      "cooling": 5,
+      "transporting": 3
+    },
+    "combiRank": 440,
+    "indexOrder": 717,
+    "maleProbability": 60,
+    "transportSpeed": 200,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Mutant",
+    "dexNo": "082",
+    "name": "Lunaris",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 4,
+      "gathering": 2,
+      "transporting": 2
+    },
+    "combiRank": 2010,
+    "indexOrder": 372,
+    "maleProbability": 50,
+    "transportSpeed": 315
+  },
+  {
+    "id": "FengyunDeeper",
+    "dexNo": "083",
+    "name": "Fenglope",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 3
+    },
+    "combiRank": 1960,
+    "indexOrder": 401,
+    "maleProbability": 50,
+    "transportSpeed": 417
+  },
+  {
+    "id": "FengyunDeeper_Electric",
+    "dexNo": "083B",
+    "name": "Fenglope Lux",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 5,
+      "lumbering": 4
+    },
+    "combiRank": 900,
+    "indexOrder": 617,
+    "maleProbability": 50,
+    "transportSpeed": 417,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "FlowerDinosaur",
+    "dexNo": "084",
+    "name": "Dinossom",
+    "elements": [
+      "Grass",
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "lumbering": 3
+    },
+    "combiRank": 2100,
+    "indexOrder": 418,
+    "maleProbability": 50,
+    "transportSpeed": 335
+  },
+  {
+    "id": "FlowerDinosaur_Electric",
+    "dexNo": "084B",
+    "name": "Dinossom Lux",
+    "elements": [
+      "Electric",
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 3,
+      "lumbering": 4
+    },
+    "combiRank": 1890,
+    "indexOrder": 419,
+    "maleProbability": 50,
+    "transportSpeed": 335,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Ronin",
+    "dexNo": "085",
+    "name": "Bushi",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 2,
+      "handiwork": 2,
+      "gathering": 1,
+      "lumbering": 3,
+      "transporting": 2
+    },
+    "combiRank": 1560,
+    "indexOrder": 497,
+    "maleProbability": 50,
+    "transportSpeed": 320
+  },
+  {
+    "id": "Ronin_Dark",
+    "dexNo": "085B",
+    "name": "Bushi Noct",
+    "elements": [
+      "Fire",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 2,
+      "handiwork": 2,
+      "gathering": 1,
+      "lumbering": 5,
+      "transporting": 2
+    },
+    "combiRank": 840,
+    "indexOrder": 498,
+    "maleProbability": 50,
+    "transportSpeed": 320,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "IceCrocodile",
+    "dexNo": "086",
+    "name": "Munchill",
+    "elements": [
+      "Ice",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "cooling": 3,
+      "transporting": 1
+    },
+    "combiRank": 2130,
+    "indexOrder": 634,
+    "maleProbability": 50,
+    "transportSpeed": 40
+  },
+  {
+    "id": "GrassMammoth",
+    "dexNo": "087",
+    "name": "Mammorest",
+    "elements": [
+      "Grass",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 4,
+      "lumbering": 4,
+      "mining": 4
+    },
+    "combiRank": 1340,
+    "indexOrder": 423,
+    "maleProbability": 50,
+    "transportSpeed": 282
+  },
+  {
+    "id": "GrassMammoth_Ice",
+    "dexNo": "087B",
+    "name": "Mammorest Cryst",
+    "elements": [
+      "Ice",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 5,
+      "mining": 4,
+      "cooling": 5
+    },
+    "combiRank": 1070,
+    "indexOrder": 424,
+    "maleProbability": 50,
+    "transportSpeed": 282,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "StuffedShark",
+    "dexNo": "088",
+    "name": "Finsider",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "transporting": 1
+    },
+    "combiRank": 2450,
+    "indexOrder": 638,
+    "maleProbability": 50,
+    "transportSpeed": 250
+  },
+  {
+    "id": "StuffedShark_Fire",
+    "dexNo": "088B",
+    "name": "Finsider Ignis",
+    "elements": [
+      "Water",
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 2,
+      "watering": 2,
+      "transporting": 1
+    },
+    "combiRank": 2240,
+    "indexOrder": 639,
+    "maleProbability": 50,
+    "transportSpeed": 250,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "FlowerDoll",
+    "dexNo": "089",
+    "name": "Petallia",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 4,
+      "handiwork": 3,
+      "gathering": 3,
+      "medicine_production": 2,
+      "transporting": 2
+    },
+    "combiRank": 1720,
+    "indexOrder": 502,
+    "maleProbability": 50,
+    "transportSpeed": 350
+  },
+  {
+    "id": "FlowerDoll_Fire",
+    "dexNo": "089B",
+    "name": "Petallia Ignis",
+    "elements": [
+      "Grass",
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 4,
+      "handiwork": 3,
+      "gathering": 3,
+      "transporting": 2
+    },
+    "combiRank": 820,
+    "indexOrder": 503,
+    "maleProbability": 50,
+    "transportSpeed": 350,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "PandaGirl",
+    "dexNo": "090",
+    "name": "Leafan",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "handiwork": 3,
+      "gathering": 3,
+      "transporting": 2
+    },
+    "combiRank": 1410,
+    "indexOrder": 715,
+    "maleProbability": 40,
+    "transportSpeed": 300
+  },
+  {
+    "id": "Baphomet",
+    "dexNo": "091",
+    "name": "Incineram",
+    "elements": [
+      "Fire",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 3,
+      "handiwork": 2,
+      "mining": 3,
+      "transporting": 2
+    },
+    "combiRank": 1470,
+    "indexOrder": 350,
+    "maleProbability": 50,
+    "transportSpeed": 320
+  },
+  {
+    "id": "Baphomet_Dark",
+    "dexNo": "091B",
+    "name": "Incineram Noct",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "mining": 4,
+      "transporting": 3
+    },
+    "combiRank": 1310,
+    "indexOrder": 351,
+    "maleProbability": 50,
+    "transportSpeed": 320,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "RaijinDaughter",
+    "dexNo": "092",
+    "name": "Dazzi",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 3,
+      "handiwork": 2,
+      "transporting": 2
+    },
+    "combiRank": 2400,
+    "indexOrder": 375,
+    "maleProbability": 20,
+    "transportSpeed": 300
+  },
+  {
+    "id": "RaijinDaughter_Water",
+    "dexNo": "092B",
+    "name": "Dazzi Noct",
+    "elements": [
+      "Dark",
+      "Electric"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "generating_electricity": 1,
+      "handiwork": 1,
+      "transporting": 2
+    },
+    "combiRank": 1910,
+    "indexOrder": 615,
+    "maleProbability": 20,
+    "transportSpeed": 300,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "FireKirin",
+    "dexNo": "093",
+    "name": "Pyrin",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 4,
+      "lumbering": 2
+    },
+    "combiRank": 1980,
+    "indexOrder": 386,
+    "maleProbability": 50,
+    "transportSpeed": 500
+  },
+  {
+    "id": "FireKirin_Dark",
+    "dexNo": "093B",
+    "name": "Pyrin Noct",
+    "elements": [
+      "Fire",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 4,
+      "lumbering": 3
+    },
+    "combiRank": 1870,
+    "indexOrder": 387,
+    "maleProbability": 50,
+    "transportSpeed": 500,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "LazyDragon",
+    "dexNo": "094",
+    "name": "Relaxaurus",
+    "elements": [
+      "Dragon",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 3,
+      "transporting": 3
+    },
+    "combiRank": 1090,
+    "indexOrder": 407,
+    "maleProbability": 50,
+    "transportSpeed": 150
+  },
+  {
+    "id": "LazyDragon_Electric",
+    "dexNo": "094B",
+    "name": "Relaxaurus Lux",
+    "elements": [
+      "Dragon",
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 4,
+      "transporting": 3
+    },
+    "combiRank": 770,
+    "indexOrder": 408,
+    "maleProbability": 50,
+    "transportSpeed": 150,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "IceFox",
+    "dexNo": "095",
+    "name": "Foxcicle",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "cooling": 4,
+      "farming": 3
+    },
+    "combiRank": 1970,
+    "indexOrder": 464,
+    "maleProbability": 50,
+    "transportSpeed": 315
+  },
+  {
+    "id": "ThunderBird",
+    "dexNo": "096",
+    "name": "Beakon",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 4,
+      "gathering": 2,
+      "transporting": 5
+    },
+    "combiRank": 1690,
+    "indexOrder": 482,
+    "maleProbability": 50,
+    "transportSpeed": 375
+  },
+  {
+    "id": "ThunderBird_Ice",
+    "dexNo": "096B",
+    "name": "Beakon Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 2,
+      "cooling": 5,
+      "transporting": 5
+    },
+    "combiRank": 580,
+    "indexOrder": 483,
+    "maleProbability": 50,
+    "transportSpeed": 375,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "GhostAnglerfish",
+    "dexNo": "097",
+    "name": "Ghangler",
+    "elements": [
+      "Dark",
+      "Water"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "watering": 5,
+      "transporting": 2
+    },
+    "combiRank": 880,
+    "indexOrder": 627,
+    "maleProbability": 50,
+    "transportSpeed": 300
+  },
+  {
+    "id": "GhostAnglerfish_Fire",
+    "dexNo": "097B",
+    "name": "Ghangler Ignis",
+    "elements": [
+      "Fire",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 5,
+      "watering": 5,
+      "transporting": 2
+    },
+    "combiRank": 720,
+    "indexOrder": 628,
+    "maleProbability": 50,
+    "transportSpeed": 300,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "ThunderDog",
+    "dexNo": "098",
+    "name": "Rayhound",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 4
+    },
+    "combiRank": 1920,
+    "indexOrder": 459,
+    "maleProbability": 50,
+    "transportSpeed": 455
+  },
+  {
+    "id": "ThunderDog_Ice",
+    "dexNo": "098B",
+    "name": "Rayhound Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "cooling": 3
+    },
+    "combiRank": 1600,
+    "indexOrder": 460,
+    "maleProbability": 50,
+    "transportSpeed": 455,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "DarkScorpion",
+    "dexNo": "099",
+    "name": "Menasting",
+    "elements": [
+      "Dark",
+      "Ground"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "lumbering": 3,
+      "mining": 5
+    },
+    "combiRank": 1120,
+    "indexOrder": 506,
+    "maleProbability": 50,
+    "transportSpeed": 600
+  },
+  {
+    "id": "DarkScorpion_Ground",
+    "dexNo": "099B",
+    "name": "Menasting Terra",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 3,
+      "mining": 6
+    },
+    "combiRank": 640,
+    "indexOrder": 507,
+    "maleProbability": 50,
+    "transportSpeed": 600,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "CactusDoll",
+    "dexNo": "100",
+    "name": "Needoll",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "gathering": 3,
+      "transporting": 1
+    },
+    "combiRank": 2420,
+    "indexOrder": 635,
+    "maleProbability": 50,
+    "transportSpeed": 200
+  },
+  {
+    "id": "CactusDoll_Dark",
+    "dexNo": "100B",
+    "name": "Needoll Noct",
+    "elements": [
+      "Dark",
+      "Grass"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "planting": 3,
+      "gathering": 3,
+      "transporting": 1
+    },
+    "combiRank": 1580,
+    "indexOrder": 636,
+    "maleProbability": 50,
+    "transportSpeed": 200,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "IceDeer",
+    "dexNo": "101",
+    "name": "Reindrix",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 3,
+      "cooling": 3
+    },
+    "combiRank": 1930,
+    "indexOrder": 432,
+    "maleProbability": 50,
+    "transportSpeed": 310
+  },
+  {
+    "id": "GrassPanda",
+    "dexNo": "102",
+    "name": "Mossanda",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "handiwork": 2,
+      "lumbering": 4,
+      "transporting": 4
+    },
+    "combiRank": 2060,
+    "indexOrder": 456,
+    "maleProbability": 50,
+    "transportSpeed": 275
+  },
+  {
+    "id": "GrassPanda_Electric",
+    "dexNo": "102B",
+    "name": "Mossanda Lux",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 4,
+      "handiwork": 3,
+      "lumbering": 4,
+      "transporting": 4
+    },
+    "combiRank": 1440,
+    "indexOrder": 457,
+    "maleProbability": 50,
+    "transportSpeed": 275,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "WeaselDragon",
+    "dexNo": "103",
+    "name": "Chillet",
+    "elements": [
+      "Ice",
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 1,
+      "cooling": 2
+    },
+    "combiRank": 2330,
+    "indexOrder": 490,
+    "maleProbability": 50,
+    "transportSpeed": 390
+  },
+  {
+    "id": "WeaselDragon_Fire",
+    "dexNo": "103B",
+    "name": "Chillet Ignis",
+    "elements": [
+      "Fire",
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 4,
+      "gathering": 3
+    },
+    "combiRank": 1950,
+    "indexOrder": 491,
+    "maleProbability": 50,
+    "transportSpeed": 390,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "RedArmorBird",
+    "dexNo": "104",
+    "name": "Ragnahawk",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 4,
+      "transporting": 5
+    },
+    "combiRank": 1050,
+    "indexOrder": 496,
+    "maleProbability": 50,
+    "transportSpeed": 375
+  },
+  {
+    "id": "VolcanoDragon",
+    "dexNo": "105",
+    "name": "Moldron",
+    "elements": [
+      "Fire",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 5,
+      "mining": 5
+    },
+    "combiRank": 750,
+    "indexOrder": 534,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "VolcanoDragon_Ice",
+    "dexNo": "105B",
+    "name": "Moldron Cryst",
+    "elements": [
+      "Ice",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 5,
+      "cooling": 5
+    },
+    "combiRank": 380,
+    "indexOrder": 535,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "TropicalOstrich",
+    "dexNo": "106",
+    "name": "Palumba",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 4,
+      "gathering": 4,
+      "mining": 5
+    },
+    "combiRank": 1240,
+    "indexOrder": 650,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "DrillGame",
+    "dexNo": "107",
+    "name": "Digtoise",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 4
+    },
+    "combiRank": 1550,
+    "indexOrder": 359,
+    "maleProbability": 50,
+    "transportSpeed": 190
+  },
+  {
+    "id": "SakuraSaurus",
+    "dexNo": "108",
+    "name": "Broncherry",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 5
+    },
+    "combiRank": 1380,
+    "indexOrder": 426,
+    "maleProbability": 50,
+    "transportSpeed": 200
+  },
+  {
+    "id": "SakuraSaurus_Water",
+    "dexNo": "108B",
+    "name": "Broncherry Aqua",
+    "elements": [
+      "Grass",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 5
+    },
+    "combiRank": 1080,
+    "indexOrder": 427,
+    "maleProbability": 50,
+    "transportSpeed": 200,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "LazyCatfish",
+    "dexNo": "109",
+    "name": "Dumud",
+    "elements": [
+      "Ground",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "mining": 2,
+      "transporting": 1,
+      "farming": 1
+    },
+    "combiRank": 2290,
+    "indexOrder": 510,
+    "maleProbability": 50,
+    "transportSpeed": 300,
+    "ranchDrops": [
+      "High Quality Pal Oil"
+    ]
+  },
+  {
+    "id": "LazyCatfish_Gold",
+    "dexNo": "109B",
+    "name": "Dumud Gild",
+    "elements": [
+      "Ground",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 2,
+      "mining": 2,
+      "transporting": 1,
+      "farming": 4
+    },
+    "combiRank": 1620,
+    "indexOrder": 511,
+    "maleProbability": 50,
+    "transportSpeed": 300,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Plesiosaur",
+    "dexNo": "110",
+    "name": "Braloha",
+    "elements": [
+      "Grass",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 5,
+      "gathering": 5,
+      "mining": 3
+    },
+    "combiRank": 1030,
+    "indexOrder": 649,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "AmaterasuWolf",
+    "dexNo": "111",
+    "name": "Kitsun",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 3
+    },
+    "combiRank": 1670,
+    "indexOrder": 409,
+    "maleProbability": 50,
+    "transportSpeed": 415
+  },
+  {
+    "id": "AmaterasuWolf_Dark",
+    "dexNo": "111B",
+    "name": "Kitsun Noct",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 4
+    },
+    "combiRank": 800,
+    "indexOrder": 614,
+    "maleProbability": 50,
+    "transportSpeed": 415,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Manticore",
+    "dexNo": "112",
+    "name": "Blazehowl",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 5,
+      "lumbering": 3
+    },
+    "combiRank": 1360,
+    "indexOrder": 470,
+    "maleProbability": 50,
+    "transportSpeed": 465
+  },
+  {
+    "id": "Manticore_Dark",
+    "dexNo": "112B",
+    "name": "Blazehowl Noct",
+    "elements": [
+      "Fire",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 5,
+      "lumbering": 3
+    },
+    "combiRank": 1270,
+    "indexOrder": 471,
+    "maleProbability": 50,
+    "transportSpeed": 420,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "HerculesBeetle",
+    "dexNo": "113",
+    "name": "Warsect",
+    "elements": [
+      "Ground",
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "handiwork": 3,
+      "lumbering": 4,
+      "transporting": 5
+    },
+    "combiRank": 1280,
+    "indexOrder": 484,
+    "maleProbability": 85,
+    "transportSpeed": 110
+  },
+  {
+    "id": "HerculesBeetle_Ground",
+    "dexNo": "113B",
+    "name": "Warsect Terra",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 2,
+      "mining": 5,
+      "transporting": 5
+    },
+    "combiRank": 630,
+    "indexOrder": 485,
+    "maleProbability": 85,
+    "transportSpeed": 110,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "SnowPeafowl",
+    "dexNo": "114",
+    "name": "Frostplume",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 2,
+      "cooling": 4
+    },
+    "combiRank": 860,
+    "indexOrder": 653,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "DarkFlameFox",
+    "dexNo": "115",
+    "name": "Majex",
+    "elements": [
+      "Dark",
+      "Fire"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 4,
+      "handiwork": 5,
+      "transporting": 2
+    },
+    "combiRank": 1010,
+    "indexOrder": 708,
+    "maleProbability": 40,
+    "transportSpeed": 150
+  },
+  {
+    "id": "WhiteMoth",
+    "dexNo": "116",
+    "name": "Sibelyx",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "medicine_production": 2,
+      "cooling": 3,
+      "farming": 3
+    },
+    "combiRank": 1810,
+    "indexOrder": 434,
+    "maleProbability": 50,
+    "transportSpeed": 250,
+    "ranchDrops": [
+      "High Quality Cloth"
+    ]
+  },
+  {
+    "id": "WhiteMoth_Neutral",
+    "dexNo": "116B",
+    "name": "Sibelyx Primo",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "farming": 4
+    },
+    "combiRank": 650,
+    "indexOrder": 435,
+    "maleProbability": 50,
+    "transportSpeed": 250,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "GhostBeast",
+    "dexNo": "117",
+    "name": "Maraith",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 4,
+      "mining": 4
+    },
+    "combiRank": 1710,
+    "indexOrder": 404,
+    "maleProbability": 50,
+    "transportSpeed": 365
+  },
+  {
+    "id": "MushroomDragon",
+    "dexNo": "118",
+    "name": "Shroomer",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "handiwork": 2,
+      "gathering": 3,
+      "lumbering": 2,
+      "farming": 3
+    },
+    "combiRank": 1520,
+    "indexOrder": 520,
+    "maleProbability": 55,
+    "transportSpeed": 400,
+    "auraEffect": "SAN drain -15% aura"
+  },
+  {
+    "id": "MushroomDragon_Dark",
+    "dexNo": "118B",
+    "name": "Shroomer Noct",
+    "elements": [
+      "Grass",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "planting": 3,
+      "handiwork": 3,
+      "gathering": 3,
+      "lumbering": 2
+    },
+    "combiRank": 1450,
+    "indexOrder": 521,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "auraEffect": "SAN drain -15% aura (24/7)"
+  },
+  {
+    "id": "IceWitch",
+    "dexNo": "119",
+    "name": "Icelyn",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 5,
+      "cooling": 5,
+      "transporting": 2
+    },
+    "combiRank": 1260,
+    "indexOrder": 629,
+    "maleProbability": 50,
+    "transportSpeed": 200
+  },
+  {
+    "id": "MummyPal",
+    "dexNo": "120",
+    "name": "Gildra",
+    "elements": [
+      "Dark",
+      "Ground"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 5,
+      "transporting": 2
+    },
+    "combiRank": 1170,
+    "indexOrder": 689,
+    "maleProbability": 50,
+    "transportSpeed": 350
+  },
+  {
+    "id": "Umihebi",
+    "dexNo": "121",
+    "name": "Jormuntide",
+    "elements": [
+      "Dragon",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 7
+    },
+    "combiRank": 590,
+    "indexOrder": 379,
+    "maleProbability": 50,
+    "transportSpeed": 350
+  },
+  {
+    "id": "Umihebi_Fire",
+    "dexNo": "121B",
+    "name": "Jormuntide Ignis",
+    "elements": [
+      "Dragon",
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 7
+    },
+    "combiRank": 170,
+    "indexOrder": 380,
+    "maleProbability": 50,
+    "transportSpeed": 350,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Suzaku",
+    "dexNo": "122",
+    "name": "Suzaku",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 5
+    },
+    "combiRank": 1200,
+    "indexOrder": 384,
+    "maleProbability": 50,
+    "transportSpeed": 450
+  },
+  {
+    "id": "Suzaku_Water",
+    "dexNo": "122B",
+    "name": "Suzaku Aqua",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 6
+    },
+    "combiRank": 740,
+    "indexOrder": 385,
+    "maleProbability": 50,
+    "transportSpeed": 450,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "FeatherOstrich",
+    "dexNo": "123",
+    "name": "Dazemu",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 2
+    },
+    "combiRank": 2210,
+    "indexOrder": 530,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "SkyDragon",
+    "dexNo": "124",
+    "name": "Quivern",
+    "elements": [
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 2,
+      "gathering": 3,
+      "mining": 4,
+      "transporting": 5
+    },
+    "combiRank": 1210,
+    "indexOrder": 492,
+    "maleProbability": 50,
+    "transportSpeed": 470
+  },
+  {
+    "id": "SkyDragon_Grass",
+    "dexNo": "124B",
+    "name": "Quivern Botan",
+    "elements": [
+      "Dragon",
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 5,
+      "handiwork": 2,
+      "gathering": 4,
+      "mining": 3,
+      "transporting": 4
+    },
+    "combiRank": 1300,
+    "indexOrder": 493,
+    "maleProbability": 50,
+    "transportSpeed": 470,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "LeafPrincess",
+    "dexNo": "125",
+    "name": "Lullu",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "handiwork": 3,
+      "gathering": 2
+    },
+    "combiRank": 1990,
+    "indexOrder": 519,
+    "maleProbability": 30,
+    "transportSpeed": 250,
+    "auraEffect": "Crop growth speed +25% aura"
+  },
+  {
+    "id": "SmallArmadillo",
+    "dexNo": "126",
+    "name": "Kikit",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 1
+    },
+    "combiRank": 2310,
+    "indexOrder": 522,
+    "maleProbability": 50,
+    "transportSpeed": 300
+  },
+  {
+    "id": "GuardianDog",
+    "dexNo": "127",
+    "name": "Yakumo",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 2
+    },
+    "combiRank": 2230,
+    "indexOrder": 528,
+    "maleProbability": 50,
+    "transportSpeed": 165
+  },
+  {
+    "id": "SwordCutlassfish",
+    "dexNo": "128",
+    "name": "Skutlass",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 4,
+      "gathering": 1,
+      "lumbering": 4
+    },
+    "combiRank": 1420,
+    "indexOrder": 662,
+    "maleProbability": 50,
+    "transportSpeed": 300
+  },
+  {
+    "id": "SwordCutlassfish_Fire",
+    "dexNo": "128B",
+    "name": "Skutlass Ignis",
+    "elements": [
+      "Water",
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 3,
+      "watering": 2,
+      "gathering": 2,
+      "lumbering": 3
+    },
+    "combiRank": 1590,
+    "indexOrder": 663,
+    "maleProbability": 50,
+    "transportSpeed": 300,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "VolcanicMonster",
+    "dexNo": "129",
+    "name": "Reptyro",
+    "elements": [
+      "Fire",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 5,
+      "mining": 5
+    },
+    "combiRank": 1060,
+    "indexOrder": 402,
+    "maleProbability": 50,
+    "transportSpeed": 235
+  },
+  {
+    "id": "VolcanicMonster_Ice",
+    "dexNo": "129B",
+    "name": "Reptyro Cryst",
+    "elements": [
+      "Ice",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 5,
+      "cooling": 5
+    },
+    "combiRank": 600,
+    "indexOrder": 403,
+    "maleProbability": 50,
+    "transportSpeed": 235,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "NightBlueHorse",
+    "dexNo": "130",
+    "name": "Starryon",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 5
+    },
+    "combiRank": 1150,
+    "indexOrder": 539,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "NightBlueHorse_Neutral",
+    "dexNo": "130B",
+    "name": "Starryon Primo",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 7
+    },
+    "combiRank": 430,
+    "indexOrder": 540,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "RockBeast",
+    "dexNo": "131",
+    "name": "Pierdon",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 5
+    },
+    "combiRank": 1110,
+    "indexOrder": 554,
+    "maleProbability": 50,
+    "transportSpeed": 230
+  },
+  {
+    "id": "RockBeast_Ice",
+    "dexNo": "131B",
+    "name": "Pierdon Cryst",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 5,
+      "cooling": 6
+    },
+    "combiRank": 460,
+    "indexOrder": 555,
+    "maleProbability": 50,
+    "transportSpeed": 230,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "WhiteTiger",
+    "dexNo": "132",
+    "name": "Cryolinx",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "lumbering": 4,
+      "cooling": 4,
+      "transporting": 4
+    },
+    "combiRank": 1040,
+    "indexOrder": 392,
+    "maleProbability": 50,
+    "transportSpeed": 460
+  },
+  {
+    "id": "WhiteTiger_Ground",
+    "dexNo": "132B",
+    "name": "Cryolinx Terra",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 2,
+      "lumbering": 6,
+      "mining": 5,
+      "transporting": 4
+    },
+    "combiRank": 470,
+    "indexOrder": 616,
+    "maleProbability": 50,
+    "transportSpeed": 460,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "SmallYeti",
+    "dexNo": "133",
+    "name": "Snugloo",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 2,
+      "mining": 3,
+      "cooling": 3,
+      "transporting": 2
+    },
+    "combiRank": 2390,
+    "indexOrder": 633,
+    "maleProbability": 50,
+    "transportSpeed": 100
+  },
+  {
+    "id": "Yeti",
+    "dexNo": "134",
+    "name": "Wumpo",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "lumbering": 5,
+      "cooling": 5,
+      "transporting": 6
+    },
+    "combiRank": 830,
+    "indexOrder": 446,
+    "maleProbability": 50,
+    "transportSpeed": 150
+  },
+  {
+    "id": "Yeti_Grass",
+    "dexNo": "134B",
+    "name": "Wumpo Botan",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "handiwork": 3,
+      "lumbering": 5,
+      "transporting": 6
+    },
+    "combiRank": 610,
+    "indexOrder": 447,
+    "maleProbability": 50,
+    "transportSpeed": 150
+  },
+  {
+    "id": "CandleGhost",
+    "dexNo": "135",
+    "name": "Sootseer",
+    "elements": [
+      "Dark",
+      "Fire"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 3,
+      "handiwork": 3,
+      "gathering": 2,
+      "mining": 3,
+      "farming": 2
+    },
+    "combiRank": 980,
+    "indexOrder": 523,
+    "maleProbability": 50,
+    "transportSpeed": 450
+  },
+  {
+    "id": "VenusFlytrap",
+    "dexNo": "136",
+    "name": "Carnibora",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 6,
+      "handiwork": 4,
+      "gathering": 4,
+      "transporting": 2
+    },
+    "combiRank": 1700,
+    "indexOrder": 698,
+    "maleProbability": 40,
+    "transportSpeed": 330
+  },
+  {
+    "id": "KingBahamut",
+    "dexNo": "137",
+    "name": "Blazamut",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 6,
+      "mining": 7
+    },
+    "combiRank": 410,
+    "indexOrder": 429,
+    "maleProbability": 50,
+    "transportSpeed": 500
+  },
+  {
+    "id": "KingBahamut_Dragon",
+    "dexNo": "137B",
+    "name": "Blazamut Ryu",
+    "elements": [
+      "Dragon",
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 6,
+      "mining": 7
+    },
+    "combiRank": 100,
+    "indexOrder": 430,
+    "maleProbability": 50,
+    "transportSpeed": 500,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "GrassGolem",
+    "dexNo": "138",
+    "name": "Dualith",
+    "elements": [
+      "Ground",
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "gathering": 3,
+      "lumbering": 5,
+      "mining": 6,
+      "transporting": 6
+    },
+    "combiRank": 510,
+    "indexOrder": 651,
+    "maleProbability": 50,
+    "transportSpeed": 350
+  },
+  {
+    "id": "GrassGolem_Dark",
+    "dexNo": "138B",
+    "name": "Dualith Noct",
+    "elements": [
+      "Ground",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "planting": 3,
+      "gathering": 3,
+      "lumbering": 5,
+      "mining": 6,
+      "transporting": 6
+    },
+    "combiRank": 250,
+    "indexOrder": 652,
+    "maleProbability": 50,
+    "transportSpeed": 350,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Anubis",
+    "dexNo": "139",
+    "name": "Anubis",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 6,
+      "mining": 6,
+      "transporting": 4
+    },
+    "combiRank": 480,
+    "indexOrder": 349,
+    "maleProbability": 50,
+    "transportSpeed": 480
+  },
+  {
+    "id": "Sekhmet",
+    "dexNo": "140",
+    "name": "Sekhmet",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 6,
+      "mining": 3,
+      "transporting": 2
+    },
+    "combiRank": 870,
+    "indexOrder": 549,
+    "maleProbability": 30,
+    "transportSpeed": 375
+  },
+  {
+    "id": "ScorpionMan",
+    "dexNo": "141",
+    "name": "Prixter",
+    "elements": [
+      "Dark",
+      "Ground"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 2,
+      "lumbering": 4,
+      "medicine_production": 1
+    },
+    "combiRank": 1510,
+    "indexOrder": 524,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "ScorpionMan_Electric",
+    "dexNo": "141B",
+    "name": "Prixter Lux",
+    "elements": [
+      "Electric",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 3,
+      "gathering": 2,
+      "lumbering": 4
+    },
+    "combiRank": 850,
+    "indexOrder": 525,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "CubeTurtle",
+    "dexNo": "142",
+    "name": "Tetroise",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 4
+    },
+    "combiRank": 790,
+    "indexOrder": 654,
+    "maleProbability": 50,
+    "transportSpeed": 360
+  },
+  {
+    "id": "CubeTurtle_Neutral",
+    "dexNo": "142B",
+    "name": "Tetroise Primo",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 6
+    },
+    "combiRank": 200,
+    "indexOrder": 655,
+    "maleProbability": 50,
+    "transportSpeed": 360,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "BadCatgirl",
+    "dexNo": "143",
+    "name": "Nyafia",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 4,
+      "gathering": 4,
+      "lumbering": 2,
+      "transporting": 3
+    },
+    "combiRank": 1250,
+    "indexOrder": 25,
+    "maleProbability": 40,
+    "transportSpeed": 400
+  },
+  {
+    "id": "MimicDog",
+    "dexNo": "144",
+    "name": "Mimog",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 1,
+      "transporting": 2
+    },
+    "combiRank": 1740,
+    "indexOrder": 531,
+    "maleProbability": 80,
+    "transportSpeed": 450,
+    "ranchDrops": [
+      "Gold Coin"
+    ],
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "DarkAlien",
+    "dexNo": "145",
+    "name": "Xenovader",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "lumbering": 3,
+      "transporting": 2
+    },
+    "combiRank": 1820,
+    "indexOrder": 532,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "WhiteAlienDragon",
+    "dexNo": "146",
+    "name": "Xenogard",
+    "elements": [
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 4
+    },
+    "combiRank": 990,
+    "indexOrder": 533,
+    "maleProbability": 50,
+    "transportSpeed": 500,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "BlueberryFairy",
+    "dexNo": "147",
+    "name": "Prunelia",
+    "elements": [
+      "Grass",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "planting": 3,
+      "handiwork": 1,
+      "gathering": 2,
+      "medicine_production": 3,
+      "transporting": 1
+    },
+    "combiRank": 1390,
+    "indexOrder": 26,
+    "maleProbability": 40,
+    "transportSpeed": 350,
+    "auraEffect": "Harvest yield boost aura (24/7)"
+  },
+  {
+    "id": "GhostRabbit",
+    "dexNo": "148",
+    "name": "Nitemary",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 4,
+      "transporting": 2
+    },
+    "combiRank": 1230,
+    "indexOrder": 537,
+    "maleProbability": 40,
+    "transportSpeed": 180
+  },
+  {
+    "id": "GhostRabbit_Grass",
+    "dexNo": "148B",
+    "name": "Nitemary Botan",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 3,
+      "handiwork": 4,
+      "transporting": 2
+    },
+    "combiRank": 1320,
+    "indexOrder": 538,
+    "maleProbability": 40,
+    "transportSpeed": 180,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "BlackPuppy",
+    "dexNo": "149",
+    "name": "Smokie",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 2
+    },
+    "combiRank": 1760,
+    "indexOrder": 542,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "BlackPuppy_Ice",
+    "dexNo": "149B",
+    "name": "Smokie Cryst",
+    "elements": [
+      "Dark",
+      "Ice"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 2,
+      "cooling": 2
+    },
+    "combiRank": 1610,
+    "indexOrder": 543,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "MysteryMask",
+    "dexNo": "150",
+    "name": "Omascul",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 5
+    },
+    "combiRank": 1140,
+    "indexOrder": 547,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "IceNarwhal",
+    "dexNo": "151",
+    "name": "Whalaska",
+    "elements": [
+      "Ice",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 5,
+      "cooling": 6
+    },
+    "combiRank": 710,
+    "indexOrder": 558,
+    "maleProbability": 58,
+    "transportSpeed": 400
+  },
+  {
+    "id": "IceNarwhal_Fire",
+    "dexNo": "151B",
+    "name": "Whalaska Ignis",
+    "elements": [
+      "Ice",
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 5,
+      "cooling": 6
+    },
+    "combiRank": 370,
+    "indexOrder": 559,
+    "maleProbability": 42,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "GrassRabbitMan",
+    "dexNo": "152",
+    "name": "Verdash",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 4,
+      "handiwork": 5,
+      "gathering": 5,
+      "lumbering": 3,
+      "transporting": 3
+    },
+    "combiRank": 1160,
+    "indexOrder": 463,
+    "maleProbability": 50,
+    "transportSpeed": 275
+  },
+  {
+    "id": "GrimGirl",
+    "dexNo": "153",
+    "name": "Splatterina",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 6,
+      "lumbering": 3,
+      "transporting": 2
+    },
+    "combiRank": 780,
+    "indexOrder": 551,
+    "maleProbability": 38,
+    "transportSpeed": 180
+  },
+  {
+    "id": "GoldenHorse",
+    "dexNo": "154",
+    "name": "Gildane",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 5
+    },
+    "combiRank": 730,
+    "indexOrder": 342,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "SifuDog",
+    "dexNo": "155",
+    "name": "Dogen",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 4,
+      "gathering": 3,
+      "lumbering": 3,
+      "medicine_production": 1,
+      "transporting": 3
+    },
+    "combiRank": 1460,
+    "indexOrder": 529,
+    "maleProbability": 50,
+    "transportSpeed": 187
+  },
+  {
+    "id": "SumoDog",
+    "dexNo": "156",
+    "name": "Bulldosu",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 4,
+      "transporting": 3
+    },
+    "combiRank": 1190,
+    "indexOrder": 697,
+    "maleProbability": 50,
+    "transportSpeed": 120
+  },
+  {
+    "id": "WhiteDeer",
+    "dexNo": "157",
+    "name": "Celesdir",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 4,
+      "lumbering": 7
+    },
+    "combiRank": 570,
+    "indexOrder": 544,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "WhiteDeer_Dark",
+    "dexNo": "157B",
+    "name": "Celesdir Noct",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 4,
+      "lumbering": 8
+    },
+    "combiRank": 270,
+    "indexOrder": 545,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "BlackMetalDragon",
+    "dexNo": "158",
+    "name": "Astegon",
+    "elements": [
+      "Dragon",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "mining": 7
+    },
+    "combiRank": 490,
+    "indexOrder": 462,
+    "maleProbability": 50,
+    "transportSpeed": 375
+  },
+  {
+    "id": "WingGolem",
+    "dexNo": "159",
+    "name": "Knocklem",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 4,
+      "mining": 7,
+      "transporting": 7
+    },
+    "combiRank": 260,
+    "indexOrder": 526,
+    "maleProbability": 70,
+    "transportSpeed": 400
+  },
+  {
+    "id": "WingGolem_Fire",
+    "dexNo": "159B",
+    "name": "Knocklem Ignis",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 5,
+      "mining": 7,
+      "transporting": 7
+    },
+    "combiRank": 210,
+    "indexOrder": 527,
+    "maleProbability": 70,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "WhiteShieldDragon",
+    "dexNo": "160",
+    "name": "Silvegis",
+    "elements": [
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 6
+    },
+    "combiRank": 560,
+    "indexOrder": 541,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "BlueThunderHorse",
+    "dexNo": "161",
+    "name": "Azurmane",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 5
+    },
+    "combiRank": 420,
+    "indexOrder": 553,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "LongCat",
+    "dexNo": "162",
+    "name": "Valentail",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 2
+    },
+    "combiRank": 1900,
+    "indexOrder": 656,
+    "maleProbability": 50,
+    "transportSpeed": 150
+  },
+  {
+    "id": "ElecSnail",
+    "dexNo": "163",
+    "name": "Snock",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 4
+    },
+    "combiRank": 1780,
+    "indexOrder": 693,
+    "maleProbability": 50,
+    "transportSpeed": 120
+  },
+  {
+    "id": "ElecSnail_Ground",
+    "dexNo": "163B",
+    "name": "Snock Terra",
+    "elements": [
+      "Electric",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 4
+    },
+    "combiRank": 1500,
+    "indexOrder": 695,
+    "maleProbability": 50,
+    "transportSpeed": 120,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "DandelionGirl",
+    "dexNo": "164",
+    "name": "Souffline",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 2,
+      "transporting": 2
+    },
+    "combiRank": 2000,
+    "indexOrder": 703,
+    "maleProbability": 40,
+    "transportSpeed": 50
+  },
+  {
+    "id": "BrownRabbit",
+    "dexNo": "165",
+    "name": "Lapiron",
+    "elements": [
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "gathering": 4,
+      "mining": 2,
+      "transporting": 1
+    },
+    "combiRank": 1680,
+    "indexOrder": 340,
+    "maleProbability": 50,
+    "transportSpeed": 220
+  },
+  {
+    "id": "HoodGhost",
+    "dexNo": "166",
+    "name": "Hoodle",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 1,
+      "transporting": 1
+    },
+    "combiRank": 1770,
+    "indexOrder": 548,
+    "maleProbability": 50,
+    "transportSpeed": 200
+  },
+  {
+    "id": "ElecLizard",
+    "dexNo": "167",
+    "name": "Slowatt",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 3
+    },
+    "combiRank": 1750,
+    "indexOrder": 550,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "OniGhostGirl",
+    "dexNo": "168",
+    "name": "Bakemi",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 3,
+      "transporting": 2
+    },
+    "combiRank": 1540,
+    "indexOrder": 647,
+    "maleProbability": 40,
+    "transportSpeed": 300
+  },
+  {
+    "id": "KingSunfish",
+    "dexNo": "169",
+    "name": "Solmora",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 4
+    },
+    "combiRank": 1370,
+    "indexOrder": 690,
+    "maleProbability": 50,
+    "transportSpeed": 150
+  },
+  {
+    "id": "KingSunfish_Thunder",
+    "dexNo": "169B",
+    "name": "Solmora Lux",
+    "elements": [
+      "Water",
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 4,
+      "generating_electricity": 6
+    },
+    "combiRank": 1000,
+    "indexOrder": 691,
+    "maleProbability": 50,
+    "transportSpeed": 150,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "SleeveRabbit",
+    "dexNo": "170",
+    "name": "Lapure",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "handiwork": 6,
+      "gathering": 5
+    },
+    "combiRank": 810,
+    "indexOrder": 711,
+    "maleProbability": 40,
+    "transportSpeed": 100
+  },
+  {
+    "id": "GhostDragon",
+    "dexNo": "171",
+    "name": "Eidrolon",
+    "elements": [
+      "Dragon",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "transporting": 6
+    },
+    "combiRank": 300,
+    "indexOrder": 721,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  },
+  {
+    "id": "GhostDragon_Fire",
+    "dexNo": "171B",
+    "name": "Eidrolon Ignis",
+    "elements": [
+      "Dragon",
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 6,
+      "transporting": 6
+    },
+    "combiRank": 140,
+    "indexOrder": 722,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "ThunderFluffyBird",
+    "dexNo": "172",
+    "name": "Dynamoff",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 6,
+      "gathering": 3,
+      "transporting": 3
+    },
+    "combiRank": 1400,
+    "indexOrder": 658,
+    "maleProbability": 50,
+    "transportSpeed": 300
+  },
+  {
+    "id": "RedFlowerBird",
+    "dexNo": "173",
+    "name": "Tropicaw",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 5,
+      "gathering": 5
+    },
+    "combiRank": 1350,
+    "indexOrder": 710,
+    "maleProbability": 50,
+    "transportSpeed": 200
+  },
+  {
+    "id": "FoxExorcist",
+    "dexNo": "174",
+    "name": "Flaracle",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 7,
+      "handiwork": 6,
+      "transporting": 2
+    },
+    "combiRank": 390,
+    "indexOrder": 640,
+    "maleProbability": 50,
+    "transportSpeed": 300
+  },
+  {
+    "id": "LotusDragon",
+    "dexNo": "175",
+    "name": "Ophydia",
+    "elements": [
+      "Grass",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 5,
+      "planting": 7
+    },
+    "combiRank": 230,
+    "indexOrder": 712,
+    "maleProbability": 50,
+    "transportSpeed": 200
+  },
+  {
+    "id": "ClownRabbit",
+    "dexNo": "176",
+    "name": "Dupin",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 7,
+      "handiwork": 5,
+      "transporting": 2
+    },
+    "combiRank": 520,
+    "indexOrder": 630,
+    "maleProbability": 50,
+    "transportSpeed": 350
+  },
+  {
+    "id": "ThiefBird",
+    "dexNo": "177",
+    "name": "Roujay",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 5,
+      "transporting": 5
+    },
+    "combiRank": 530,
+    "indexOrder": 646,
+    "maleProbability": 60,
+    "transportSpeed": 450
+  },
+  {
+    "id": "SnakeGirl",
+    "dexNo": "178",
+    "name": "Venusa",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 6,
+      "gathering": 6,
+      "transporting": 2
+    },
+    "combiRank": 970,
+    "indexOrder": 626,
+    "maleProbability": 40,
+    "transportSpeed": 200
+  },
+  {
+    "id": "MushroomLady",
+    "dexNo": "179",
+    "name": "Mycora",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 6,
+      "handiwork": 4,
+      "gathering": 4
+    },
+    "combiRank": 760,
+    "indexOrder": 637,
+    "maleProbability": 30,
+    "transportSpeed": 100
+  },
+  {
+    "id": "LanternButler",
+    "dexNo": "180",
+    "name": "Loomen",
+    "elements": [
+      "Dark",
+      "Fire"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "kindling": 4,
+      "handiwork": 4
+    },
+    "combiRank": 890,
+    "indexOrder": 696,
+    "maleProbability": 50,
+    "transportSpeed": 175
+  },
+  {
+    "id": "MoonChild",
+    "dexNo": "181",
+    "name": "Wistella",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 6,
+      "transporting": 1
+    },
+    "combiRank": 1180,
+    "indexOrder": 659,
+    "maleProbability": 50,
+    "transportSpeed": 300
+  },
+  {
+    "id": "MonochromeQueen",
+    "dexNo": "182",
+    "name": "Solenne",
+    "elements": [
+      "Dark",
+      "Neutral"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 8,
+      "gathering": 4,
+      "transporting": 2
+    },
+    "combiRank": 280,
+    "indexOrder": 692,
+    "maleProbability": 30,
+    "transportSpeed": 250
+  },
+  {
+    "id": "KabukiMan",
+    "dexNo": "183",
+    "name": "Renjishi",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 8,
+      "handiwork": 6,
+      "gathering": 5,
+      "transporting": 5
+    },
+    "combiRank": 290,
+    "indexOrder": 725,
+    "maleProbability": 60,
+    "transportSpeed": 250
+  },
+  {
+    "id": "DomeArmorDragon",
+    "dexNo": "184",
+    "name": "Aegidron",
+    "elements": [
+      "Dragon",
+      "Ground"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "mining": 8
+    },
+    "combiRank": 30,
+    "indexOrder": 726,
+    "maleProbability": 50,
+    "transportSpeed": 360
+  },
+  {
+    "id": "ElecPanda",
+    "dexNo": "185",
+    "name": "Grizzbolt",
+    "elements": [
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 5,
+      "handiwork": 4,
+      "lumbering": 3,
+      "transporting": 5
+    },
+    "combiRank": 1020,
+    "indexOrder": 361,
+    "maleProbability": 50,
+    "transportSpeed": 210,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "LilyQueen",
+    "dexNo": "186",
+    "name": "Lyleen",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 7,
+      "handiwork": 5,
+      "gathering": 6,
+      "medicine_production": 3
+    },
+    "combiRank": 240,
+    "indexOrder": 451,
+    "maleProbability": 30,
+    "transportSpeed": 275,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "LilyQueen_Dark",
+    "dexNo": "186B",
+    "name": "Lyleen Noct",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 5,
+      "gathering": 6,
+      "medicine_production": 3
+    },
+    "combiRank": 220,
+    "indexOrder": 452,
+    "maleProbability": 30,
+    "transportSpeed": 275,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "ThunderDragonMan",
+    "dexNo": "187",
+    "name": "Orserk",
+    "elements": [
+      "Dragon",
+      "Electric"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "generating_electricity": 8,
+      "handiwork": 3,
+      "transporting": 4
+    },
+    "combiRank": 120,
+    "indexOrder": 508,
+    "maleProbability": 50,
+    "transportSpeed": 250,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Horus",
+    "dexNo": "188",
+    "name": "Faleris",
+    "elements": [
+      "Fire"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "kindling": 6,
+      "transporting": 3
+    },
+    "combiRank": 500,
+    "indexOrder": 428,
+    "maleProbability": 50,
+    "transportSpeed": 500,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Horus_Water",
+    "dexNo": "188B",
+    "name": "Faleris Aqua",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 6,
+      "transporting": 5
+    },
+    "combiRank": 450,
+    "indexOrder": 618,
+    "maleProbability": 50,
+    "transportSpeed": 500,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "BlackGriffon",
+    "dexNo": "189",
+    "name": "Shadowbeak",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 2
+    },
+    "combiRank": 550,
+    "indexOrder": 433,
+    "maleProbability": 50,
+    "transportSpeed": 465,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "MoonQueen",
+    "dexNo": "190",
+    "name": "Selyne",
+    "elements": [
+      "Dark",
+      "Neutral"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 7,
+      "transporting": 3
+    },
+    "combiRank": 360,
+    "indexOrder": 516,
+    "maleProbability": 20,
+    "transportSpeed": 275,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "SnowTigerBeastman",
+    "dexNo": "191",
+    "name": "Bastigor",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 6,
+      "mining": 5,
+      "cooling": 8
+    },
+    "combiRank": 50,
+    "indexOrder": 619,
+    "maleProbability": 60,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "BlueSkyDragon",
+    "dexNo": "192",
+    "name": "Shaolong",
+    "elements": [
+      "Dragon",
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 8,
+      "gathering": 5
+    },
+    "combiRank": 40,
+    "indexOrder": 713,
+    "maleProbability": 50,
+    "transportSpeed": 450,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "Mothman",
+    "dexNo": "193",
+    "name": "Silvance",
+    "elements": [
+      "Grass"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "planting": 6,
+      "handiwork": 6,
+      "gathering": 4,
+      "transporting": 2
+    },
+    "combiRank": 80,
+    "indexOrder": 720,
+    "maleProbability": 50,
+    "transportSpeed": 500,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "FlowerPrince",
+    "dexNo": "194",
+    "name": "Dandilord",
+    "elements": [
+      "Grass",
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "planting": 8,
+      "handiwork": 6,
+      "gathering": 5,
+      "transporting": 3
+    },
+    "combiRank": 60,
+    "indexOrder": 723,
+    "maleProbability": 60,
+    "transportSpeed": 300,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "NightLady",
+    "dexNo": "195",
+    "name": "Bellanoir",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 5,
+      "transporting": 4
+    },
+    "combiRank": 620,
+    "indexOrder": 514,
+    "maleProbability": 10,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "NightLady_Dark",
+    "dexNo": "195B",
+    "name": "Bellanoir Libero",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "handiwork": 6,
+      "transporting": 4
+    },
+    "combiRank": 130,
+    "indexOrder": 515,
+    "maleProbability": 10,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "DarkMechaDragon",
+    "dexNo": "196",
+    "name": "Xenolord",
+    "elements": [
+      "Dark",
+      "Dragon"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 2
+    },
+    "combiRank": 400,
+    "indexOrder": 536,
+    "maleProbability": 50,
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "LegendDeer",
+    "dexNo": "197",
+    "name": "Hartalis",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 7,
+      "lumbering": 7
+    },
+    "combiRank": 90,
+    "indexOrder": 631,
+    "maleProbability": 50,
+    "transportSpeed": 450,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "SaintCentaur",
+    "dexNo": "198",
+    "name": "Paladius",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "lumbering": 6,
+      "mining": 6
+    },
+    "combiRank": 180,
+    "indexOrder": 486,
+    "maleProbability": 50,
+    "transportSpeed": 450,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "BlackCentaur",
+    "dexNo": "199",
+    "name": "Necromus",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "lumbering": 6,
+      "mining": 6
+    },
+    "combiRank": 190,
+    "indexOrder": 501,
+    "maleProbability": 50,
+    "transportSpeed": 625,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "IceHorse",
+    "dexNo": "200",
+    "name": "Frostallion",
+    "elements": [
+      "Ice"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "cooling": 7
+    },
+    "combiRank": 150,
+    "indexOrder": 421,
+    "maleProbability": 50,
+    "transportSpeed": 440,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "IceHorse_Dark",
+    "dexNo": "200B",
+    "name": "Frostallion Noct",
+    "elements": [
+      "Dark"
+    ],
+    "isDark": true,
+    "workSuitabilities": {
+      "gathering": 7
+    },
+    "combiRank": 110,
+    "indexOrder": 422,
+    "maleProbability": 50,
+    "transportSpeed": 440,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "PoseidonOrca",
+    "dexNo": "201",
+    "name": "Neptilius",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "watering": 7
+    },
+    "combiRank": 160,
+    "indexOrder": 661,
+    "maleProbability": 50,
+    "transportSpeed": 450,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "JetDragon",
+    "dexNo": "202",
+    "name": "Jetragon",
+    "elements": [
+      "Dragon"
+    ],
+    "isDark": false,
+    "workSuitabilities": {
+      "gathering": 8
+    },
+    "combiRank": 70,
+    "indexOrder": 465,
+    "maleProbability": 50,
+    "transportSpeed": 1250,
+    "selfOnlyBreed": true
+  },
+  {
+    "id": "KingWhale",
+    "dexNo": "203",
+    "name": "Panthalus",
+    "elements": [
+      "Water"
+    ],
+    "isDark": false,
+    "workSuitabilities": {},
+    "combiRank": 20,
+    "indexOrder": 546,
+    "maleProbability": 50,
+    "transportSpeed": 3000
+  },
+  {
+    "id": "WorldTreeDragon",
+    "dexNo": "204",
+    "name": "Astralym",
+    "elements": [
+      "Neutral"
+    ],
+    "isDark": false,
+    "workSuitabilities": {},
+    "combiRank": 10,
+    "indexOrder": 724,
+    "maleProbability": 50,
+    "transportSpeed": 400
+  }
+]

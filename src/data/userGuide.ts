@@ -1,0 +1,251 @@
+import type { BaseRoleType } from '../types/palworld';
+
+export type GuideSectionId =
+  | 'quickstart'
+  | 'base_command'
+  | 'global_rules'
+  | 'easy_upgrade'
+  | 'trait_vault'
+  | 'legend';
+
+export interface GuideFeatureCard {
+  title: string;
+  badge?: string;
+  whatItDoes: string;
+  whenToUse: string;
+  tips?: string[];
+}
+
+export interface GuideSection {
+  id: GuideSectionId;
+  shortTitle: string;
+  title: string;
+  subtitle: string;
+  intro: string;
+  cards: GuideFeatureCard[];
+}
+
+export const ROLE_MECHANICS_SUMMARY: Array<{
+  role: BaseRoleType;
+  title: string;
+  rule: string;
+}> = [
+  {
+    role: 'mining',
+    title: 'Productie (Mining, Handiwork, Kindling, Watering, Planting, Gathering, Lumbering, Electric, Medicine)',
+    rule: 'Schaalt op Suitability Lv (incl. ★4 +1 Lv en Applied Books) × Work Speed passives × Pal Souls × 24/7 uptime.',
+  },
+  {
+    role: 'transporting',
+    title: 'Transporting (Logistiek)',
+    rule: 'Schaalt uitsluitend op Transport Lv (stack-grootte) × Movement Speed (Swift / Runner / Nimble / Legend) × 24/7 — Work Speed doet hier niets!',
+  },
+  {
+    role: 'ranch_specific',
+    title: 'Ranching (Mozzarina, Chikipi, Beegarde, etc.)',
+    rule: 'Condense ★-rank is verreweg het belangrijkst (★4 geeft tot 4× zoveel drops per cyclus), gevolgd door 24/7 en Work Speed.',
+  },
+  {
+    role: 'cooling',
+    title: 'Cooling (Food Box / Crusher)',
+    rule: '24/7 uptime (Dark-type of Nocturnal) + lage SAN/honger-drain zijn cruciaal zodat voedsel ’s nachts niet bederft.',
+  },
+  {
+    role: 'aura_support',
+    title: 'SAN / Crop Aura Support',
+    rule: 'Pals met een passieve base-aura (zoals Shroomer / Shroomer Noct voor -15% SAN-drain) schalen mee met hun Condense ★-rank.',
+  },
+];
+
+export const USER_GUIDE_SECTIONS: GuideSection[] = [
+  {
+    id: 'quickstart',
+    shortTitle: 'Snelstart & Save',
+    title: 'Snelstart: Save Uploaden & Syncen',
+    subtitle: '100% lokaal in je browser — jouw save verlaat nooit je PC',
+    intro:
+      'PALFORGE leest je echte Palworld save-bestanden (PlZ zlib én PlM Oodle Kraken) direct in je browser via een Web Worker. Daardoor werken alle analyses op jouw eigen bases, Palbox, Party en Dimensional Pal Storage.',
+    cards: [
+      {
+        title: 'Level.sav + Players/<GUID>.sav uploaden',
+        badge: 'Aanbevolen',
+        whatItDoes:
+          'Leest al je Pals, bases, base-levels, passives, ★ condense-sterren, Pal Souls, Applied Books en exacte Palbox-coördinaten uit.',
+        whenToUse:
+          'Start elke speelsessie (of na een grote vang-/fokronde) door je world-map of Level.sav + je <GUID>.sav spelerbestand samen te selecteren in Save & Sync.',
+        tips: [
+          'Kies "Hele World-Map kiezen" of selecteer Level.sav én 00000000000000000000000000000001.sav samen zodat Party- en Palbox-slots 100% kloppen.',
+          'Her-uploaden bewaart automatisch je eigen basenamen, prioriteiten, gepinde Pals en beschermde Pals.',
+        ],
+      },
+      {
+        title: 'Singleplayer, Dedicated Server & Global Palbox',
+        whatItDoes:
+          'Herkent automatisch of je in Singleplayer of op een Dedicated Server speelt. Met de Speler-selector en "Hele Guild meenemen" kies je welke Pals en bases meedoen.',
+        whenToUse:
+          'Speel je op een server zonder admin-toegang tot Level.sav? Upload dan je lokale GlobalPalStorage.sav voor directe analyse van je Global Palbox.',
+      },
+      {
+        title: 'Party-Pals uitsluiten van bases',
+        whatItDoes:
+          'Houdt je 5 actieve Party-Pals (mounts, fighters en Galeclaw/gliders) buiten de base-optimalisatie zodat ze niet als base-worker worden voorgesteld.',
+        whenToUse:
+          'Laat deze standaard AAN staan tijdens normaal spelen; zet hem alleen uit als je tijdelijk een base-Pal in je party meedraagt.',
+      },
+      {
+        title: 'Portable .palcomp.json Export',
+        badge: 'Mobiel',
+        whatItDoes:
+          'Exporteert een compact JSON-bestand met jouw hele snapshot + base-instellingen (enkele KB’s i.p.v. een 40 MB .sav).',
+        whenToUse:
+          'Ideaal als je PALFORGE op je telefoon of tablet naast je monitor wilt openen terwijl je in-game je Palbox-swaps afvinkt.',
+      },
+    ],
+  },
+  {
+    id: 'base_command',
+    shortTitle: 'Base Command',
+    title: 'Multi-Base Command & Live Action Queue',
+    subtitle: 'Verdeel je beste Pals conflict-vrij over al je bases',
+    intro:
+      'Multi-Base Command berekent met een wiskundige matching-engine de optimale verdeling van al je beschikbare Pals over al je bases tegelijk — elke Pal wordt maximaal één keer toegewezen.',
+    cards: [
+      {
+        title: 'Base Prioriteit (#1, #2, #3) met ↑ / ↓',
+        whatItDoes:
+          'Bases worden strikt in prioriteitsvolgorde gevuld: Base #1 krijgt eerste keus uit je sterkste Pals, Base #2 kiest uit de rest, enzovoort.',
+        whenToUse:
+          'Zet je belangrijkste productie- of mijn-base op #1 zodra meerdere bases om dezelfde top-Pals concurreren (bijv. Anubis of Astegon).',
+      },
+      {
+        title: 'Roster Fit % & Gem. Lv Ring',
+        badge: 'Eerlijke score',
+        whatItDoes:
+          'De ring toont hoe dicht je huidige base zit bij het beste resultaat dat je NU uit je eigen collectie kunt halen (tot 100% zodra alle swaps zijn uitgevoerd). "Gem. Lv" geeft je gemiddelde work suitability-level als voortgangsindicatie.',
+        whenToUse:
+          'Gebruik Roster Fit % om in één oogopslag te zien welke base de grootste directe winst oplevert met Pals die je al bezit.',
+      },
+      {
+        title: 'Live Action Queue & Palbox-coördinaten (P.4 · S.12)',
+        whatItDoes:
+          'Geeft per base een concrete to-do lijst van swaps met de exacte vindplaats in je Palbox (Pagina · Slot) of een andere base. Vink uitgevoerde swaps aan en klik "Markeer als uitgevoerd" om live je voortgang bij te houden.',
+        whenToUse:
+          'Open dit scherm op je tweede monitor of telefoon terwijl je bij je Palbox staat: pak P.4 · S.12, vervang de oude worker, vink af en ga door.',
+      },
+      {
+        title: 'Pinnen (🔒) & Base & Traits Configurator',
+        whatItDoes:
+          'Met het slotje (🔒) zet je een Pal vast op een specifiek slot — zelfs een hogere prioriteitsbase kan een gepinde Pal nooit wegkapen. Via "Base & Traits" pas je max slots, Breeding Pens (2 gereserveerde slots per pen), rolverdeling en gewenste traits per rol aan.',
+        whenToUse:
+          'Pin een Pal als je hem bewust op één specifieke base wilt houden, of gebruik "Base Template" om met 1 klik een Mining-, Production- of Farm/Breed/Ranch-base toe te voegen.',
+      },
+    ],
+  },
+  {
+    id: 'global_rules',
+    shortTitle: '24/7 & Surgery',
+    title: 'Globale Regels in de Topbalk',
+    subtitle: 'Twee krachtige schakelaars die elke berekening direct bijsturen',
+    intro:
+      'Rechtsboven in de balk staan de twee spelregels die het meeste invloed hebben op zowel je Base Command als je Easy Upgrade breeding-adviezen.',
+    cards: [
+      {
+        title: '24/7 Nacht-modus (• 24/7)',
+        badge: 'Standaard AAN',
+        whatItDoes:
+          'Waardeert Pals die ’s nachts doorwerken volledig op 100% uptime. Dark-type Pals werken van nature gratis 24/7 (en hebben dus géén Nocturnal-slot nodig); niet-Dark Pals krijgen Nocturnal of Vampiric in hun doelbuild.',
+        whenToUse:
+          'Laat AAN staan op dedicated servers of als je vaak door de nacht heen speelt. Zet UIT als je in singleplayer elke nacht direct gaat slapen — dan zijn 4 pure Work Speed traits sterker dan Nocturnal.',
+      },
+      {
+        title: 'Pal Surgery Table (🔧 Surgery)',
+        badge: 'Tech Lv 38+',
+        whatItDoes:
+          'Scheidt traits die je in 20 seconden direct kunt implanteren (0 eieren!) van zeldzame Rainbow traits die je eerst moet fokken. In Easy Upgrade kun je ook je ontgrendelde permanente vendor-implants (Artisan & Runner) aan- of uitzetten.',
+        whenToUse:
+          'Zet AAN zodra je de Pal Surgery Table hebt vrijgespeeld (Tech Lv 38). Speel je nog early-game onder Lv 38? Zet Surgery tijdelijk UIT voor pure breeding-paden zonder Surgery-stappen.',
+      },
+    ],
+  },
+  {
+    id: 'easy_upgrade',
+    shortTitle: 'Easy Upgrade',
+    title: 'Easy Upgrade Mode (Surgery & Breeding Lab)',
+    subtitle: 'Van je huidige workers naar merkbaar snellere bases zonder giswerk',
+    intro:
+      'Easy Upgrade inspecteert je actieve base-workers en berekent de kortste, schoonste weg naar een betere worker — op basis van Pals die je daadwerkelijk in je eigen save bezit.',
+    cards: [
+      {
+        title: 'Haalbaar Nu vs. Endgame BiS',
+        badge: 'Slimme auto-keuze',
+        whatItDoes:
+          '"Haalbaar Nu" kiest het sterkste haalbare 4-trait doel uit jouw eigen Palbox + actieve Surgery implants. "Endgame BiS" richt zich op de ultieme Rainbow-meta (Remarkable Craftsmanship, Swift, Heart of the Immovable King) inclusief Yakumo-vangtips als een trait ontbreekt.',
+        whenToUse:
+          'De app kiest automatisch "Haalbaar Nu" zolang je nog 0 Rainbow base-traits bezit, en schakelt naar "Endgame BiS" zodra je ze hebt. Wissel op elk moment met 1 klik.',
+      },
+      {
+        title: 'Upgrade huidige soort vs. Upgrade naar betere soort',
+        whatItDoes:
+          '"Huidige soort" verbetert je bestaande worker (via Instant Surgery of een nieuw ei van dezelfde soort — je oude ★ condense-sterren gaan 1-op-1 mee via de Pal Condenser!). "Betere soort" zoekt direct een sterkere species die je in 1 of 2 stappen uit je eigen Palbox kunt fokken.',
+        whenToUse:
+          'Gebruik "Huidige soort" als je al een goede species hebt (of een ★3/★4 Pal wilt behouden). Gebruik "Betere soort" om snel naar hogere suitability-levels te klimmen (bijv. Tanzee → Mossanda of Digtoise → Astegon).',
+      },
+      {
+        title: 'Instant Surgery, 1-/2-Step Breeding & Stoor-traits',
+        whatItDoes:
+          'Instant Surgery (groen) kost 0 eieren en behoudt al je ★-sterren én Applied Books. Bij 1- of 2-staps breeding kiest de solver automatisch je schoonste ouders met zo min mogelijk stoor-traits, en waarschuwt wanneer je een Pal Reverser (♂↔♀) nodig hebt.',
+        whenToUse:
+          'Werk de lijst van boven naar beneden af: uitvoerbare routes staan altijd bovenaan en zijn gerangschikt op de hoogste output-winst (ROI).',
+      },
+      {
+        title: 'Applied Work Suitability Books Waarschuwing',
+        badge: 'Veiligheid',
+        whatItDoes:
+          'Detecteert automatisch wanneer een worker schaarse Work Suitability Books heeft gekregen en waarschuwt duidelijk dat boeken verloren gaan als je hem vervangt door een nieuw gefokte Pal.',
+        whenToUse:
+          'Zie je de oranje "Books" waarschuwing? Kies dan liever voor een directe Pal Surgery Table fix op de huidige Pal i.p.v. opnieuw fokken.',
+      },
+    ],
+  },
+  {
+    id: 'trait_vault',
+    shortTitle: 'Trait Vault',
+    title: 'Trait Vault, Donor Radar & Condense Veiligheid',
+    subtitle: 'Doorzoek je hele collectie en voorkom kostbare condense-fouten',
+    intro:
+      'Trait Vault geeft je één doorzoekbaar overzicht van al je Pals verspreid over Bases, Palbox, Party en Dimensional Pal Storage (DPS) met live tellers per locatie.',
+    cards: [
+      {
+        title: 'Actief (groen) vs. Gepland (blauw)',
+        whatItDoes:
+          '"Actief: Base 1" betekent dat deze Pal volgens je save nú al op die base staat. "Gepland: Base 2" betekent dat de Pal nog in je Palbox/DPS staat, maar door Base Command is geselecteerd als aanbevolen swap.',
+        whenToUse:
+          'Handig wanneer je wilt controleren of je een Pal uit je Palbox veilig kunt weggooien of dat hij al is ingepland voor een van je bases.',
+      },
+      {
+        title: 'Trait Donor Radar (Niet condensen!)',
+        badge: 'Bescherming',
+        whatItDoes:
+          'Markeert automatisch je 3 schoonste dragers per zeldzame Rainbow trait (Remarkable Craftsmanship, Swift, Vampiric, Legend, Heart of the Immovable King, Mastery of Fasting).',
+        whenToUse:
+          'Check het filter "Trait Donors" voordat je gaat opruimen of condensen, zodat je nooit per ongeluk je enige schone Swift- of Remarkable-drager vernietigt.',
+      },
+      {
+        title: 'Beschermen (🛡️ / 🔒) & Veilige Fodder',
+        whatItDoes:
+          'Met het schild-icoon op een Pal-kaart bescherm je een Pal zodat Base Command hem nooit inplant (bijv. je raid-boss team). Rechtsonder op elke kaart toont "X fodder" hoeveel veilige 0★ duplicaten zonder Books/Donor-status je vrij kunt condensen.',
+        whenToUse:
+          'Bescherm je favoriete combat-Pals één keer (blijft bewaard bij her-uploads) en gebruik de fodder-teller om snel richting ★4 te condensen.',
+      },
+    ],
+  },
+  {
+    id: 'legend',
+    shortTitle: 'Legenda & Iconen',
+    title: 'Legenda: Passive Tiers, Iconen & Rol-Regels',
+    subtitle: 'Snelle naslag voor kleuren, symbolen en Palworld-mechanieken',
+    intro:
+      'Elke kleur en elk symbool in PALFORGE heeft één vaste betekenis, zodat je de app zelfs vanaf een tweede monitor direct kunt scannen.',
+    cards: [],
+  },
+];

@@ -1,0 +1,37 @@
+{
+  "workSuitabilityScale": {
+    "1": 1.0,
+    "2": 2.0,
+    "3": 3.8,
+    "4": 7.0,
+    "5": 11.5,
+    "6": 16.5,
+    "7": 22.0,
+    "8": 28.0,
+    "9": 35.0,
+    "10": 43.0
+  },
+  "transportStackSize": {
+    "1": 2,
+    "2": 5,
+    "3": 10,
+    "4": 20,
+    "5": 40,
+    "6": 60,
+    "7": 80,
+    "8": 100,
+    "9": 120,
+    "10": 150
+  },
+  "ranchCondenseMultiplier": {
+    "0": 1.0,
+    "1": 1.5,
+    "2": 2.1,
+    "3": 2.9,
+    "4": 4.0
+  },
+  "palSoulCraftSpeedPerRank": 0.03,
+  "maxPalSoulCraftRank": 20,
+  "daytimeOnlyUptimeFactor": 0.72,
+  "coolingDaytimePenaltyFactor": 0.55
+}

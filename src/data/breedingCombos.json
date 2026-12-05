@@ -1,0 +1,1032 @@
+{
+  "gameVersion": "1.0.5",
+  "extractedAt": "2026-12-02T10:16:05.992Z",
+  "uniqueCombos": [
+    {
+      "parentA": "LazyDragon",
+      "parentB": "ElecCat",
+      "child": "LazyDragon_Electric"
+    },
+    {
+      "parentA": "Baphomet",
+      "parentB": "GhostBeast",
+      "child": "Baphomet_Dark"
+    },
+    {
+      "parentA": "Bastet",
+      "parentB": "Penguin",
+      "child": "Bastet_Ice"
+    },
+    {
+      "parentA": "BirdDragon",
+      "parentB": "IceFox",
+      "child": "BirdDragon_Ice"
+    },
+    {
+      "parentA": "Deer",
+      "parentB": "WindChimes",
+      "child": "Deer_Ground"
+    },
+    {
+      "parentA": "FairyDragon",
+      "parentB": "Serpent",
+      "child": "FairyDragon_Water"
+    },
+    {
+      "parentA": "FireKirin",
+      "parentB": "CatMage",
+      "child": "FireKirin_Dark"
+    },
+    {
+      "parentA": "GrassMammoth",
+      "parentB": "Yeti",
+      "child": "GrassMammoth_Ice"
+    },
+    {
+      "parentA": "GrassPanda",
+      "parentB": "ElecPanda",
+      "child": "GrassPanda_Electric"
+    },
+    {
+      "parentA": "FlowerDinosaur",
+      "parentB": "ThunderDog",
+      "child": "FlowerDinosaur_Electric"
+    },
+    {
+      "parentA": "Hedgehog",
+      "parentB": "Penguin",
+      "child": "Hedgehog_Ice"
+    },
+    {
+      "parentA": "IceHorse",
+      "parentB": "HadesBird",
+      "child": "IceHorse_Dark"
+    },
+    {
+      "parentA": "KingAlpaca",
+      "parentB": "IceDeer",
+      "child": "KingAlpaca_Ice"
+    },
+    {
+      "parentA": "LilyQueen",
+      "parentB": "DarkScorpion",
+      "child": "LilyQueen_Dark"
+    },
+    {
+      "parentA": "LizardMan",
+      "parentB": "LavaGirl",
+      "child": "LizardMan_Fire"
+    },
+    {
+      "parentA": "Manticore",
+      "parentB": "CatVampire",
+      "child": "Manticore_Dark"
+    },
+    {
+      "parentA": "RobinHood",
+      "parentB": "CuteMole",
+      "child": "RobinHood_Ground"
+    },
+    {
+      "parentA": "SakuraSaurus",
+      "parentB": "BluePlatypus",
+      "child": "SakuraSaurus_Water"
+    },
+    {
+      "parentA": "Serpent",
+      "parentB": "LazyCatfish",
+      "child": "Serpent_Ground"
+    },
+    {
+      "parentA": "SharkKid",
+      "parentB": "FlameBambi",
+      "child": "SharkKid_Fire"
+    },
+    {
+      "parentA": "Suzaku",
+      "parentB": "Umihebi",
+      "child": "Suzaku_Water"
+    },
+    {
+      "parentA": "VolcanicMonster",
+      "parentB": "IceFox",
+      "child": "VolcanicMonster_Ice"
+    },
+    {
+      "parentA": "WindChimes",
+      "parentB": "MopBaby",
+      "child": "WindChimes_Ice"
+    },
+    {
+      "parentA": "IceHorse",
+      "parentB": "IceHorse",
+      "child": "IceHorse"
+    },
+    {
+      "parentA": "JetDragon",
+      "parentB": "JetDragon",
+      "child": "JetDragon"
+    },
+    {
+      "parentA": "SaintCentaur",
+      "parentB": "SaintCentaur",
+      "child": "SaintCentaur"
+    },
+    {
+      "parentA": "BlackCentaur",
+      "parentB": "BlackCentaur",
+      "child": "BlackCentaur"
+    },
+    {
+      "parentA": "LilyQueen",
+      "parentB": "LilyQueen",
+      "child": "LilyQueen"
+    },
+    {
+      "parentA": "Horus",
+      "parentB": "Horus",
+      "child": "Horus"
+    },
+    {
+      "parentA": "ElecPanda",
+      "parentB": "ElecPanda",
+      "child": "ElecPanda"
+    },
+    {
+      "parentA": "ThunderDragonMan",
+      "parentB": "ThunderDragonMan",
+      "child": "ThunderDragonMan"
+    },
+    {
+      "parentA": "BlackGriffon",
+      "parentB": "BlackGriffon",
+      "child": "BlackGriffon"
+    },
+    {
+      "parentA": "Umihebi_Fire",
+      "parentB": "Umihebi_Fire",
+      "child": "Umihebi_Fire"
+    },
+    {
+      "parentA": "LazyDragon_Electric",
+      "parentB": "LazyDragon_Electric",
+      "child": "LazyDragon_Electric"
+    },
+    {
+      "parentA": "Baphomet_Dark",
+      "parentB": "Baphomet_Dark",
+      "child": "Baphomet_Dark"
+    },
+    {
+      "parentA": "Bastet_Ice",
+      "parentB": "Bastet_Ice",
+      "child": "Bastet_Ice"
+    },
+    {
+      "parentA": "BirdDragon_Ice",
+      "parentB": "BirdDragon_Ice",
+      "child": "BirdDragon_Ice"
+    },
+    {
+      "parentA": "Deer_Ground",
+      "parentB": "Deer_Ground",
+      "child": "Deer_Ground"
+    },
+    {
+      "parentA": "FairyDragon_Water",
+      "parentB": "FairyDragon_Water",
+      "child": "FairyDragon_Water"
+    },
+    {
+      "parentA": "FireKirin_Dark",
+      "parentB": "FireKirin_Dark",
+      "child": "FireKirin_Dark"
+    },
+    {
+      "parentA": "GrassMammoth_Ice",
+      "parentB": "GrassMammoth_Ice",
+      "child": "GrassMammoth_Ice"
+    },
+    {
+      "parentA": "GrassPanda_Electric",
+      "parentB": "GrassPanda_Electric",
+      "child": "GrassPanda_Electric"
+    },
+    {
+      "parentA": "FlowerDinosaur_Electric",
+      "parentB": "FlowerDinosaur_Electric",
+      "child": "FlowerDinosaur_Electric"
+    },
+    {
+      "parentA": "Hedgehog_Ice",
+      "parentB": "Hedgehog_Ice",
+      "child": "Hedgehog_Ice"
+    },
+    {
+      "parentA": "IceHorse_Dark",
+      "parentB": "IceHorse_Dark",
+      "child": "IceHorse_Dark"
+    },
+    {
+      "parentA": "KingAlpaca_Ice",
+      "parentB": "KingAlpaca_Ice",
+      "child": "KingAlpaca_Ice"
+    },
+    {
+      "parentA": "LilyQueen_Dark",
+      "parentB": "LilyQueen_Dark",
+      "child": "LilyQueen_Dark"
+    },
+    {
+      "parentA": "LizardMan_Fire",
+      "parentB": "LizardMan_Fire",
+      "child": "LizardMan_Fire"
+    },
+    {
+      "parentA": "Manticore_Dark",
+      "parentB": "Manticore_Dark",
+      "child": "Manticore_Dark"
+    },
+    {
+      "parentA": "RobinHood_Ground",
+      "parentB": "RobinHood_Ground",
+      "child": "RobinHood_Ground"
+    },
+    {
+      "parentA": "SakuraSaurus_Water",
+      "parentB": "SakuraSaurus_Water",
+      "child": "SakuraSaurus_Water"
+    },
+    {
+      "parentA": "Serpent_Ground",
+      "parentB": "Serpent_Ground",
+      "child": "Serpent_Ground"
+    },
+    {
+      "parentA": "SharkKid_Fire",
+      "parentB": "SharkKid_Fire",
+      "child": "SharkKid_Fire"
+    },
+    {
+      "parentA": "Suzaku_Water",
+      "parentB": "Suzaku_Water",
+      "child": "Suzaku_Water"
+    },
+    {
+      "parentA": "VolcanicMonster_Ice",
+      "parentB": "VolcanicMonster_Ice",
+      "child": "VolcanicMonster_Ice"
+    },
+    {
+      "parentA": "WindChimes_Ice",
+      "parentB": "WindChimes_Ice",
+      "child": "WindChimes_Ice"
+    },
+    {
+      "parentA": "Umihebi",
+      "parentB": "Manticore",
+      "child": "Umihebi_Fire"
+    },
+    {
+      "parentA": "NightLady",
+      "parentB": "NightLady",
+      "child": "NightLady"
+    },
+    {
+      "parentA": "NightLady_Dark",
+      "parentB": "NightLady_Dark",
+      "child": "NightLady_Dark"
+    },
+    {
+      "parentA": "NightLady",
+      "parentB": "NightLady_Dark",
+      "child": "NightLady"
+    },
+    {
+      "parentA": "Gorilla_Ground",
+      "parentB": "Gorilla_Ground",
+      "child": "Gorilla_Ground"
+    },
+    {
+      "parentA": "KingBahamut_Dragon",
+      "parentB": "KingBahamut_Dragon",
+      "child": "KingBahamut_Dragon"
+    },
+    {
+      "parentA": "FoxMage_Dark",
+      "parentB": "FoxMage_Dark",
+      "child": "FoxMage_Dark"
+    },
+    {
+      "parentA": "CatMage_Fire",
+      "parentB": "CatMage_Fire",
+      "child": "CatMage_Fire"
+    },
+    {
+      "parentA": "HerculesBeetle_Ground",
+      "parentB": "HerculesBeetle_Ground",
+      "child": "HerculesBeetle_Ground"
+    },
+    {
+      "parentA": "WeaselDragon_Fire",
+      "parentB": "WeaselDragon_Fire",
+      "child": "WeaselDragon_Fire"
+    },
+    {
+      "parentA": "SkyDragon_Grass",
+      "parentB": "SkyDragon_Grass",
+      "child": "SkyDragon_Grass"
+    },
+    {
+      "parentA": "HadesBird_Electric",
+      "parentB": "HadesBird_Electric",
+      "child": "HadesBird_Electric"
+    },
+    {
+      "parentA": "Ronin_Dark",
+      "parentB": "Ronin_Dark",
+      "child": "Ronin_Dark"
+    },
+    {
+      "parentA": "DarkScorpion_Ground",
+      "parentB": "DarkScorpion_Ground",
+      "child": "DarkScorpion_Ground"
+    },
+    {
+      "parentA": "MimicDog",
+      "parentB": "MimicDog",
+      "child": "MimicDog"
+    },
+    {
+      "parentA": "CatMage",
+      "parentB": "FoxMage",
+      "child": "FoxMage_Dark"
+    },
+    {
+      "parentA": "CatMage",
+      "parentB": "FoxMage",
+      "child": "CatMage_Fire"
+    },
+    {
+      "parentA": "Gorilla",
+      "parentB": "SmallArmadillo",
+      "child": "Gorilla_Ground"
+    },
+    {
+      "parentA": "WeaselDragon",
+      "parentB": "FlameBuffalo",
+      "child": "WeaselDragon_Fire"
+    },
+    {
+      "parentA": "SkyDragon",
+      "parentB": "LeafPrincess",
+      "child": "SkyDragon_Grass"
+    },
+    {
+      "parentA": "HadesBird",
+      "parentB": "ThunderBird",
+      "child": "HadesBird_Electric"
+    },
+    {
+      "parentA": "Ronin",
+      "parentB": "CandleGhost",
+      "child": "Ronin_Dark"
+    },
+    {
+      "parentA": "DarkScorpion",
+      "parentB": "WingGolem",
+      "child": "DarkScorpion_Ground"
+    },
+    {
+      "parentA": "MoonQueen",
+      "parentB": "MoonQueen",
+      "child": "MoonQueen"
+    },
+    {
+      "parentA": "DarkAlien",
+      "parentB": "DarkAlien",
+      "child": "DarkAlien"
+    },
+    {
+      "parentA": "WhiteAlienDragon",
+      "parentB": "WhiteAlienDragon",
+      "child": "WhiteAlienDragon"
+    },
+    {
+      "parentA": "DarkMechaDragon",
+      "parentB": "DarkMechaDragon",
+      "child": "DarkMechaDragon"
+    },
+    {
+      "parentA": "SnowTigerBeastman",
+      "parentB": "SnowTigerBeastman",
+      "child": "SnowTigerBeastman"
+    },
+    {
+      "parentA": "Kitsunebi",
+      "parentB": "IceFox",
+      "child": "Kitsunebi_Ice"
+    },
+    {
+      "parentA": "RaijinDaughter",
+      "parentB": "MysteryMask",
+      "child": "RaijinDaughter_Water"
+    },
+    {
+      "parentA": "WhiteTiger",
+      "parentB": "FeatherOstrich",
+      "child": "WhiteTiger_Ground"
+    },
+    {
+      "parentA": "FengyunDeeper",
+      "parentB": "BlueThunderHorse",
+      "child": "FengyunDeeper_Electric"
+    },
+    {
+      "parentA": "BerryGoat",
+      "parentB": "PurpleSpider",
+      "child": "BerryGoat_Dark"
+    },
+    {
+      "parentA": "Werewolf",
+      "parentB": "MopKing",
+      "child": "Werewolf_Ice"
+    },
+    {
+      "parentA": "Horus",
+      "parentB": "Umihebi",
+      "child": "Horus_Water"
+    },
+    {
+      "parentA": "PinkRabbit",
+      "parentB": "LittleBriarRose",
+      "child": "PinkRabbit_Grass"
+    },
+    {
+      "parentA": "HerculesBeetle",
+      "parentB": "DrillGame",
+      "child": "HerculesBeetle_Ground"
+    },
+    {
+      "parentA": "AmaterasuWolf",
+      "parentB": "BadCatgirl",
+      "child": "AmaterasuWolf_Dark"
+    },
+    {
+      "parentA": "Kitsunebi_Ice",
+      "parentB": "Kitsunebi_Ice",
+      "child": "Kitsunebi_Ice"
+    },
+    {
+      "parentA": "RaijinDaughter_Water",
+      "parentB": "RaijinDaughter_Water",
+      "child": "RaijinDaughter_Water"
+    },
+    {
+      "parentA": "WhiteTiger_Ground",
+      "parentB": "WhiteTiger_Ground",
+      "child": "WhiteTiger_Ground"
+    },
+    {
+      "parentA": "FengyunDeeper_Electric",
+      "parentB": "FengyunDeeper_Electric",
+      "child": "FengyunDeeper_Electric"
+    },
+    {
+      "parentA": "BerryGoat_Dark",
+      "parentB": "BerryGoat_Dark",
+      "child": "BerryGoat_Dark"
+    },
+    {
+      "parentA": "Werewolf_Ice",
+      "parentB": "Werewolf_Ice",
+      "child": "Werewolf_Ice"
+    },
+    {
+      "parentA": "Horus_Water",
+      "parentB": "Horus_Water",
+      "child": "Horus_Water"
+    },
+    {
+      "parentA": "PinkRabbit_Grass",
+      "parentB": "PinkRabbit_Grass",
+      "child": "PinkRabbit_Grass"
+    },
+    {
+      "parentA": "HerculesBeetle_Ground",
+      "parentB": "HerculesBeetle_Ground",
+      "child": "HerculesBeetle_Ground"
+    },
+    {
+      "parentA": "AmaterasuWolf_Dark",
+      "parentB": "AmaterasuWolf_Dark",
+      "child": "AmaterasuWolf_Dark"
+    },
+    {
+      "parentA": "GoldenHorse",
+      "parentB": "Deer_Ground",
+      "child": "WhiteDeer"
+    },
+    {
+      "parentA": "WhiteDeer",
+      "parentB": "WhiteDeer",
+      "child": "WhiteDeer"
+    },
+    {
+      "parentA": "NegativeOctopus_Neutral",
+      "parentB": "NegativeOctopus_Neutral",
+      "child": "NegativeOctopus_Neutral"
+    },
+    {
+      "parentA": "Penguin_Electric",
+      "parentB": "Penguin_Electric",
+      "child": "Penguin_Electric"
+    },
+    {
+      "parentA": "CaptainPenguin_Black",
+      "parentB": "CaptainPenguin_Black",
+      "child": "CaptainPenguin_Black"
+    },
+    {
+      "parentA": "FlyingManta_Thunder",
+      "parentB": "FlyingManta_Thunder",
+      "child": "FlyingManta_Thunder"
+    },
+    {
+      "parentA": "BluePlatypus_Fire",
+      "parentB": "BluePlatypus_Fire",
+      "child": "BluePlatypus_Fire"
+    },
+    {
+      "parentA": "LazyCatfish_Gold",
+      "parentB": "LazyCatfish_Gold",
+      "child": "LazyCatfish_Gold"
+    },
+    {
+      "parentA": "TentacleTurtle_Ground",
+      "parentB": "TentacleTurtle_Ground",
+      "child": "TentacleTurtle_Ground"
+    },
+    {
+      "parentA": "KendoFrog_Dark",
+      "parentB": "KendoFrog_Dark",
+      "child": "KendoFrog_Dark"
+    },
+    {
+      "parentA": "BlueDragon_Ice",
+      "parentB": "BlueDragon_Ice",
+      "child": "BlueDragon_Ice"
+    },
+    {
+      "parentA": "IceNarwhal_Fire",
+      "parentB": "IceNarwhal_Fire",
+      "child": "IceNarwhal_Fire"
+    },
+    {
+      "parentA": "GhostAnglerfish_Fire",
+      "parentB": "GhostAnglerfish_Fire",
+      "child": "GhostAnglerfish_Fire"
+    },
+    {
+      "parentA": "StuffedShark_Fire",
+      "parentB": "StuffedShark_Fire",
+      "child": "StuffedShark_Fire"
+    },
+    {
+      "parentA": "PoseidonOrca",
+      "parentB": "PoseidonOrca",
+      "child": "PoseidonOrca"
+    },
+    {
+      "parentA": "NegativeOctopus",
+      "parentB": "PinkRabbit",
+      "child": "NegativeOctopus_Neutral"
+    },
+    {
+      "parentA": "Penguin",
+      "parentB": "ElecCat",
+      "child": "Penguin_Electric"
+    },
+    {
+      "parentA": "CaptainPenguin",
+      "parentB": "ThunderDog",
+      "child": "CaptainPenguin_Black"
+    },
+    {
+      "parentA": "FlyingManta",
+      "parentB": "Kirin",
+      "child": "FlyingManta_Thunder"
+    },
+    {
+      "parentA": "BluePlatypus",
+      "parentB": "LavaGirl",
+      "child": "BluePlatypus_Fire"
+    },
+    {
+      "parentA": "LazyCatfish",
+      "parentB": "Deer_Ground",
+      "child": "LazyCatfish_Gold"
+    },
+    {
+      "parentA": "TentacleTurtle",
+      "parentB": "DrillGame",
+      "child": "TentacleTurtle_Ground"
+    },
+    {
+      "parentA": "KendoFrog",
+      "parentB": "Ronin_Dark",
+      "child": "KendoFrog_Dark"
+    },
+    {
+      "parentA": "BlueDragon",
+      "parentB": "SnowPeafowl",
+      "child": "BlueDragon_Ice"
+    },
+    {
+      "parentA": "IceNarwhal",
+      "parentB": "WeaselDragon_Fire",
+      "child": "IceNarwhal_Fire"
+    },
+    {
+      "parentA": "GhostAnglerfish",
+      "parentB": "CandleGhost",
+      "child": "GhostAnglerfish_Fire"
+    },
+    {
+      "parentA": "StuffedShark",
+      "parentB": "SharkKid_Fire",
+      "child": "StuffedShark_Fire"
+    },
+    {
+      "parentA": "LegendDeer",
+      "parentB": "LegendDeer",
+      "child": "LegendDeer"
+    },
+    {
+      "parentA": "Monkey_Fire",
+      "parentB": "Monkey_Fire",
+      "child": "Monkey_Fire"
+    },
+    {
+      "parentA": "Kirin_Ice",
+      "parentB": "Kirin_Ice",
+      "child": "Kirin_Ice"
+    },
+    {
+      "parentA": "ThunderDog_Ice",
+      "parentB": "ThunderDog_Ice",
+      "child": "ThunderDog_Ice"
+    },
+    {
+      "parentA": "ThunderBird_Ice",
+      "parentB": "ThunderBird_Ice",
+      "child": "ThunderBird_Ice"
+    },
+    {
+      "parentA": "SweetsSheep_Ground",
+      "parentB": "SweetsSheep_Ground",
+      "child": "SweetsSheep_Ground"
+    },
+    {
+      "parentA": "ScorpionMan_Electric",
+      "parentB": "ScorpionMan_Electric",
+      "child": "ScorpionMan_Electric"
+    },
+    {
+      "parentA": "BlackPuppy_Ice",
+      "parentB": "BlackPuppy_Ice",
+      "child": "BlackPuppy_Ice"
+    },
+    {
+      "parentA": "GhostRabbit_Grass",
+      "parentB": "GhostRabbit_Grass",
+      "child": "GhostRabbit_Grass"
+    },
+    {
+      "parentA": "NightBlueHorse_Neutral",
+      "parentB": "NightBlueHorse_Neutral",
+      "child": "NightBlueHorse_Neutral"
+    },
+    {
+      "parentA": "OctopusGirl_Neutral",
+      "parentB": "OctopusGirl_Neutral",
+      "child": "OctopusGirl_Neutral"
+    },
+    {
+      "parentA": "WhiteMoth_Neutral",
+      "parentB": "WhiteMoth_Neutral",
+      "child": "WhiteMoth_Neutral"
+    },
+    {
+      "parentA": "WingGolem_Fire",
+      "parentB": "WingGolem_Fire",
+      "child": "WingGolem_Fire"
+    },
+    {
+      "parentA": "FlowerDoll_Fire",
+      "parentB": "FlowerDoll_Fire",
+      "child": "FlowerDoll_Fire"
+    },
+    {
+      "parentA": "WhiteDeer_Dark",
+      "parentB": "WhiteDeer_Dark",
+      "child": "WhiteDeer_Dark"
+    },
+    {
+      "parentA": "IceSeal_Ground",
+      "parentB": "IceSeal_Ground",
+      "child": "IceSeal_Ground"
+    },
+    {
+      "parentA": "KingSunfish_Thunder",
+      "parentB": "KingSunfish_Thunder",
+      "child": "KingSunfish_Thunder"
+    },
+    {
+      "parentA": "GrassGolem_Dark",
+      "parentB": "GrassGolem_Dark",
+      "child": "GrassGolem_Dark"
+    },
+    {
+      "parentA": "CubeTurtle_Neutral",
+      "parentB": "CubeTurtle_Neutral",
+      "child": "CubeTurtle_Neutral"
+    },
+    {
+      "parentA": "GhostDragon_Fire",
+      "parentB": "GhostDragon_Fire",
+      "child": "GhostDragon_Fire"
+    },
+    {
+      "parentA": "VolcanoDragon_Ice",
+      "parentB": "VolcanoDragon_Ice",
+      "child": "VolcanoDragon_Ice"
+    },
+    {
+      "parentA": "RockBeast_Ice",
+      "parentB": "RockBeast_Ice",
+      "child": "RockBeast_Ice"
+    },
+    {
+      "parentA": "SwordCutlassfish_Fire",
+      "parentB": "SwordCutlassfish_Fire",
+      "child": "SwordCutlassfish_Fire"
+    },
+    {
+      "parentA": "ElecSnail_Ground",
+      "parentB": "ElecSnail_Ground",
+      "child": "ElecSnail_Ground"
+    },
+    {
+      "parentA": "CactusDoll_Dark",
+      "parentB": "CactusDoll_Dark",
+      "child": "CactusDoll_Dark"
+    },
+    {
+      "parentA": "GrassMinotaur_Ice",
+      "parentB": "GrassMinotaur_Ice",
+      "child": "GrassMinotaur_Ice"
+    },
+    {
+      "parentA": "Monkey",
+      "parentB": "LavaGirl",
+      "child": "Monkey_Fire"
+    },
+    {
+      "parentA": "Kirin",
+      "parentB": "SnowPeafowl",
+      "child": "Kirin_Ice"
+    },
+    {
+      "parentA": "ThunderDog",
+      "parentB": "IceFox",
+      "child": "ThunderDog_Ice"
+    },
+    {
+      "parentA": "ThunderBird",
+      "parentB": "SnowPeafowl",
+      "child": "ThunderBird_Ice"
+    },
+    {
+      "parentA": "SweetsSheep",
+      "parentB": "SmallArmadillo",
+      "child": "SweetsSheep_Ground"
+    },
+    {
+      "parentA": "ScorpionMan",
+      "parentB": "HadesBird_Electric",
+      "child": "ScorpionMan_Electric"
+    },
+    {
+      "parentA": "BlackPuppy",
+      "parentB": "IceCrocodile",
+      "child": "BlackPuppy_Ice"
+    },
+    {
+      "parentA": "GhostRabbit",
+      "parentB": "FlowerDoll",
+      "child": "GhostRabbit_Grass"
+    },
+    {
+      "parentA": "NightBlueHorse",
+      "parentB": "WhiteDeer",
+      "child": "NightBlueHorse_Neutral"
+    },
+    {
+      "parentA": "OctopusGirl",
+      "parentB": "LongCat",
+      "child": "OctopusGirl_Neutral"
+    },
+    {
+      "parentA": "WhiteMoth",
+      "parentB": "SleeveRabbit",
+      "child": "WhiteMoth_Neutral"
+    },
+    {
+      "parentA": "WingGolem",
+      "parentB": "RedArmorBird",
+      "child": "WingGolem_Fire"
+    },
+    {
+      "parentA": "FlowerDoll",
+      "parentB": "Ronin",
+      "child": "FlowerDoll_Fire"
+    },
+    {
+      "parentA": "WhiteDeer",
+      "parentB": "AmaterasuWolf_Dark",
+      "child": "WhiteDeer_Dark"
+    },
+    {
+      "parentA": "IceSeal",
+      "parentB": "Serpent_Ground",
+      "child": "IceSeal_Ground"
+    },
+    {
+      "parentA": "KingSunfish",
+      "parentB": "ElecLizard",
+      "child": "KingSunfish_Thunder"
+    },
+    {
+      "parentA": "GrassGolem",
+      "parentB": "CandleGhost",
+      "child": "GrassGolem_Dark"
+    },
+    {
+      "parentA": "GhostDragon",
+      "parentB": "Suzaku",
+      "child": "GhostDragon_Fire"
+    },
+    {
+      "parentA": "VolcanoDragon",
+      "parentB": "VolcanicMonster_Ice",
+      "child": "VolcanoDragon_Ice"
+    },
+    {
+      "parentA": "RockBeast",
+      "parentB": "Yeti",
+      "child": "RockBeast_Ice"
+    },
+    {
+      "parentA": "SwordCutlassfish",
+      "parentB": "SharkKid_Fire",
+      "child": "SwordCutlassfish_Fire"
+    },
+    {
+      "parentA": "ElecSnail",
+      "parentB": "TentacleTurtle_Ground",
+      "child": "ElecSnail_Ground"
+    },
+    {
+      "parentA": "CactusDoll",
+      "parentB": "BlueberryFairy",
+      "child": "CactusDoll_Dark"
+    },
+    {
+      "parentA": "GrassMinotaur",
+      "parentB": "RockBeast_Ice",
+      "child": "GrassMinotaur_Ice"
+    },
+    {
+      "parentA": "BlueSkyDragon",
+      "parentB": "BlueSkyDragon",
+      "child": "BlueSkyDragon"
+    },
+    {
+      "parentA": "FlowerPrince",
+      "parentB": "FlowerPrince",
+      "child": "FlowerPrince"
+    },
+    {
+      "parentA": "Mothman",
+      "parentB": "Mothman",
+      "child": "Mothman"
+    }
+  ],
+  "selfOnlySpecies": [
+    "ChickenPal",
+    "BluePlatypus_Fire",
+    "FlyingManta_Thunder",
+    "KendoFrog_Dark",
+    "Hedgehog_Ice",
+    "Penguin_Electric",
+    "CaptainPenguin_Black",
+    "KingAlpaca_Ice",
+    "Monkey_Fire",
+    "Bastet_Ice",
+    "Kitsunebi_Ice",
+    "NegativeOctopus_Neutral",
+    "Deer_Ground",
+    "BerryGoat_Dark",
+    "TentacleTurtle_Ground",
+    "WindChimes_Ice",
+    "SweetsSheep_Ground",
+    "BlueDragon_Ice",
+    "PinkRabbit_Grass",
+    "OctopusGirl_Neutral",
+    "Kirin_Ice",
+    "SharkKid_Fire",
+    "Werewolf_Ice",
+    "FairyDragon_Water",
+    "BirdDragon_Ice",
+    "IceSeal_Ground",
+    "LizardMan_Fire",
+    "Gorilla_Ground",
+    "Serpent_Ground",
+    "RobinHood_Ground",
+    "FoxMage_Dark",
+    "CatMage_Fire",
+    "HadesBird_Electric",
+    "GrassMinotaur_Ice",
+    "FengyunDeeper_Electric",
+    "FlowerDinosaur_Electric",
+    "Ronin_Dark",
+    "GrassMammoth_Ice",
+    "StuffedShark_Fire",
+    "FlowerDoll_Fire",
+    "Baphomet_Dark",
+    "RaijinDaughter_Water",
+    "FireKirin_Dark",
+    "LazyDragon_Electric",
+    "ThunderBird_Ice",
+    "GhostAnglerfish_Fire",
+    "ThunderDog_Ice",
+    "DarkScorpion_Ground",
+    "CactusDoll_Dark",
+    "GrassPanda_Electric",
+    "WeaselDragon_Fire",
+    "VolcanoDragon_Ice",
+    "SakuraSaurus_Water",
+    "LazyCatfish_Gold",
+    "AmaterasuWolf_Dark",
+    "Manticore_Dark",
+    "HerculesBeetle_Ground",
+    "WhiteMoth_Neutral",
+    "Umihebi_Fire",
+    "Suzaku_Water",
+    "SkyDragon_Grass",
+    "SwordCutlassfish_Fire",
+    "VolcanicMonster_Ice",
+    "NightBlueHorse_Neutral",
+    "RockBeast_Ice",
+    "WhiteTiger_Ground",
+    "KingBahamut_Dragon",
+    "GrassGolem_Dark",
+    "ScorpionMan_Electric",
+    "CubeTurtle_Neutral",
+    "MimicDog",
+    "DarkAlien",
+    "WhiteAlienDragon",
+    "GhostRabbit_Grass",
+    "BlackPuppy_Ice",
+    "IceNarwhal_Fire",
+    "WhiteDeer",
+    "WhiteDeer_Dark",
+    "WingGolem_Fire",
+    "ElecSnail_Ground",
+    "KingSunfish_Thunder",
+    "GhostDragon_Fire",
+    "ElecPanda",
+    "LilyQueen",
+    "LilyQueen_Dark",
+    "ThunderDragonMan",
+    "Horus",
+    "Horus_Water",
+    "BlackGriffon",
+    "MoonQueen",
+    "SnowTigerBeastman",
+    "BlueSkyDragon",
+    "Mothman",
+    "FlowerPrince",
+    "NightLady",
+    "NightLady_Dark",
+    "DarkMechaDragon",
+    "LegendDeer",
+    "SaintCentaur",
+    "BlackCentaur",
+    "IceHorse",
+    "IceHorse_Dark",
+    "PoseidonOrca",
+    "JetDragon"
+  ]
+}

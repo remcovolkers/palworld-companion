@@ -1,0 +1,301 @@
+import { describe, expect, it } from 'vitest';
+import { calculateOffspring, getBreedingGraph } from '../../src/engines/breedingMath';
+import { computeEasyUpgrades } from '../../src/engines/breedingSolver';
+import { optimizeMultiBase } from '../../src/engines/baseOptimizer';
+import { createBaseFromTemplate } from '../../src/data/baseTemplates';
+import { createDemoSaveSnapshot } from '../../src/data/demoSave';
+import { ALL_SPECIES } from '../../src/data/registry';
+import type { ParsedPal } from '../../src/types/palworld';
+
+describe('Breeding Math & Easy Upgrade Solver', () => {
+  it('calculates real Palworld 1.0.5 unique combos and self-only rules accurately', () => {
+    // Unique combo: Relaxaurus (LazyDragon) + Sparkit (ElecCat) -> Relaxaurus Lux (LazyDragon_Electric)
+    const relaxLux = calculateOffspring('LazyDragon', 'ElecCat');
+    expect(relaxLux.childId).toBe('LazyDragon_Electric');
+    expect(relaxLux.isUniqueCombo).toBe(true);
+
+    // Unique combo (Palworld 1.0.5): Jormuntide (Umihebi) + Blazehowl (Manticore) -> Jormuntide Ignis (Umihebi_Fire)
+    const jIgnis = calculateOffspring('Umihebi', 'Manticore');
+    expect(jIgnis.childId).toBe('Umihebi_Fire');
+    expect(jIgnis.isUniqueCombo).toBe(true);
+
+    // Self-only same-species breed: Frostallion + Frostallion -> Frostallion
+    const frost = calculateOffspring('IceHorse', 'IceHorse');
+    expect(frost.childId).toBe('IceHorse');
+  });
+
+  it('splits Instant Surgery fixes (0 eggs) from Breed Rainbow + Surgery Finish paths', () => {
+    const demo = createDemoSaveSnapshot();
+    const bases = [
+      createBaseFromTemplate('main_production', 1, 'b-main', 'save-base-main-01'),
+      createBaseFromTemplate('mining', 2, 'b-mining', 'save-base-mining-02'),
+      createBaseFromTemplate('farm_breed_ranch', 3, 'b-farm', 'save-base-farm-03'),
+    ];
+    const opt = optimizeMultiBase(bases, demo.pals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    const sameUpgrades = computeEasyUpgrades(opt.bases, demo.pals, {
+      mode: 'same_species',
+      nightMode247: true,
+      surgery: {
+        enabled: true,
+        unlockedVendorImplants: ['CraftSpeed_up2', 'MoveSpeed_up_2'],
+      },
+    });
+
+    // Anubis slot 3 in Main already has Remarkable Craftsmanship -> must be ⚡ Instant Surgery!
+    const instantFix = sameUpgrades.find((u) => u.routeType === 'instant_surgery');
+    expect(instantFix).toBeDefined();
+    expect(instantFix!.steps).toHaveLength(0);
+    expect(instantFix!.surgeryTraitsToApply.length).toBeGreaterThan(0);
+
+    // At least one 1- or 2-step breeding path using owned Rainbow donors
+    const bredPath = sameUpgrades.find(
+      (u) => u.routeType === 'breed_1step_plus_surgery' || u.routeType === 'breed_2step_plus_surgery',
+    );
+    expect(bredPath).toBeDefined();
+    expect(bredPath!.steps.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('flags Applied Work Suitability Books warning when replacing Digtoise in better_species mode', () => {
+    const demo = createDemoSaveSnapshot();
+    const mining = createBaseFromTemplate('mining', 1, 'b-mining', 'save-base-mining-02');
+    const opt = optimizeMultiBase([mining], demo.pals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    const betterUpgrades = computeEasyUpgrades(opt.bases, demo.pals, {
+      mode: 'better_species',
+      nightMode247: true,
+      surgery: {
+        enabled: true,
+        unlockedVendorImplants: ['CraftSpeed_up2', 'MoveSpeed_up_2'],
+      },
+    });
+
+    const digtoiseUpgrade = betterUpgrades.find((u) => u.currentPal.nickname === 'Old Faithful');
+    expect(digtoiseUpgrade).toBeDefined();
+    expect(digtoiseUpgrade!.hasAppliedBooksWarning).toBe(true);
+    expect(digtoiseUpgrade!.appliedBooksDetail).toContain('Mining');
+  });
+
+  it('completes Multi-Base + Easy Upgrade calculation on 1,500 Pals in under 150ms', () => {
+    const demo = createDemoSaveSnapshot();
+    // Scale up to 1,500 Pals
+    const largePool: ParsedPal[] = [...demo.pals];
+    const poolIds = ['Anubis', 'BlackMetalDragon', 'Kitsunebi', 'SheepBall', 'DrillGame', 'HadesBird', 'Umihebi'];
+    while (largePool.length < 1500) {
+      const i = largePool.length;
+      largePool.push({
+        instanceId: `perf-pal-${i}`,
+        speciesId: poolIds[i % poolIds.length]!,
+        gender: i % 2 === 0 ? 'Male' : 'Female',
+        level: 30 + (i % 25),
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: i % 5,
+        workSpeedSoulRank: 0,
+        passives: i % 17 === 0 ? ['CraftSpeed_up3'] : ['CraftSpeed_up1', 'PAL_FullStomach_Up_1'],
+        appliedBooks: {},
+        location: { type: 'palbox', page: Math.floor(i / 30) + 1, slot: (i % 30) + 1, label: `P.${Math.floor(i / 30) + 1} · S.${(i % 30) + 1}` },
+      });
+    }
+
+    const bases = [
+      createBaseFromTemplate('main_production', 1, 'b-main', 'save-base-main-01'),
+      createBaseFromTemplate('mining', 2, 'b-mining', 'save-base-mining-02'),
+      createBaseFromTemplate('farm_breed_ranch', 3, 'b-farm', 'save-base-farm-03'),
+    ];
+
+    const t0 = performance.now();
+    const opt = optimizeMultiBase(bases, largePool, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const upgrades = computeEasyUpgrades(opt.bases, largePool, {
+      mode: 'same_species',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2', 'MoveSpeed_up_2'] },
+    });
+    const elapsed = performance.now() - t0;
+
+    expect(upgrades.length).toBeGreaterThan(0);
+    expect(elapsed).toBeLessThan(150);
+  });
+
+  it('binary-search breeding graph matches linear calculateOffspring identically across tie-break ranks', () => {
+    const graph = getBreedingGraph();
+    const sample = ALL_SPECIES.slice(0, 40);
+    for (let i = 0; i < sample.length; i++) {
+      for (let j = i; j < sample.length; j++) {
+        const a = sample[i]!;
+        const b = sample[j]!;
+        const expected = calculateOffspring(a.id, b.id);
+        const childRecipes = graph.recipesByChild.get(expected.childId) ?? [];
+        const matched = childRecipes.some(
+          (r) =>
+            (r.parentA === a.id && r.parentB === b.id) ||
+            (r.parentA === b.id && r.parentB === a.id),
+        );
+        expect(matched, `Mismatch for ${a.id} + ${b.id} -> ${expected.childId}`).toBe(true);
+      }
+    }
+  });
+
+  it('does not recommend redundant Nocturnal surgery implant when worker already has Vampiric', () => {
+    const vampiricWorker: ParsedPal = {
+      instanceId: 'vamp-anubis',
+      speciesId: 'Anubis',
+      gender: 'Male',
+      level: 50,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 4,
+      workSpeedSoulRank: 10,
+      passives: ['CraftSpeed_up3', 'CraftSpeed_up2', 'PAL_CorporateSlave', 'Vampire'],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b1', baseName: 'Main', slot: 1, label: 'Main · S.1' },
+    };
+
+    const base = createBaseFromTemplate('main_production', 1, 'b-main', 'b1');
+    base.roles = [{ id: 'r-hw', role: 'handiwork', label: 'Handiwork', count: 1, pinnedPalIds: {} }];
+
+    const opt = optimizeMultiBase([base], [vampiricWorker], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    const upgrades = computeEasyUpgrades(opt.bases, [vampiricWorker], {
+      mode: 'same_species',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+    });
+
+    // Worker already has Remarkable + Artisan + Work Slave + Vampiric (= 24/7!) -> 0 upgrades needed!
+    expect(upgrades).toHaveLength(0);
+  });
+
+  it('finds 2-step cross-species route in better_species mode even when all custom traits are Surgery-solvable (fullMask === 0)', () => {
+    const weakWorker: ParsedPal = {
+      instanceId: 'weak-cat',
+      speciesId: 'PinkCat',
+      gender: 'Female',
+      level: 20,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b1', baseName: 'Main', slot: 1, label: 'Main · S.1' },
+    };
+    const ownedPool: ParsedPal[] = [
+      weakWorker,
+      { ...weakWorker, instanceId: 'p-1', speciesId: 'SheepBall', gender: 'Male', location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' } },
+      { ...weakWorker, instanceId: 'p-2', speciesId: 'KingBahamut', gender: 'Female', location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' } },
+      { ...weakWorker, instanceId: 'p-3', speciesId: 'Suzaku', gender: 'Male', location: { type: 'palbox', page: 1, slot: 3, label: 'P.1 · S.03' } },
+      { ...weakWorker, instanceId: 'p-4', speciesId: 'Umihebi', gender: 'Female', location: { type: 'palbox', page: 1, slot: 4, label: 'P.1 · S.04' } },
+    ];
+
+    const base = createBaseFromTemplate('mining', 1, 'b-mine', 'b1');
+    base.roles = [{ id: 'r-mine', role: 'mining', label: 'Mining', count: 1, pinnedPalIds: {} }];
+
+    const opt = optimizeMultiBase([base], ownedPool, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    // All 4 desired traits are Surgery-implantable -> breedRequiredTraits is empty (fullMask === 0)!
+    const upgrades = computeEasyUpgrades(opt.bases, ownedPool, {
+      mode: 'better_species',
+      nightMode247: true,
+      customDesiredTraits: ['CraftSpeed_up2', 'PAL_CorporateSlave', 'CraftSpeed_up1', 'Nocturnal'],
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+    });
+
+    const catUpgrade = upgrades.find((u) => u.currentPal.instanceId === 'weak-cat');
+    expect(catUpgrade).toBeDefined();
+    expect(catUpgrade!.routeType).not.toBe('missing_trait');
+    expect(catUpgrade!.steps.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('delivers actionable Instant Surgery / breeding paths in achievable_now mode on saves with 0 Rainbow traits and sorts executable routes above missing_trait', () => {
+    const noRainbowPals: ParsedPal[] = [
+      {
+        instanceId: 'early-baphomet',
+        speciesId: 'Baphomet',
+        gender: 'Male',
+        level: 14,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: ['NonKilling'],
+        appliedBooks: {},
+        location: { type: 'base', baseId: 'b1', baseName: 'Base 1', slot: 1, label: 'Base 1 · S.1' },
+      },
+      {
+        instanceId: 'early-flopie',
+        speciesId: 'FlowerRabbit',
+        gender: 'Female',
+        level: 10,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: ['CraftSpeed_up1'],
+        appliedBooks: {},
+        location: { type: 'base', baseId: 'b1', baseName: 'Base 1', slot: 2, label: 'Base 1 · S.2' },
+      },
+    ];
+
+    const base = createBaseFromTemplate('main_production', 1, 'b-early', 'b1');
+    base.maxSlots = 2;
+    base.roles = [
+      { id: 'r-hw', role: 'handiwork', label: 'Handiwork', count: 1, pinnedPalIds: {} },
+      { id: 'r-kind', role: 'kindling', label: 'Kindling', count: 1, pinnedPalIds: {} },
+    ];
+
+    const opt = optimizeMultiBase([base], noRainbowPals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    const achievable = computeEasyUpgrades(opt.bases, noRainbowPals, {
+      mode: 'same_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: {
+        enabled: true,
+        unlockedVendorImplants: ['CraftSpeed_up2', 'MoveSpeed_up_2'],
+      },
+    });
+
+    expect(achievable.length).toBeGreaterThan(0);
+    // All returned upgrades are immediately actionable (Instant Surgery!) instead of missing_trait
+    expect(achievable[0]!.routeType).toBe('instant_surgery');
+    expect(achievable.every((u) => u.routeType !== 'missing_trait')).toBe(true);
+
+    // Ordering invariant: whenever both executable and missing_trait routes exist, executable ALWAYS come first
+    const mixed = computeEasyUpgrades(opt.bases, noRainbowPals, {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+    });
+    let seenMissing = false;
+    for (const u of mixed) {
+      if (u.routeType === 'missing_trait') seenMissing = true;
+      else expect(seenMissing).toBe(false);
+    }
+  });
+});
