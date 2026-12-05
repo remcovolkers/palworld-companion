@@ -1,8 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
-import { createBaseFromTemplate, createScaledBaseForSaveCamp } from '../data/baseTemplates';
+import {
+  createBaseFromTemplate,
+  createScaledBaseForSaveCamp,
+  mergeBaseModuleRoles,
+  type BaseModuleKey,
+} from '../data/baseTemplates';
 import { createDemoSaveSnapshot } from '../data/demoSave';
+import { canonicalPassiveId } from '../data/registry';
 import {
   isPlaceholderBaseName,
   sanitizeBaseCampName,
@@ -63,15 +69,23 @@ export interface AppState {
 
   // Base management
   setSelectedBaseId: (id: string) => void;
-  addBaseFromTemplate: (template: BaseTemplateKey) => void;
+  addBaseFromTemplate: (template: BaseTemplateKey) => string;
   removeBase: (id: string) => void;
   renameBase: (id: string, name: string) => void;
   updateBaseMaxSlots: (id: string, maxSlots: number) => void;
   updateBaseBreedingPens: (id: string, pens: number) => void;
+  updateBaseDefaultWorkTraits: (id: string, traits: string[] | undefined) => void;
+  applyBaseModule: (id: string, moduleKey: BaseModuleKey) => void;
+  clearBaseRoles: (id: string) => void;
   moveBasePriority: (id: string, direction: 'up' | 'down') => void;
   updateRoleCount: (baseId: string, roleConfigId: string, count: number) => void;
   updateRoleCustomTraits: (baseId: string, roleConfigId: string, traits: string[] | undefined) => void;
-  addRoleToBase: (baseId: string, role: BaseRoleSlotConfig['role'], label: string) => void;
+  addRoleToBase: (
+    baseId: string,
+    role: BaseRoleSlotConfig['role'],
+    label: string,
+    opts?: { count?: number; requiredSpeciesIds?: string[] },
+  ) => void;
   removeRoleFromBase: (baseId: string, roleConfigId: string) => void;
   togglePinPal: (baseId: string, roleConfigId: string, slotIndex: number, palInstanceId: string) => void;
 
@@ -141,6 +155,37 @@ function buildDefaultBasesForSnapshot(snapshot: SaveSnapshot): BaseConfig[] {
  *   `baseCampLevel` is lower (e.g. Lv 10) and no custom traits/pins were set, upgrades it cleanly to the
  *   capacity-scaled config so existing users automatically receive accurate slot budgets.
  */
+const DEFAULT_AURA_SUPPORT_SPECIES = ['MushroomDragon_Dark', 'MushroomDragon'];
+
+function sanitizeTraitList(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const cleaned: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== 'string' || !item.trim()) continue;
+    const cid = canonicalPassiveId(item.trim());
+    if (!seen.has(cid)) {
+      seen.add(cid);
+      cleaned.push(cid);
+      if (cleaned.length >= 4) break;
+    }
+  }
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+function sameSpeciesLock(a: string[] | undefined, b: string[] | undefined): boolean {
+  const normA = Array.from(new Set((a ?? []).map((s) => s.toLowerCase()))).sort();
+  const normB = Array.from(new Set((b ?? []).map((s) => s.toLowerCase()))).sort();
+  if (normA.length !== normB.length) return false;
+  return normA.every((val, i) => val === normB[i]);
+}
+
+function arrayShallowEqual(a: string[] | undefined, b: string[] | undefined): boolean {
+  if (!a && !b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  return a.every((v, i) => v === b[i]);
+}
+
 export function sanitizePersistedBases(
   bases: BaseConfig[],
   snapshot?: SaveSnapshot | null,
@@ -173,11 +218,23 @@ export function sanitizePersistedBases(
     }
 
     const nextMapCoords = b.mapCoords ?? linked?.mapCoords;
+    const sanitizedDefaultWorkTraits = sanitizeTraitList(b.defaultWorkTraits);
+    let rolesChanged = false;
+    const sanitizedRoles = b.roles.map((r) => {
+      const cleanedCustom = sanitizeTraitList(r.customTraits);
+      if (!arrayShallowEqual(cleanedCustom, r.customTraits)) {
+        rolesChanged = true;
+        return { ...r, customTraits: cleanedCustom };
+      }
+      return r;
+    });
 
     // Auto-upgrade untouched legacy pre-v2 placeholder bases that still carried hardcoded 15 slots
-    const hasAnyUserPinsOrCustomTraits = b.roles.some(
-      (r) => Object.keys(r.pinnedPalIds).length > 0 || (r.customTraits && r.customTraits.length > 0),
-    );
+    const hasAnyUserPinsOrCustomTraits =
+      Boolean(sanitizedDefaultWorkTraits) ||
+      sanitizedRoles.some(
+        (r) => Object.keys(r.pinnedPalIds).length > 0 || Boolean(r.customTraits),
+      );
     if (
       (hadPlaceholderName || b.needsCapacitySync) &&
       linked &&
@@ -196,11 +253,20 @@ export function sanitizePersistedBases(
       };
     }
 
-    if (nextName !== b.name || nextMapCoords !== b.mapCoords || (linked && b.needsCapacitySync)) {
+    const traitsChanged = !arrayShallowEqual(sanitizedDefaultWorkTraits, b.defaultWorkTraits);
+    if (
+      nextName !== b.name ||
+      nextMapCoords !== b.mapCoords ||
+      (linked && b.needsCapacitySync) ||
+      traitsChanged ||
+      rolesChanged
+    ) {
       return {
         ...b,
         name: nextName,
         mapCoords: nextMapCoords,
+        defaultWorkTraits: sanitizedDefaultWorkTraits,
+        roles: rolesChanged ? sanitizedRoles : b.roles,
         needsCapacitySync: linked ? undefined : b.needsCapacitySync,
       };
     }
@@ -361,15 +427,26 @@ export const useAppStore = create<AppState>()(
 
       setSelectedBaseId: (id) => set({ selectedBaseId: id }),
 
-      addBaseFromTemplate: (template) =>
-        set((state) => {
-          const nextPriority = state.bases.length + 1;
-          const created = createBaseFromTemplate(template, nextPriority);
-          return {
-            bases: [...state.bases, created],
-            selectedBaseId: created.id,
-          };
-        }),
+      addBaseFromTemplate: (template) => {
+        const state = get();
+        const nextPriority = state.bases.length + 1;
+        let defaultMaxSlots: number | undefined;
+        if (template === 'custom' && state.snapshot) {
+          const levels = [
+            ...state.snapshot.bases.map((b) => b.baseCampLevel ?? 0),
+            ...state.snapshot.guilds.map((g) => g.baseCampLevel ?? 0),
+          ].filter((lv) => lv > 0);
+          if (levels.length > 0) {
+            defaultMaxSlots = Math.max(1, Math.min(50, Math.max(...levels)));
+          }
+        }
+        const created = createBaseFromTemplate(template, nextPriority, undefined, undefined, defaultMaxSlots);
+        set((prev) => ({
+          bases: [...prev.bases, created],
+          selectedBaseId: created.id,
+        }));
+        return created.id;
+      },
 
       removeBase: (id) =>
         set((state) => {
@@ -401,6 +478,30 @@ export const useAppStore = create<AppState>()(
           bases: state.bases.map((b) =>
             b.id === id ? { ...b, breedingPens: Math.max(0, Math.min(10, pens)) } : b,
           ),
+        })),
+
+      updateBaseDefaultWorkTraits: (id, traits) =>
+        set((state) => {
+          const normalized = sanitizeTraitList(traits);
+          return {
+            bases: state.bases.map((b) =>
+              b.id === id ? { ...b, defaultWorkTraits: normalized } : b,
+            ),
+          };
+        }),
+
+      applyBaseModule: (id, moduleKey) =>
+        set((state) => ({
+          bases: state.bases.map((b) =>
+            b.id === id
+              ? { ...b, roles: mergeBaseModuleRoles(b.id, b.roles, moduleKey) }
+              : b,
+          ),
+        })),
+
+      clearBaseRoles: (id) =>
+        set((state) => ({
+          bases: state.bases.map((b) => (b.id === id ? { ...b, roles: [] } : b)),
         })),
 
       moveBasePriority: (id, direction) =>
@@ -446,38 +547,59 @@ export const useAppStore = create<AppState>()(
         }),
 
       updateRoleCustomTraits: (baseId, roleConfigId, traits) =>
-        set((state) => ({
-          bases: state.bases.map((b) =>
-            b.id !== baseId
-              ? b
-              : {
-                  ...b,
-                  roles: b.roles.map((r) =>
-                    r.id === roleConfigId ? { ...r, customTraits: traits } : r,
-                  ),
-                },
-          ),
-        })),
+        set((state) => {
+          const normalized = sanitizeTraitList(traits);
+          return {
+            bases: state.bases.map((b) =>
+              b.id !== baseId
+                ? b
+                : {
+                    ...b,
+                    roles: b.roles.map((r) =>
+                      r.id === roleConfigId ? { ...r, customTraits: normalized } : r,
+                    ),
+                  },
+            ),
+          };
+        }),
 
-      addRoleToBase: (baseId, role, label) =>
+      addRoleToBase: (baseId, role, label, opts) =>
         set((state) => ({
-          bases: state.bases.map((b) =>
-            b.id !== baseId
-              ? b
-              : {
-                  ...b,
-                  roles: [
-                    ...b.roles,
-                    {
-                      id: `${baseId}-${role}-${Date.now()}`,
-                      role,
-                      label,
-                      count: 2,
-                      pinnedPalIds: {},
-                    },
-                  ],
+          bases: state.bases.map((b) => {
+            if (b.id !== baseId) return b;
+            const addCount = Math.max(1, Math.min(30, opts?.count ?? 1));
+            const reqSpecies =
+              opts?.requiredSpeciesIds ??
+              (role === 'aura_support' ? DEFAULT_AURA_SUPPORT_SPECIES : undefined);
+
+            // Increment existing matching role row (same role + same species lock) instead of creating duplicates
+            const existingIdx = b.roles.findIndex(
+              (r) => r.role === role && sameSpeciesLock(r.requiredSpeciesIds, reqSpecies),
+            );
+            if (existingIdx >= 0) {
+              return {
+                ...b,
+                roles: b.roles.map((r, i) =>
+                  i === existingIdx ? { ...r, count: Math.min(30, r.count + addCount) } : r,
+                ),
+              };
+            }
+
+            return {
+              ...b,
+              roles: [
+                ...b.roles,
+                {
+                  id: `${baseId}-${role}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                  role,
+                  label,
+                  count: addCount,
+                  ...(reqSpecies && reqSpecies.length > 0 ? { requiredSpeciesIds: [...reqSpecies] } : {}),
+                  pinnedPalIds: {},
                 },
-          ),
+              ],
+            };
+          }),
         })),
 
       removeRoleFromBase: (baseId, roleConfigId) =>

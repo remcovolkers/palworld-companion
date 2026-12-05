@@ -11,6 +11,8 @@ import {
   Plus,
   Sliders,
   Unlock,
+  UtensilsCrossed,
+  Wheat,
   Wrench,
   X,
 } from 'lucide-react';
@@ -58,6 +60,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
   const selectedBaseId = useAppStore((s) => s.selectedBaseId);
   const setSelectedBaseId = useAppStore((s) => s.setSelectedBaseId);
   const moveBasePriority = useAppStore((s) => s.moveBasePriority);
+  const applyBaseModule = useAppStore((s) => s.applyBaseModule);
   const togglePinPal = useAppStore((s) => s.togglePinPal);
   const openUpgradeForPal = useAppStore((s) => s.openUpgradeForPal);
   const appliedSwapIds = useAppStore((s) => s.appliedSwapIds);
@@ -91,6 +94,12 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
     return sameSpeciesUpgrades.filter((u) => u.baseId === activeBaseResult.baseId);
   }, [sameSpeciesUpgrades, activeBaseResult]);
 
+  // Guard against stale roleFilter if the previously filtered role was removed or cleared
+  const effectiveRoleFilter =
+    roleFilter === 'all' || Boolean(activeBaseConfig?.roles.some((r) => r.id === roleFilter))
+      ? roleFilter
+      : 'all';
+
   // Group slots by roleConfigId so section headers always stay clear & honest
   const groupedSlots = useMemo(() => {
     if (!activeBaseResult || !activeBaseConfig) return [];
@@ -103,7 +112,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
     }> = [];
 
     for (const rc of activeBaseConfig.roles) {
-      if (roleFilter !== 'all' && rc.id !== roleFilter) continue;
+      if (effectiveRoleFilter !== 'all' && rc.id !== effectiveRoleFilter) continue;
       const slots = activeBaseResult.slots.filter((s) => s.roleConfigId === rc.id);
       if (slots.length === 0 && rc.count === 0) continue;
       groups.push({
@@ -115,7 +124,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
       });
     }
     return groups;
-  }, [activeBaseResult, activeBaseConfig, roleFilter]);
+  }, [activeBaseResult, activeBaseConfig, effectiveRoleFilter]);
 
   if (!activeBaseConfig || !activeBaseResult) {
     return null;
@@ -125,7 +134,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
     computeLiveEfficiencyPct(activeBaseResult, appliedSet);
 
   return (
-    <div className="space-y-5 pb-24 lg:pb-0" data-testid="base-command-view">
+    <div className="space-y-5 pb-36 lg:pb-0" data-testid="base-command-view">
       {/* Top Section Header + Add Template */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -163,13 +172,13 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
         </div>
       </div>
 
-      {/* Adaptive Multi-Base Priority Overview Strip (1->max-w-xl, 2->2-col, >=3->3-col) */}
+      {/* Adaptive Multi-Base Priority Overview Strip (1->max-w-xl, 2 or 4->2-col 2x2 symmetry, 3 or >=5->3-col) */}
       <div
         data-testid="base-priority-strip"
         className={`grid gap-3 ${
           sortedBases.length === 1
             ? 'grid-cols-1 max-w-xl'
-            : sortedBases.length === 2
+            : sortedBases.length === 2 || sortedBases.length === 4
               ? 'grid-cols-1 md:grid-cols-2'
               : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
         }`}
@@ -178,6 +187,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
           const res = optimization.bases.find((b) => b.baseId === baseCfg.id);
           if (!res) return null;
           const isSelected = baseCfg.id === activeBaseConfig.id;
+          const isEmptyBase = res.configuredSlotCount === 0;
           const { pendingCount, liveEfficiencyPct } = computeLiveEfficiencyPct(res, appliedSet);
           const ranchSpecies = baseCfg.roles
             .filter(
@@ -220,7 +230,11 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                     #{baseCfg.priority}
                   </span>
 
-                  {pendingCount === 0 ? (
+                  {isEmptyBase ? (
+                    <span className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                      Leeg
+                    </span>
+                  ) : pendingCount === 0 ? (
                     <span
                       className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded"
                       style={{
@@ -293,9 +307,11 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                 {/* Capacity + Projected Roster Fit + Map Coords Hint */}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono-tabular text-[var(--text-secondary)]">
                   <span>
-                    {res.assignedCount}/{res.maxSlots - res.reservedBreedingSlots} workers
+                    {isEmptyBase
+                      ? `0 rollen · ${res.maxSlots - res.reservedBreedingSlots} slots vrij`
+                      : `${res.assignedCount}/${res.maxSlots - res.reservedBreedingSlots} workers`}
                   </span>
-                  {res.projectedEfficiencyPct > liveEfficiencyPct && (
+                  {!isEmptyBase && res.projectedEfficiencyPct > liveEfficiencyPct && (
                     <span style={{ color: 'var(--sem-optimal)' }} className="font-semibold">
                       → {res.projectedEfficiencyPct}%
                     </span>
@@ -328,8 +344,9 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
               <EfficiencyRing
                 value={liveEfficiencyPct}
                 size={56}
-                subtitle={avgLvLabel}
-                tooltip={ringTooltip}
+                subtitle={isEmptyBase ? undefined : avgLvLabel}
+                emptyLabel={isEmptyBase ? '0 rollen' : undefined}
+                tooltip={isEmptyBase ? 'Nog geen rollen ingesteld voor deze base' : ringTooltip}
               />
             </div>
           );
@@ -338,144 +355,241 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
 
       {/* Main Split Workspace: Left Roster (64%) + Right Docked Live Action Queue (36%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT COLUMN: Role Filter + Grouped Pal Worker Cards */}
+        {/* LEFT COLUMN: Role Filter + Grouped Pal Worker Cards (or Empty-Base Onboarding) */}
         <div className="lg:col-span-8 space-y-4 min-w-0">
-          {/* Role Filter Pills: flex-wrap on desktop (no clipped pill!), horizontal scroll + right fade on mobile */}
-          <div className="relative">
-            <div className="flex items-center gap-1.5 overflow-x-auto md:overflow-visible md:flex-wrap pb-1 md:pb-0 pr-6 md:pr-0">
-              <button
-                type="button"
-                onClick={() => setRoleFilter('all')}
-                className={`min-h-9 px-3 rounded-md text-xs font-mono-tabular font-medium whitespace-nowrap border transition-colors cursor-pointer ${
-                  roleFilter === 'all'
-                    ? 'border-[var(--sem-accent)] bg-[var(--sem-accent)] text-[var(--sem-accent-fg)] font-semibold'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Alle rollen ({activeBaseResult.slots.length})
-              </button>
-              {activeBaseConfig.roles.map((rc) => {
-                const isAct = roleFilter === rc.id;
-                return (
+          {activeBaseResult.configuredSlotCount === 0 ? (
+            <section
+              data-testid="empty-base-state"
+              className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 sm:p-8 text-center space-y-4"
+            >
+              <div className="mx-auto h-12 w-12 rounded-xl border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] flex items-center justify-center">
+                <Sliders className="h-6 w-6" />
+              </div>
+              <div className="space-y-1.5 max-w-lg mx-auto">
+                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                  {activeBaseConfig.name} heeft nog geen rollen
+                </h2>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                  Bouw deze base precies op zoals jij wilt — zonder verplichte miners. Kies je eigen gewenste traits, voeg een kant-en-klare module zoals <strong>Eigen food productie</strong> toe of klik losse rollen aan.
+                </p>
+              </div>
+
+              {activeBaseConfig.defaultWorkTraits && activeBaseConfig.defaultWorkTraits.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                  <span className="font-mono-tabular text-[11px] text-[var(--text-muted)] mr-1">
+                    Base trait-voorkeur:
+                  </span>
+                  {activeBaseConfig.defaultWorkTraits.map((tid) => (
+                    <TraitPill key={tid} passiveId={tid} />
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  data-testid="empty-base-configure-btn"
+                  onClick={() => {
+                    setSettingsFocusRoleId(null);
+                    setSettingsOpen(true);
+                  }}
+                  className="min-h-11 px-4 rounded-lg font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--sem-accent)',
+                    color: 'var(--sem-accent-fg)',
+                  }}
+                >
+                  <Sliders className="h-4 w-4" /> Base inrichten
+                </button>
+                <button
+                  type="button"
+                  data-testid="empty-base-add-food-btn"
+                  onClick={() => applyBaseModule(activeBaseConfig.id, 'self_food')}
+                  className="min-h-11 px-3.5 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] hover:brightness-110 font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <UtensilsCrossed className="h-4 w-4" /> + Eigen food productie (4 slots)
+                </button>
+                <button
+                  type="button"
+                  data-testid="empty-base-add-ranch-btn"
+                  onClick={() => applyBaseModule(activeBaseConfig.id, 'cake_ranch')}
+                  className="min-h-11 px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] hover:border-[var(--sem-accent)] text-[var(--text-primary)] font-medium text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Wheat className="h-4 w-4 text-[var(--sem-gold)]" /> + Cake &amp; Ranch (3 slots)
+                </button>
+              </div>
+            </section>
+          ) : (
+            <>
+              {/* Role Filter Pills: flex-wrap on desktop (no clipped pill!), horizontal scroll + right fade on mobile */}
+              <div className="relative">
+                <div className="flex items-center gap-1.5 overflow-x-auto md:overflow-visible md:flex-wrap pb-1 md:pb-0 pr-6 md:pr-0">
                   <button
-                    key={rc.id}
                     type="button"
-                    onClick={() => setRoleFilter(rc.id)}
-                    className={`min-h-9 px-3 rounded-md text-xs font-mono-tabular font-medium whitespace-nowrap border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                      isAct
+                    onClick={() => setRoleFilter('all')}
+                    className={`min-h-9 px-3 rounded-md text-xs font-mono-tabular font-medium whitespace-nowrap border transition-colors cursor-pointer ${
+                      effectiveRoleFilter === 'all'
                         ? 'border-[var(--sem-accent)] bg-[var(--sem-accent)] text-[var(--sem-accent-fg)] font-semibold'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    <WorkIcon role={rc.role} size={13} />
-                    <span>
-                      {rc.label.split(' · ')[0]} ({rc.count})
-                    </span>
+                    Alle rollen ({activeBaseResult.slots.length})
                   </button>
-                );
-              })}
-            </div>
-            <div
-              aria-hidden="true"
-              className="md:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-8 bg-gradient-to-l from-[var(--bg-canvas)] to-transparent"
-            />
-          </div>
-
-          {/* Role Sections */}
-          {groupedSlots.map((group) => (
-            <section
-              key={group.roleConfigId}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] flex items-center justify-center shrink-0">
-                    <WorkIcon role={group.role} size={17} />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="font-display font-semibold text-base text-[var(--text-primary)] truncate">
-                      {group.label}
-                    </h2>
-                    <p className="text-xs text-[var(--text-secondary)]">{group.profileHint}</p>
-                  </div>
+                  {activeBaseConfig.roles.map((rc) => {
+                    const isAct = effectiveRoleFilter === rc.id;
+                    return (
+                      <button
+                        key={rc.id}
+                        type="button"
+                        onClick={() => setRoleFilter(rc.id)}
+                        className={`min-h-9 px-3 rounded-md text-xs font-mono-tabular font-medium whitespace-nowrap border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          isAct
+                            ? 'border-[var(--sem-accent)] bg-[var(--sem-accent)] text-[var(--sem-accent-fg)] font-semibold'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <WorkIcon role={rc.role} size={13} />
+                        <span>
+                          {rc.label.split(' · ')[0]} ({rc.count})
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
+                <div
+                  aria-hidden="true"
+                  className="md:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-8 bg-gradient-to-l from-[var(--bg-canvas)] to-transparent"
+                />
+              </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSettingsFocusRoleId(group.roleConfigId);
-                    setSettingsOpen(true);
-                  }}
-                  className="min-h-8 px-2.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-xs font-mono-tabular text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+              {/* Role Sections */}
+              {groupedSlots.map((group) => (
+                <section
+                  key={group.roleConfigId}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3"
                 >
-                  Traits &amp; Slots ✎
-                </button>
-              </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] flex items-center justify-center shrink-0">
+                        <WorkIcon role={group.role} size={17} />
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="font-display font-semibold text-base text-[var(--text-primary)] truncate">
+                          {group.label}
+                        </h2>
+                        <p className="text-xs text-[var(--text-secondary)]">{group.profileHint}</p>
+                      </div>
+                    </div>
 
-              {/* Fluid Mobile-Ready Equal-Height 2-Col Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
-                {group.slots.map((slot) => {
-                  const slotSwapId = slot.recommendedPal
-                    ? `${slot.baseId}:${slot.displaySlotNumber}:${slot.currentPal?.instanceId ?? 'empty'}:${slot.recommendedPal.instanceId}`
-                    : '';
-                  const isSwapApplied = Boolean(slotSwapId && appliedSet.has(slotSwapId));
-                  return (
-                    <WorkerSlotCard
-                      key={`${slot.roleConfigId}-${slot.slotIndex}`}
-                      slot={slot}
-                      isSwapApplied={isSwapApplied}
-                      onTogglePin={(palId) =>
-                        togglePinPal(slot.baseId, slot.roleConfigId, slot.slotIndex, palId)
-                      }
-                      onUpgrade={(palId) => openUpgradeForPal(palId)}
-                    />
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSettingsFocusRoleId(group.roleConfigId);
+                        setSettingsOpen(true);
+                      }}
+                      className="min-h-8 px-2.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-xs font-mono-tabular text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+                    >
+                      Traits &amp; Slots ✎
+                    </button>
+                  </div>
+
+                  {/* Fluid Mobile-Ready Equal-Height 2-Col Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+                    {group.slots.map((slot) => {
+                      const slotSwapId = slot.recommendedPal
+                        ? `${slot.baseId}:${slot.displaySlotNumber}:${slot.currentPal?.instanceId ?? 'empty'}:${slot.recommendedPal.instanceId}`
+                        : '';
+                      const isSwapApplied = Boolean(slotSwapId && appliedSet.has(slotSwapId));
+                      return (
+                        <WorkerSlotCard
+                          key={`${slot.roleConfigId}-${slot.slotIndex}`}
+                          slot={slot}
+                          isSwapApplied={isSwapApplied}
+                          onTogglePin={(palId) =>
+                            togglePinPal(slot.baseId, slot.roleConfigId, slot.slotIndex, palId)
+                          }
+                          onUpgrade={(palId) => openUpgradeForPal(palId)}
+                        />
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </>
+          )}
         </div>
 
         {/* RIGHT COLUMN (Desktop >=1024px): Sticky Docked Live Action Queue */}
         <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-20">
-          <LiveActionQueue baseResult={activeBaseResult} baseUpgrades={baseUpgrades} />
+          <LiveActionQueue
+            baseResult={activeBaseResult}
+            baseUpgrades={baseUpgrades}
+            onOpenBaseSettings={() => {
+              setSettingsFocusRoleId(null);
+              setSettingsOpen(true);
+            }}
+          />
         </aside>
       </div>
 
       {/* MOBILE / TABLET (<1024px): Sticky Floating Bar + Bottom Sheet Action Queue */}
       <div className="lg:hidden fixed bottom-[4.4rem] md:bottom-4 inset-x-3 z-30">
-        <button
-          type="button"
-          data-testid="mobile-queue-trigger"
-          onClick={() => setMobileQueueOpen(true)}
-          className="w-full min-h-12 px-4 rounded-xl border border-[var(--border-strong)] shadow-xl flex items-center justify-between gap-2 cursor-pointer"
-          style={{
-            backgroundColor: 'var(--bg-header)',
-            color: 'var(--text-on-header)',
-          }}
-        >
-          <div className="flex items-center gap-2 font-mono-tabular text-xs font-semibold min-w-0">
-            <span
-              className="h-2.5 w-2.5 rounded-full shrink-0"
-              style={{
-                backgroundColor:
-                  pendingSwapsCount > 0 ? 'var(--sem-action)' : 'var(--sem-optimal)',
-              }}
-            />
-            <span className="truncate">
-              {pendingSwapsCount > 0
-                ? `${pendingSwapsCount} Swaps Ready`
-                : 'Base Optimaal'}
+        {activeBaseResult.configuredSlotCount === 0 ? (
+          <button
+            type="button"
+            data-testid="mobile-queue-trigger"
+            onClick={() => {
+              setSettingsFocusRoleId(null);
+              setSettingsOpen(true);
+            }}
+            className="w-full min-h-12 px-4 rounded-xl border border-[var(--border-strong)] shadow-xl flex items-center justify-between gap-2 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bg-header)',
+              color: 'var(--text-on-header)',
+            }}
+          >
+            <div className="flex items-center gap-2 font-mono-tabular text-xs font-semibold min-w-0">
+              <span className="h-2.5 w-2.5 rounded-full shrink-0 bg-[var(--sem-paldium)]" />
+              <span className="truncate">Base nog leeg · 0 rollen</span>
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded bg-white/12 whitespace-nowrap shrink-0">
+              Inrichten
             </span>
-            <span className="opacity-60">·</span>
-            <span className="text-[#57DF8D] whitespace-nowrap">
-              {activeLiveEfficiencyPct}% → {activeBaseResult.projectedEfficiencyPct}%
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-testid="mobile-queue-trigger"
+            onClick={() => setMobileQueueOpen(true)}
+            className="w-full min-h-12 px-4 rounded-xl border border-[var(--border-strong)] shadow-xl flex items-center justify-between gap-2 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bg-header)',
+              color: 'var(--text-on-header)',
+            }}
+          >
+            <div className="flex items-center gap-2 font-mono-tabular text-xs font-semibold min-w-0">
+              <span
+                className="h-2.5 w-2.5 rounded-full shrink-0"
+                style={{
+                  backgroundColor:
+                    pendingSwapsCount > 0 ? 'var(--sem-action)' : 'var(--sem-optimal)',
+                }}
+              />
+              <span className="truncate">
+                {pendingSwapsCount > 0
+                  ? `${pendingSwapsCount} Swaps Ready`
+                  : 'Base Optimaal'}
+              </span>
+              <span className="opacity-60">·</span>
+              <span className="text-[#57DF8D] whitespace-nowrap">
+                {activeLiveEfficiencyPct}% → {activeBaseResult.projectedEfficiencyPct}%
+              </span>
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded bg-white/12 whitespace-nowrap shrink-0">
+              Open Queue
             </span>
-          </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded bg-white/12 whitespace-nowrap shrink-0">
-            Open Queue
-          </span>
-        </button>
+          </button>
+        )}
       </div>
 
       {/* Mobile Action Queue Bottom-Sheet Dialog (single unified header + flex-1 scroll + pinned CTA footer) */}
@@ -524,13 +638,28 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
               baseResult={activeBaseResult}
               baseUpgrades={baseUpgrades}
               onAfterNavigate={() => setMobileQueueOpen(false)}
+              onOpenBaseSettings={() => {
+                setMobileQueueOpen(false);
+                setSettingsFocusRoleId(null);
+                requestAnimationFrame(() => setSettingsOpen(true));
+              }}
             />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
 
       {/* Modals */}
-      <AddBaseTemplateModal open={addModalOpen} onOpenChange={setAddModalOpen} />
+      <AddBaseTemplateModal
+        open={addModalOpen}
+        onOpenChange={setAddModalOpen}
+        onBaseCreated={(_baseId, template) => {
+          setRoleFilter('all');
+          if (template === 'custom') {
+            setSettingsFocusRoleId(null);
+            requestAnimationFrame(() => setSettingsOpen(true));
+          }
+        }}
+      />
       <BaseSettingsModal
         key={`${activeBaseConfig.id}-${settingsFocusRoleId ?? 'all'}`}
         base={activeBaseConfig}

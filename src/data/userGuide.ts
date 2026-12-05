@@ -133,11 +133,14 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
           'Open dit scherm op je tweede monitor of telefoon terwijl je bij je Palbox staat: pak P.4 · S.12, vervang de oude worker, vink af en ga door.',
       },
       {
-        title: 'Pinnen (🔒) & Base & Traits Configurator',
+        title: 'Pinnen (🔒), Lege Custom Base & Base-brede Traits',
         whatItDoes:
-          'Met het slotje (🔒) zet je een Pal vast op een specifiek slot — zelfs een hogere prioriteitsbase kan een gepinde Pal nooit wegkapen. Via "Base & Traits" pas je max slots, Breeding Pens (2 gereserveerde slots per pen), rolverdeling en gewenste traits per rol aan.',
+          'Met het slotje (🔒) zet je een Pal vast op een specifiek slot. Via "+ Base Template" → "Lege / Custom Base" start je écht blanco (0 rollen) en kies je direct gewenste base-traits (die ook doorwerken in Easy Upgrade), 1-klik modules zoals "Eigen food productie" of "Cake & Ranch", en losse rol-chips.',
         whenToUse:
-          'Pin een Pal als je hem bewust op één specifieke base wilt houden, of gebruik "Base Template" om met 1 klik een Mining-, Production- of Farm/Breed/Ranch-base toe te voegen.',
+          'Gebruik de Lege Custom Base of "Rollen leegmaken" in Base & Traits zodra je geen standaard Mining/Production-sjabloon wilt, maar een eigen combinatie (zoals eigen voedselproductie + gewenste traits) wilt samenstellen.',
+        tips: [
+          'Transporting (Move Speed), Cooling (24/7 & Sustain), Breeding en SAN Aura behouden automatisch hun eigen slimme rol-profiel, tenzij je ze per rol aanpast.',
+        ],
       },
     ],
   },

@@ -1,4 +1,5 @@
 import { evaluatePalForRole } from './workScore';
+import { resolveDesiredTraitsForSlot } from '../data/baseTemplates';
 import { resolveSpecies, WORK_TYPE_LABELS } from '../data/registry';
 import { formatRoiGain } from '../utils/formatters';
 import type {
@@ -182,7 +183,7 @@ export function optimizeMultiBase(
         if (pinnedPal) {
           const score = evaluatePalForRole(pinnedPal, slot.roleConfig.role, {
             nightMode247: options.nightMode247,
-            customDesiredTraits: slot.roleConfig.customTraits,
+            customDesiredTraits: resolveDesiredTraitsForSlot(base, slot.roleConfig),
             requiredSpeciesIds: slot.roleConfig.requiredSpeciesIds,
           });
           basePins.set(idx, { pal: pinnedPal, score, isPinned: true });
@@ -248,6 +249,8 @@ export function optimizeMultiBase(
             ? rc.role
             : null;
 
+      const desiredTraitsForRole = resolveDesiredTraitsForSlot(base, rc);
+
       for (const pal of remainingPool) {
         const sp = resolveSpecies(pal.speciesId);
         if (reqSpeciesLower && !reqSpeciesLower.includes(sp.id.toLowerCase())) continue;
@@ -255,7 +258,7 @@ export function optimizeMultiBase(
 
         const bd = evaluatePalForRole(pal, rc.role, {
           nightMode247: options.nightMode247,
-          customDesiredTraits: rc.customTraits,
+          customDesiredTraits: desiredTraitsForRole,
           requiredSpeciesIds: rc.requiredSpeciesIds,
         });
         if (bd.totalScore > 0) {
@@ -307,6 +310,7 @@ export function optimizeMultiBase(
 
     // Step 3: Map currently deployed Pals in THIS base onto slots to generate Current vs Recommended Diff
     const currentMatchedToSlot = matchCurrentWorkersToSlots(
+      base,
       expandedSlots,
       currentBaseWorkers,
       slotAssignments,
@@ -413,6 +417,7 @@ export function optimizeMultiBase(
         slotIndex: exp.slotIndex,
         displaySlotNumber: exp.displaySlotNumber,
         isPinned: rec?.isPinned ?? false,
+        desiredTraits: resolveDesiredTraitsForSlot(base, exp.roleConfig),
         recommendedPal: rec?.pal ?? null,
         recommendedScore: rec?.score ?? null,
         currentPal: cur?.pal ?? null,
@@ -463,6 +468,7 @@ export function optimizeMultiBase(
       priority: base.priority,
       maxSlots: base.maxSlots,
       reservedBreedingSlots,
+      configuredSlotCount: expandedSlots.length,
       assignedCount,
       openCount,
       currentEfficiencyPct,
@@ -484,6 +490,7 @@ export function optimizeMultiBase(
 }
 
 function matchCurrentWorkersToSlots(
+  base: BaseConfig,
   expandedSlots: ExpandedSlot[],
   currentWorkers: ParsedPal[],
   recommended: Map<number, { pal: ParsedPal; score: ScoreBreakdown; isPinned: boolean }>,
@@ -514,7 +521,7 @@ function matchCurrentWorkersToSlots(
       return leftoverList.map((pal) => {
         const bd = evaluatePalForRole(pal, rc.role, {
           nightMode247,
-          customDesiredTraits: rc.customTraits,
+          customDesiredTraits: resolveDesiredTraitsForSlot(base, rc),
           requiredSpeciesIds: rc.requiredSpeciesIds,
         });
         return bd.totalScore > 0 ? bd.totalScore : 0.01; // Allow mapping even suboptimal current worker
@@ -530,7 +537,7 @@ function matchCurrentWorkersToSlots(
         const rc = expandedSlots[slotIdx]!.roleConfig;
         const score = evaluatePalForRole(pal, rc.role, {
           nightMode247,
-          customDesiredTraits: rc.customTraits,
+          customDesiredTraits: resolveDesiredTraitsForSlot(base, rc),
           requiredSpeciesIds: rc.requiredSpeciesIds,
         });
         result.set(slotIdx, { pal, score });

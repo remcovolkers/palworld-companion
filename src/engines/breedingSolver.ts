@@ -550,6 +550,11 @@ function buildUpgradeForSlot(
   options: EasyUpgradeOptions,
 ): EasyUpgradeOpportunity | null {
   const currentSp = resolveSpecies(worker.speciesId);
+  const effectiveCustomTraits = slot.desiredTraits ?? options.customDesiredTraits;
+  const effectiveOptions: EasyUpgradeOptions =
+    effectiveCustomTraits === options.customDesiredTraits
+      ? options
+      : { ...options, customDesiredTraits: effectiveCustomTraits };
 
   const candidateTargetSpecies =
     options.mode === 'same_species'
@@ -559,7 +564,7 @@ function buildUpgradeForSlot(
           slot.role,
           ownedSpeciesCounts,
           ownedCanonicalTraits,
-          options,
+          effectiveOptions,
         );
 
   let bestOpp: EasyUpgradeOpportunity | null = null;
@@ -574,17 +579,18 @@ function buildUpgradeForSlot(
             options.nightMode247,
             ownedCanonicalTraits,
             options.surgery,
-            options.customDesiredTraits,
+            effectiveCustomTraits,
           )
         : getEffectiveTargetTraits(
             slot.role,
             targetSp.isDark,
             options.nightMode247,
-            options.customDesiredTraits,
+            effectiveCustomTraits,
           );
 
     // Evaluate projected worker (same species preserves ★ condense stars via condensing old into new!)
     const isSameSpecies = targetSp.id === currentSp.id;
+    if (isSameSpecies && targetTraits.length === 0) continue;
     const synthTarget: ParsedPal = {
       ...worker,
       speciesId: targetSp.id,
@@ -625,7 +631,7 @@ function buildUpgradeForSlot(
 
     const projectedBd = evaluatePalForRole(projectedPalForEval, slot.role, {
       nightMode247: options.nightMode247,
-      customDesiredTraits: options.customDesiredTraits,
+      customDesiredTraits: effectiveCustomTraits,
     });
 
     const roiGainPct =

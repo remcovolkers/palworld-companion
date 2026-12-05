@@ -4,6 +4,7 @@ import type {
   BaseRoleType,
   BaseTemplateKey,
   ParsedBaseCamp,
+  PassiveSkillDef,
   TraitProfile,
 } from '../types/palworld';
 
@@ -130,11 +131,220 @@ export const DEFAULT_ROLE_PROFILES: Record<BaseRoleType, TraitProfile> = {
   },
 };
 
+export type BaseModuleKey = 'self_food' | 'cake_ranch';
+
+export interface BaseModuleRoleSpec {
+  role: BaseRoleType;
+  label: string;
+  count: number;
+  requiredSpeciesIds?: string[];
+}
+
+export interface BaseModuleDef {
+  key: BaseModuleKey;
+  title: string;
+  subtitle: string;
+  totalSlots: number;
+  roles: BaseModuleRoleSpec[];
+}
+
+export interface BaseTraitPresetDef {
+  id: string;
+  label: string;
+  description: string;
+  traits: string[] | undefined;
+}
+
+/**
+ * Specialist roles that keep their own Palworld-specific scoring profile
+ * (Movement Speed for Transporting, 24/7 + SAN/Hunger for Cooling, etc.)
+ * unless explicitly overridden on the individual role via `role.customTraits`.
+ */
+export const ROLE_SPECIFIC_TRAIT_EXEMPT_ROLES: ReadonlySet<BaseRoleType> = new Set<BaseRoleType>([
+  'transporting',
+  'cooling',
+  'breeding_pen',
+  'aura_support',
+]);
+
+export function usesBaseDefaultWorkTraits(role: BaseRoleType): boolean {
+  return !ROLE_SPECIFIC_TRAIT_EXEMPT_ROLES.has(role);
+}
+
+/**
+ * Single source of truth for desired traits on a base slot:
+ * 1. Explicit per-role override (`roleCfg.customTraits`)
+ * 2. Base-wide preference (`base.defaultWorkTraits`) for all work/production roles
+ * 3. `undefined` -> falls back to `DEFAULT_ROLE_PROFILES[role].desiredTraits`
+ */
+export function resolveDesiredTraitsForSlot(
+  base: Pick<BaseConfig, 'defaultWorkTraits'>,
+  roleCfg: Pick<BaseRoleSlotConfig, 'role' | 'customTraits'>,
+): string[] | undefined {
+  if (roleCfg.customTraits && roleCfg.customTraits.length > 0) {
+    return roleCfg.customTraits;
+  }
+  if (
+    base.defaultWorkTraits &&
+    base.defaultWorkTraits.length > 0 &&
+    usesBaseDefaultWorkTraits(roleCfg.role)
+  ) {
+    return base.defaultWorkTraits;
+  }
+  return undefined;
+}
+
+export function getEffectiveRoleTraitSource(
+  base: Pick<BaseConfig, 'defaultWorkTraits'>,
+  roleCfg: Pick<BaseRoleSlotConfig, 'role' | 'customTraits'>,
+): 'role_custom' | 'base_default' | 'role_profile' {
+  if (roleCfg.customTraits && roleCfg.customTraits.length > 0) return 'role_custom';
+  if (
+    base.defaultWorkTraits &&
+    base.defaultWorkTraits.length > 0 &&
+    usesBaseDefaultWorkTraits(roleCfg.role)
+  ) {
+    return 'base_default';
+  }
+  return 'role_profile';
+}
+
+export const BASE_TRAIT_PRESETS: BaseTraitPresetDef[] = [
+  {
+    id: 'smart_default',
+    label: 'Slim per rol',
+    description: 'Standaard Palworld-profiel per rol',
+    traits: undefined,
+  },
+  {
+    id: 'midgame_surgery',
+    label: 'Mid-game / Surgery',
+    description: 'Artisan, Work Slave, Serious, Nocturnal',
+    traits: ['CraftSpeed_up2', 'PAL_CorporateSlave', 'CraftSpeed_up1', 'Nocturnal'],
+  },
+  {
+    id: 'endgame_ws',
+    label: 'Endgame Work Speed',
+    description: 'Remarkable, Artisan, Work Slave, Serious',
+    traits: ['CraftSpeed_up3', 'CraftSpeed_up2', 'PAL_CorporateSlave', 'CraftSpeed_up1'],
+  },
+  {
+    id: 'chill_san',
+    label: 'Lage SAN / Chill',
+    description: 'Artisan, Workaholic, Diet Lover, Nocturnal',
+    traits: ['CraftSpeed_up2', 'PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2', 'Nocturnal'],
+  },
+];
+
+export function formatTraitEffectTag(def: PassiveSkillDef): string {
+  const parts: string[] = [];
+  if (def.workSpeedBonus > 0) parts.push(`+${Math.round(def.workSpeedBonus * 100)}% WS`);
+  if (def.moveSpeedBonus > 0) parts.push(`+${Math.round(def.moveSpeedBonus * 100)}% SPD`);
+  if (def.breedingSpeedBonus > 0) parts.push(`+${Math.round(def.breedingSpeedBonus * 100)}% Breed`);
+  if (def.isNocturnal) parts.push('24/7');
+  if (def.sanDrainReduction > 0) parts.push(`-${Math.round(def.sanDrainReduction * 100)}% SAN`);
+  if (def.hungerReduction > 0) parts.push(`-${Math.round(def.hungerReduction * 100)}% Honger`);
+  return parts.slice(0, 2).join(' · ');
+}
+
+export const BASE_MODULES: Record<BaseModuleKey, BaseModuleDef> = {
+  self_food: {
+    key: 'self_food',
+    title: 'Eigen food productie',
+    subtitle: 'Zelfvoorzienende Salad/Berry-loop (Planting, Watering, Gathering & Cooking)',
+    totalSlots: 4,
+    roles: [
+      { role: 'planting', label: 'Planting · Food Crops', count: 1 },
+      { role: 'watering', label: 'Watering · Food Crops', count: 1 },
+      { role: 'gathering', label: 'Gathering · Food Harvest', count: 1 },
+      { role: 'kindling', label: 'Kindling · Food Cooking', count: 1 },
+    ],
+  },
+  cake_ranch: {
+    key: 'cake_ranch',
+    title: 'Cake & Ranch',
+    subtitle: 'Melk (Mozzarina), Eieren (Chikipi) & Honing (Beegarde)',
+    totalSlots: 3,
+    roles: [
+      { role: 'ranch_specific', label: 'Ranch · Milk (Mozzarina)', count: 1, requiredSpeciesIds: ['CowPal'] },
+      { role: 'ranch_specific', label: 'Ranch · Eggs (Chikipi)', count: 1, requiredSpeciesIds: ['ChickenPal'] },
+      { role: 'ranch_specific', label: 'Ranch · Honey (Beegarde)', count: 1, requiredSpeciesIds: ['SoldierBee'] },
+    ],
+  },
+};
+
+function matchesModuleSpec(existing: BaseRoleSlotConfig, spec: BaseModuleRoleSpec): boolean {
+  if (existing.role !== spec.role) return false;
+  if (spec.requiredSpeciesIds && spec.requiredSpeciesIds.length > 0) {
+    if (!existing.requiredSpeciesIds || existing.requiredSpeciesIds.length === 0) return false;
+    const reqSet = new Set(spec.requiredSpeciesIds.map((s) => s.toLowerCase()));
+    return existing.requiredSpeciesIds.some((s) => reqSet.has(s.toLowerCase()));
+  }
+  return true;
+}
+
+export function getModuleStatus(
+  existingRoles: BaseRoleSlotConfig[],
+  moduleKey: BaseModuleKey,
+): { active: boolean; missingSlots: number; missingSpecs: BaseModuleRoleSpec[] } {
+  const def = BASE_MODULES[moduleKey];
+  const missingSpecs = def.roles.filter(
+    (spec) => !existingRoles.some((r) => r.count > 0 && matchesModuleSpec(r, spec)),
+  );
+  const missingSlots = missingSpecs.reduce((sum, s) => sum + s.count, 0);
+  return {
+    active: missingSpecs.length === 0,
+    missingSlots,
+    missingSpecs,
+  };
+}
+
+/**
+ * Idempotently merges a modular role preset into an existing base role list.
+ * Existing roles matching a spec with count > 0 are left untouched (zero duplicates);
+ * matching roles with count === 0 are reactivated to spec.count only if no active match exists;
+ * missing specs are appended.
+ */
+export function mergeBaseModuleRoles(
+  baseId: string,
+  existingRoles: BaseRoleSlotConfig[],
+  moduleKey: BaseModuleKey,
+): BaseRoleSlotConfig[] {
+  const def = BASE_MODULES[moduleKey];
+  const nextRoles = existingRoles.map((r) => ({ ...r }));
+  const stamp = Date.now();
+
+  def.roles.forEach((spec, idx) => {
+    // Already satisfied by an active role (count > 0) -> strictly idempotent no-op
+    if (nextRoles.some((r) => r.count > 0 && matchesModuleSpec(r, spec))) {
+      return;
+    }
+
+    const inactiveIdx = nextRoles.findIndex((r) => matchesModuleSpec(r, spec));
+    if (inactiveIdx >= 0) {
+      nextRoles[inactiveIdx] = { ...nextRoles[inactiveIdx]!, count: spec.count };
+      return;
+    }
+
+    nextRoles.push({
+      id: `${baseId}-${moduleKey}-${spec.role}-${idx}-${stamp}`,
+      role: spec.role,
+      label: spec.label,
+      count: spec.count,
+      ...(spec.requiredSpeciesIds ? { requiredSpeciesIds: [...spec.requiredSpeciesIds] } : {}),
+      pinnedPalIds: {},
+    });
+  });
+
+  return nextRoles;
+}
+
 export function createBaseFromTemplate(
   template: BaseTemplateKey,
   priority: number,
   customId?: string,
   linkedSaveBaseId?: string,
+  defaultMaxSlots?: number,
 ): BaseConfig {
   const id = customId ?? `base-${template}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -204,14 +414,10 @@ export function createBaseFromTemplate(
         name: `Custom Base #${priority}`,
         template: 'custom',
         linkedSaveBaseId,
-        maxSlots: 15,
+        maxSlots: Math.max(1, Math.min(50, defaultMaxSlots ?? 15)),
         breedingPens: 0,
         priority,
-        roles: [
-          { id: `${id}-mining`, role: 'mining', label: 'Mining', count: 4, pinnedPalIds: {} },
-          { id: `${id}-handiwork`, role: 'handiwork', label: 'Handiwork', count: 4, pinnedPalIds: {} },
-          { id: `${id}-transport`, role: 'transporting', label: 'Transporting', count: 3, pinnedPalIds: {} },
-        ],
+        roles: [],
       };
   }
 }

@@ -202,6 +202,7 @@ export interface BaseConfig {
   breedingPens: number;      // Each pen reserves 2 slots
   priority: number;          // 1 = highest priority in global allocation
   roles: BaseRoleSlotConfig[];
+  defaultWorkTraits?: string[]; // Optional base-wide desired traits for work/production roles
   needsCapacitySync?: boolean; // Transient flag from v1->v2 migration for legacy placeholder bases
 }
 
@@ -233,6 +234,7 @@ export interface AssignedSlotResult {
   slotIndex: number;         // 0-based within role
   displaySlotNumber: number; // 1-based within base
   isPinned: boolean;
+  desiredTraits?: string[];  // Effective custom traits (role override > base defaultWorkTraits)
   recommendedPal: ParsedPal | null;
   recommendedScore: ScoreBreakdown | null;
   currentPal: ParsedPal | null; // Currently deployed in this base in the save
@@ -266,6 +268,7 @@ export interface BaseOptimizationResult {
   priority: number;
   maxSlots: number;
   reservedBreedingSlots: number;
+  configuredSlotCount: number; // Expanded worker slots configured via base.roles (0 when empty)
   assignedCount: number;
   openCount: number;
   currentEfficiencyPct: number;   // Roster Fit % (current vs best possible from owned roster)

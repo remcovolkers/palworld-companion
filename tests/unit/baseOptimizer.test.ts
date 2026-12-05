@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { buildSwapReasonLine, optimizeMultiBase } from '../../src/engines/baseOptimizer';
 import { evaluatePalForRole } from '../../src/engines/workScore';
-import { createBaseFromTemplate, createScaledBaseForSaveCamp } from '../../src/data/baseTemplates';
+import {
+  createBaseFromTemplate,
+  createScaledBaseForSaveCamp,
+  getModuleStatus,
+  mergeBaseModuleRoles,
+  resolveDesiredTraitsForSlot,
+} from '../../src/data/baseTemplates';
 import { createDemoSaveSnapshot } from '../../src/data/demoSave';
+import { sanitizePersistedBases, useAppStore } from '../../src/store/useAppStore';
 import type { ParsedPal } from '../../src/types/palworld';
 
 describe('Global Multi-Base Allocator (baseOptimizer.ts)', () => {
@@ -271,5 +278,153 @@ describe('Global Multi-Base Allocator (baseOptimizer.ts)', () => {
     const reason = buildSwapReasonLine('generating_electricity', null, score, 'Orserk', null);
     expect(reason).toContain('Electricity Lv');
     expect(reason).not.toMatch(/^Lv \d+$/);
+  });
+
+  it('starts custom template truly empty (0 roles, no forced miners) and optimizes safely alongside populated bases', () => {
+    const demo = createDemoSaveSnapshot();
+    const customBase = createBaseFromTemplate('custom', 1, 'b-custom-empty', undefined, 10);
+    expect(customBase.roles).toEqual([]);
+    expect(customBase.maxSlots).toBe(10);
+
+    const miningBase = createBaseFromTemplate('mining', 2, 'b-mining', 'save-base-mining-02');
+    const res = optimizeMultiBase([customBase, miningBase], demo.pals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    const emptyRes = res.bases[0]!;
+    expect(emptyRes.configuredSlotCount).toBe(0);
+    expect(emptyRes.assignedCount).toBe(0);
+    expect(emptyRes.slots).toEqual([]);
+    expect(emptyRes.swaps).toEqual([]);
+    expect(emptyRes.currentEfficiencyPct).toBe(0);
+    expect(emptyRes.projectedEfficiencyPct).toBe(0);
+    expect(res.bases[1]!.assignedCount).toBeGreaterThan(0);
+  });
+
+  it('idempotently merges self_food and cake_ranch modules without duplicating existing roles', () => {
+    const base = createBaseFromTemplate('custom', 1, 'b-mod');
+    expect(getModuleStatus(base.roles, 'self_food')).toMatchObject({ active: false, missingSlots: 4 });
+
+    // Pre-existing Kindling role should be reused (partial merge adds only 3 missing food roles)
+    const withKindling = [
+      { id: 'existing-kindling', role: 'kindling' as const, label: 'Kindling · Smelting', count: 2, pinnedPalIds: {} },
+    ];
+    expect(getModuleStatus(withKindling, 'self_food')).toMatchObject({ active: false, missingSlots: 3 });
+
+    const mergedOnce = mergeBaseModuleRoles(base.id, withKindling, 'self_food');
+    expect(mergedOnce.length).toBe(4);
+    expect(mergedOnce.filter((r) => r.role === 'kindling').length).toBe(1);
+    expect(mergedOnce.find((r) => r.role === 'kindling')!.count).toBe(2);
+    expect(getModuleStatus(mergedOnce, 'self_food')).toMatchObject({ active: true, missingSlots: 0 });
+
+    // Applying self_food a second time must be 100% idempotent (zero duplicates)
+    const mergedTwice = mergeBaseModuleRoles(base.id, mergedOnce, 'self_food');
+    expect(mergedTwice.length).toBe(4);
+
+    // Cake & Ranch adds 3 species-locked ranch roles idempotently
+    const withRanch = mergeBaseModuleRoles(base.id, mergedTwice, 'cake_ranch');
+    expect(withRanch.length).toBe(7);
+    expect(getModuleStatus(withRanch, 'cake_ranch')).toMatchObject({ active: true, missingSlots: 0 });
+    expect(mergeBaseModuleRoles(base.id, withRanch, 'cake_ranch').length).toBe(7);
+  });
+
+  it('applies base-wide defaultWorkTraits to production roles while preserving specialist profiles unless explicitly overridden', () => {
+    const chillTraits = ['CraftSpeed_up2', 'PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2', 'Nocturnal'];
+    const base = createBaseFromTemplate('custom', 1, 'b-traits');
+    base.defaultWorkTraits = chillTraits;
+
+    // Work/production roles inherit base.defaultWorkTraits
+    expect(resolveDesiredTraitsForSlot(base, { role: 'planting' })).toEqual(chillTraits);
+    expect(resolveDesiredTraitsForSlot(base, { role: 'mining' })).toEqual(chillTraits);
+    expect(resolveDesiredTraitsForSlot(base, { role: 'kindling' })).toEqual(chillTraits);
+
+    // Specialist roles stay exempt by default (Move Speed / Cooling Sustain / Breeding / Aura)
+    expect(resolveDesiredTraitsForSlot(base, { role: 'transporting' })).toBeUndefined();
+    expect(resolveDesiredTraitsForSlot(base, { role: 'cooling' })).toBeUndefined();
+    expect(resolveDesiredTraitsForSlot(base, { role: 'breeding_pen' })).toBeUndefined();
+    expect(resolveDesiredTraitsForSlot(base, { role: 'aura_support' })).toBeUndefined();
+
+    // Explicit per-role customTraits ALWAYS win (even on specialist roles)
+    const customTransport = ['MoveSpeed_up_3', 'MoveSpeed_up_2', 'Nocturnal'];
+    expect(
+      resolveDesiredTraitsForSlot(base, { role: 'transporting', customTraits: customTransport }),
+    ).toEqual(customTransport);
+  });
+
+  it('keeps mergeBaseModuleRoles strictly idempotent even when both inactive (count:0) and active (count:2) matching roles exist', () => {
+    const roles = [
+      { id: 'k-zero', role: 'kindling' as const, label: 'Kindling (old)', count: 0, pinnedPalIds: {} },
+      { id: 'k-active', role: 'kindling' as const, label: 'Kindling (active)', count: 2, pinnedPalIds: {} },
+      { id: 'p-1', role: 'planting' as const, label: 'Planting', count: 1, pinnedPalIds: {} },
+      { id: 'w-1', role: 'watering' as const, label: 'Watering', count: 1, pinnedPalIds: {} },
+      { id: 'g-1', role: 'gathering' as const, label: 'Gathering', count: 1, pinnedPalIds: {} },
+    ];
+    expect(getModuleStatus(roles, 'self_food')).toMatchObject({ active: true, missingSlots: 0 });
+    const merged = mergeBaseModuleRoles('b-idem', roles, 'self_food');
+    expect(merged.find((r) => r.id === 'k-zero')!.count).toBe(0);
+    expect(merged.find((r) => r.id === 'k-active')!.count).toBe(2);
+    expect(merged).toHaveLength(5);
+  });
+
+  it('never scores non-aura Pals for aura_support and deduplicates + species-locks aura_support in store actions', () => {
+    const lamball: ParsedPal = {
+      instanceId: 'lamb-1',
+      speciesId: 'SheepBall',
+      gender: 'Male',
+      level: 50,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 4,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+    };
+    const shroomerNoct: ParsedPal = {
+      ...lamball,
+      instanceId: 'shroom-1',
+      speciesId: 'MushroomDragon_Dark',
+    };
+    expect(evaluatePalForRole(lamball, 'aura_support', { nightMode247: true }).totalScore).toBe(0);
+    expect(evaluatePalForRole(shroomerNoct, 'aura_support', { nightMode247: true }).totalScore).toBeGreaterThan(0);
+
+    // Store regression: clicking + SAN Aura twice increments existing species-locked row instead of duplicating
+    const store = useAppStore.getState();
+    const customId = store.addBaseFromTemplate('custom');
+    store.addRoleToBase(customId, 'aura_support', 'SAN Aura Support');
+    store.addRoleToBase(customId, 'aura_support', 'SAN Aura Support');
+    store.updateBaseDefaultWorkTraits(customId, [
+      'Artisan',
+      'CraftSpeed_up2', // duplicate alias of Artisan!
+      'Workaholic',
+      'Nocturnal',
+      'Serious',
+      'Diet Lover', // >4 cap!
+    ]);
+
+    const updated = useAppStore.getState().bases.find((b) => b.id === customId)!;
+    expect(updated.roles.filter((r) => r.role === 'aura_support')).toHaveLength(1);
+    expect(updated.roles[0]!.count).toBe(2);
+    expect(updated.roles[0]!.requiredSpeciesIds).toEqual(['MushroomDragon_Dark', 'MushroomDragon']);
+    expect(updated.defaultWorkTraits).toEqual([
+      'CraftSpeed_up2',
+      'PAL_Sanity_Down_2',
+      'Nocturnal',
+      'CraftSpeed_up1',
+    ]);
+
+    // Portable JSON round-trip + sanitizePersistedBases preserve normalized defaultWorkTraits cleanly
+    const exported = JSON.parse(useAppStore.getState().exportPortableJson());
+    const exportedCustom = exported.config.bases.find((b: { id: string }) => b.id === customId);
+    expect(exportedCustom.defaultWorkTraits).toEqual(updated.defaultWorkTraits);
+    const sanitized = sanitizePersistedBases([
+      { ...updated, defaultWorkTraits: ['Artisan', 'CraftSpeed_up2'] },
+    ]);
+    expect(sanitized[0]!.defaultWorkTraits).toEqual(['CraftSpeed_up2']);
+
+    // Cleanup test base
+    store.removeBase(customId);
   });
 });

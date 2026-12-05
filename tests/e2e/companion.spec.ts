@@ -50,6 +50,13 @@ async function assertAllImagesLoaded(page: Page) {
   expect(broken, 'Broken <img> elements detected').toEqual([]);
 }
 
+async function assertNoHorizontalOverflow(page: Page, context: string) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow, `Horizontal overflow detected (${context})`).toBeLessThanOrEqual(1);
+}
+
 async function navigateTo(page: Page, tab: 'bases' | 'upgrade_lab' | 'palbox' | 'save_sync', isMobile: boolean) {
   const testId = isMobile ? `nav-mobile-${tab}` : `nav-desktop-${tab}`;
   await page.getByTestId(testId).click();
@@ -511,5 +518,140 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('user-guide-modal')).toHaveCount(0);
     }
+  });
+
+  test('7. Truly Empty Custom Base, Base-Wide Traits, Eigen Food Productie & Honest Empty State (Desktop + Mobile)', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await bootDemoSave(page);
+
+    // 1. Open "+ Base Template" -> click "Lege / Custom Base" -> BaseSettingsModal opens automatically with 0 roles
+    await page.getByTestId('open-add-base-modal').click();
+    await expect(page.getByTestId('add-base-modal')).toBeVisible();
+    await page.getByTestId('template-option-custom').click();
+
+    const settingsModal = page.getByTestId('base-settings-modal');
+    await expect(settingsModal).toBeVisible();
+    await expect(settingsModal.getByTestId('settings-empty-roles')).toBeVisible();
+    await expect(settingsModal.locator('[data-testid^="settings-role-row-"]')).toHaveCount(0);
+
+    // Verify sticky footer slot counter + "Klaar" button are completely inside viewport (critical on 390x844 mobile)
+    const footerSlotCounter = settingsModal.getByTestId('settings-footer-slot-counter');
+    await expect(footerSlotCounter).toBeVisible();
+    await expect(footerSlotCounter).toContainText('0 / 15 slots');
+    const doneBtn = settingsModal.getByTestId('base-settings-done-btn');
+    await expect(doneBtn).toBeVisible();
+    const doneBox = await doneBtn.boundingBox();
+    const vpHeight = page.viewportSize()!.height;
+    expect(doneBox).not.toBeNull();
+    expect(doneBox!.y + doneBox!.height).toBeLessThanOrEqual(vpHeight);
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:custom-modal-empty`);
+
+    // P1-2: 16 custom trait chips start compactly collapsed behind 1-line disclosure toggle
+    const customTraitsToggle = settingsModal.getByTestId('toggle-custom-base-traits');
+    await expect(customTraitsToggle).toBeVisible();
+    await expect(customTraitsToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(settingsModal.getByTestId('custom-base-traits-grid')).toHaveCount(0);
+
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/${testInfo.project.name}-5a-custom-base-modal-empty.png`,
+      fullPage: false,
+    });
+
+    // 2. Select "Lage SAN / Chill" preset, verify custom trait disclosure toggle opens & persists custom combos,
+    //    then click "Eigen food productie" (idempotent!) + "+ Cooling" and watch live footer slot counter update
+    await settingsModal.getByTestId('trait-preset-chill_san').click();
+    await expect(settingsModal.getByTestId('trait-preset-chill_san')).toHaveAttribute('aria-pressed', 'true');
+    await expect(customTraitsToggle).toContainText('(4/4)');
+
+    // Expand custom traits grid and uncheck Diet Lover to create a 3/4 custom non-preset combo
+    await customTraitsToggle.click();
+    await expect(customTraitsToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(settingsModal.getByTestId('custom-base-traits-grid')).toBeVisible();
+    await settingsModal.getByTestId('base-trait-chip-PAL_FullStomach_Down_2').click();
+    await expect(customTraitsToggle).toContainText('(3/4)');
+    await expect(customTraitsToggle).toContainText('Eigen');
+
+    const foodModuleBtn = settingsModal.getByTestId('module-btn-self_food');
+    await foodModuleBtn.click();
+    await expect(foodModuleBtn).toContainText('Actief');
+    await expect(settingsModal.locator('[data-testid^="settings-role-row-"]')).toHaveCount(4);
+    await expect(footerSlotCounter).toContainText('4 / 15 slots');
+
+    // Clicking a second time must be idempotent (still 4 roles, zero duplicates)
+    await foodModuleBtn.click();
+    await expect(settingsModal.locator('[data-testid^="settings-role-row-"]')).toHaveCount(4);
+
+    // Add 1 Cooling slot via 1-click role chip -> 5 roles total, zero Mining
+    await settingsModal.getByTestId('quick-role-btn-cooling').click();
+    await expect(settingsModal.locator('[data-testid^="settings-role-row-"]')).toHaveCount(5);
+    await expect(settingsModal.getByTestId('settings-role-row-mining')).toHaveCount(0);
+    await expect(footerSlotCounter).toContainText('5 / 15 slots');
+
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/${testInfo.project.name}-5b-custom-base-configured.png`,
+      fullPage: false,
+    });
+
+    await doneBtn.click();
+    await expect(settingsModal).toHaveCount(0);
+
+    // 3. Verify Base Command shows 5 configured slots and no Mining
+    await expect(page.getByTestId('base-command-view')).toContainText('Alle rollen (5)');
+    await expect(page.getByTestId('empty-base-state')).toHaveCount(0);
+
+    // 4. Reopen Base & Traits -> custom non-preset combo auto-expands the custom traits grid!
+    //    Then test "Rollen leegmaken" -> verify honest empty-base state (badge "Leeg", chosen traits visible, 0px overflow)
+    await page.getByTestId('open-base-settings').click();
+    await expect(settingsModal).toBeVisible();
+    await expect(settingsModal.getByTestId('toggle-custom-base-traits')).toHaveAttribute('aria-expanded', 'true');
+    await expect(settingsModal.getByTestId('custom-base-traits-grid')).toBeVisible();
+    await settingsModal.getByTestId('clear-base-roles-btn').click();
+    await expect(settingsModal.getByTestId('settings-empty-roles')).toBeVisible();
+    await expect(footerSlotCounter).toContainText('0 / 15 slots');
+    await settingsModal.getByTestId('base-settings-done-btn').click();
+
+    const emptyState = page.getByTestId('empty-base-state');
+    await expect(emptyState).toBeVisible();
+    await expect(emptyState).toContainText('Workaholic');
+    await expect(page.getByTestId('base-priority-strip')).toContainText('Leeg');
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:empty-base-view`);
+
+    if (isMobile) {
+      // P2-8: scrolling to bottom on mobile keeps empty-state CTA buttons clear of the floating queue bar
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page.waitForTimeout(120);
+      const ranchBtnBox = await page.getByTestId('empty-base-add-ranch-btn').boundingBox();
+      const queueBarBox = await page.getByTestId('mobile-queue-trigger').boundingBox();
+      expect(ranchBtnBox).not.toBeNull();
+      expect(queueBarBox).not.toBeNull();
+      expect(ranchBtnBox!.y + ranchBtnBox!.height).toBeLessThanOrEqual(queueBarBox!.y + 2);
+      await page.evaluate(() => window.scrollTo(0, 0));
+    } else {
+      // P2-6: right-hand Live Action Queue empty button renders cleanly without duplicate solid amber CTA
+      await expect(page.getByTestId('queue-empty-configure-btn')).toBeVisible();
+    }
+
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/${testInfo.project.name}-5c-empty-base-view.png`,
+      fullPage: false,
+    });
+
+    // 5. 1-click "+ Eigen food productie" right from empty-base onboarding card restores 4 food slots
+    await page.getByTestId('empty-base-add-food-btn').click();
+    await expect(emptyState).toHaveCount(0);
+    await expect(page.getByTestId('base-command-view')).toContainText('Alle rollen (4)');
+
+    // 6. Verify mobile queue trigger never overflows on empty/populated state
+    if (isMobile) {
+      await assertNoHorizontalOverflow(page, 'mobile:custom-food-active');
+    }
+
+    expect(consoleErrors).toEqual([]);
   });
 });

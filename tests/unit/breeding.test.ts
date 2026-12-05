@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateOffspring, getBreedingGraph } from '../../src/engines/breedingMath';
 import { computeEasyUpgrades } from '../../src/engines/breedingSolver';
+import { getAchievableTargetTraits } from '../../src/engines/workScore';
 import { optimizeMultiBase } from '../../src/engines/baseOptimizer';
 import { createBaseFromTemplate } from '../../src/data/baseTemplates';
 import { createDemoSaveSnapshot } from '../../src/data/demoSave';
@@ -297,5 +298,134 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
       if (u.routeType === 'missing_trait') seenMissing = true;
       else expect(seenMissing).toBe(false);
     }
+  });
+
+  it('propagates base defaultWorkTraits and per-role customTraits into Easy Upgrade Lab while preserving Transporting Move Speed profile', () => {
+    const pals: ParsedPal[] = [
+      {
+        instanceId: 'farmer-1',
+        speciesId: 'LilyQueen',
+        gender: 'Female',
+        level: 40,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: [],
+        appliedBooks: {},
+        location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+      },
+      {
+        instanceId: 'hauler-1',
+        speciesId: 'Anubis',
+        gender: 'Male',
+        level: 40,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: [],
+        appliedBooks: {},
+        location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' },
+      },
+    ];
+
+    const customBase = createBaseFromTemplate('custom', 1, 'b-food-chill');
+    customBase.defaultWorkTraits = ['CraftSpeed_up2', 'PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2', 'Nocturnal'];
+    customBase.roles = [
+      { id: 'r-plant', role: 'planting', label: 'Planting · Food Crops', count: 1, pinnedPalIds: {} },
+      { id: 'r-trans', role: 'transporting', label: 'Transporting · Logistics', count: 1, pinnedPalIds: {} },
+    ];
+
+    const opt = optimizeMultiBase([customBase], pals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    const upgrades = computeEasyUpgrades(opt.bases, pals, {
+      mode: 'same_species',
+      goalProfile: 'endgame_bis',
+      nightMode247: true,
+      surgery: {
+        enabled: true,
+        unlockedVendorImplants: ['CraftSpeed_up2', 'MoveSpeed_up_2'],
+      },
+    });
+
+    const plantUpgrade = upgrades.find((u) => u.currentPal.instanceId === 'farmer-1');
+    const transUpgrade = upgrades.find((u) => u.currentPal.instanceId === 'hauler-1');
+
+    expect(plantUpgrade).toBeDefined();
+    expect(plantUpgrade!.targetTraits).toContain('PAL_Sanity_Down_2');
+    expect(plantUpgrade!.targetTraits).toContain('PAL_FullStomach_Down_2');
+    expect(plantUpgrade!.targetTraits).toContain('CraftSpeed_up2');
+    expect(plantUpgrade!.targetTraits).not.toContain('CraftSpeed_up3');
+
+    expect(transUpgrade).toBeDefined();
+    // Transporting on the SAME base stays exempt and targets Movement Speed traits
+    expect(transUpgrade!.targetTraits).toContain('MoveSpeed_up_3');
+    expect(transUpgrade!.targetTraits).not.toContain('PAL_Sanity_Down_2');
+  });
+
+  it('respects explicit Nocturnal over Vampiric and avoids padding Dark-type Chill workers with unwanted Work Slave in achievable_now mode', () => {
+    const ownedWithVampire = new Set(['Vampire', 'CraftSpeed_up2', 'PAL_CorporateSlave', 'CraftSpeed_up1']);
+    const surgery = { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2', 'MoveSpeed_up_2'] };
+
+    // Mid-game / Surgery preset explicitly requests Nocturnal -> keep Nocturnal (Instant Surgery) instead of overriding with breed-only Vampire
+    const midgameTargets = getAchievableTargetTraits(
+      'mining',
+      false,
+      true,
+      ownedWithVampire,
+      surgery,
+      ['CraftSpeed_up2', 'PAL_CorporateSlave', 'CraftSpeed_up1', 'Nocturnal'],
+    );
+    expect(midgameTargets).toContain('Nocturnal');
+    expect(midgameTargets).not.toContain('Vampire');
+
+    // Dark-type worker on a "Lage SAN / Chill" base (3 non-nocturnal + Nocturnal): Dark already works 24/7,
+    // so achievable_now must NOT silently append a 4th Work Slave trait from ROLE_ACHIEVABLE_TRAIT_POOL
+    const darkChillTargets = getAchievableTargetTraits(
+      'mining',
+      true,
+      true,
+      ownedWithVampire,
+      surgery,
+      ['CraftSpeed_up2', 'PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2', 'Nocturnal'],
+    );
+    expect(darkChillTargets).toEqual(['CraftSpeed_up2', 'PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2']);
+    expect(darkChillTargets).not.toContain('PAL_CorporateSlave');
+
+    // End-to-end check: a Dark-type Tombat already carrying Artisan + Workaholic + Diet Lover produces 0 upgrades
+    const completeChillDarkWorker: ParsedPal = {
+      instanceId: 'chill-tombat',
+      speciesId: 'CatBat',
+      gender: 'Male',
+      level: 35,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: ['CraftSpeed_up2', 'PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2'],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-chill', baseName: 'Chill Base', slot: 1, label: 'Chill Base · S.01' },
+    };
+    const chillBase = createBaseFromTemplate('custom', 1, 'b-chill-cfg', 'b-chill');
+    chillBase.defaultWorkTraits = ['CraftSpeed_up2', 'PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2', 'Nocturnal'];
+    chillBase.roles = [{ id: 'r-mine', role: 'mining', label: 'Mining', count: 1, pinnedPalIds: {} }];
+
+    const opt = optimizeMultiBase([chillBase], [completeChillDarkWorker], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const upgrades = computeEasyUpgrades(opt.bases, [completeChillDarkWorker], {
+      mode: 'same_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery,
+    });
+    expect(upgrades).toHaveLength(0);
   });
 });

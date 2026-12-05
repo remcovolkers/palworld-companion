@@ -76,7 +76,7 @@ export function getEffectiveTargetTraits(
   const profile = DEFAULT_ROLE_PROFILES[role];
   const baseList =
     customDesiredTraits && customDesiredTraits.length > 0
-      ? customDesiredTraits.map(canonicalPassiveId)
+      ? Array.from(new Set(customDesiredTraits.map(canonicalPassiveId)))
       : [...profile.desiredTraits];
 
   // Filter out nocturnal traits if Dark-type (free 24/7) or nightMode247 is disabled
@@ -135,10 +135,13 @@ export function getAchievableTargetTraits(
   const profile = DEFAULT_ROLE_PROFILES[role];
   const needsNocturnalSlot = !isDarkSpecies && nightMode247 && profile.requireNocturnal;
 
+  const hasCustom = Boolean(customDesiredTraits && customDesiredTraits.length > 0);
+  const customCanonical = hasCustom
+    ? Array.from(new Set(customDesiredTraits!.map(canonicalPassiveId)))
+    : [];
+
   const preferredOrder = [
-    ...(customDesiredTraits && customDesiredTraits.length > 0
-      ? customDesiredTraits.map(canonicalPassiveId)
-      : []),
+    ...customCanonical,
     ...(ROLE_ACHIEVABLE_TRAIT_POOL[role] ?? profile.desiredTraits),
   ];
 
@@ -158,14 +161,25 @@ export function getAchievableTargetTraits(
 
   let nocturnalChoice: string | null = null;
   if (needsNocturnalSlot) {
-    if (ownedCanonicalTraits.has('Vampire')) {
+    const customPrefersNocturnal =
+      customCanonical.includes('Nocturnal') && !customCanonical.includes('Vampire');
+    const nocturnalAvailable =
+      isSurgeryImplantAvailable('Nocturnal', surgery) || ownedCanonicalTraits.has('Nocturnal');
+    const vampireAvailable = ownedCanonicalTraits.has('Vampire');
+
+    if (customPrefersNocturnal && nocturnalAvailable) {
+      nocturnalChoice = 'Nocturnal';
+    } else if (vampireAvailable) {
       nocturnalChoice = 'Vampire';
-    } else if (isSurgeryImplantAvailable('Nocturnal', surgery) || ownedCanonicalTraits.has('Nocturnal')) {
+    } else if (nocturnalAvailable) {
       nocturnalChoice = 'Nocturnal';
     }
   }
 
-  const maxRegular = nocturnalChoice ? 3 : 4;
+  const requestedRegularCount = hasCustom
+    ? customCanonical.filter((cid) => !resolvePassive(cid).isNocturnal).length
+    : 4;
+  const maxRegular = Math.min(nocturnalChoice ? 3 : 4, requestedRegularCount);
   const chosen = availableNonNocturnal.slice(0, maxRegular);
   if (nocturnalChoice) chosen.push(nocturnalChoice);
 
@@ -302,6 +316,9 @@ export function evaluatePalForRole(
       (breedPct > 0 ? `+${breedPct}% eiersnelheid` : 'Standaard eiersnelheid') +
       (!is247 ? " · Slaapt 's nachts" : '');
   } else if (role === 'aura_support') {
+    if (!species.auraEffect && (!options.requiredSpeciesIds || options.requiredSpeciesIds.length === 0)) {
+      return zeroScoreBreakdown(role, species.isDark, options);
+    }
     const auraBase = species.auraEffect ? 4.0 : 1.0;
     const starScale = 1 + pal.condenseRank * 0.25; // e.g. Shroomer Noct scales SAN reduction by stars
     totalScore = auraBase * starScale * sustainMultiplier * uptimeFactor * 10;

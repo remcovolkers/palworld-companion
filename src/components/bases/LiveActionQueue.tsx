@@ -1,6 +1,6 @@
 import React from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
-import { ArrowRight, Check, CheckCircle2, RotateCcw, Sparkles, Wrench, Zap } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, RotateCcw, Sliders, Sparkles, Wrench, Zap } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { resolveSpecies } from '../../data/registry';
 import { formatRoiGain, formatSwapGainBadge } from '../../utils/formatters';
@@ -12,6 +12,7 @@ interface LiveActionQueueProps {
   baseResult: BaseOptimizationResult;
   baseUpgrades: EasyUpgradeOpportunity[];
   onAfterNavigate?: () => void;
+  onOpenBaseSettings?: () => void;
   embeddedInDrawer?: boolean;
 }
 
@@ -19,6 +20,7 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
   baseResult,
   baseUpgrades,
   onAfterNavigate,
+  onOpenBaseSettings,
   embeddedInDrawer = false,
 }) => {
   const checkedSwapIds = useAppStore((s) => s.checkedSwapIds);
@@ -110,7 +112,27 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
               : 'p-3.5 space-y-2.5 flex-1 data-[state=inactive]:hidden'
           }
         >
-          {pendingSwaps.length === 0 ? (
+          {baseResult.configuredSlotCount === 0 ? (
+            <div className="py-8 px-4 text-center space-y-2.5" data-testid="queue-empty-base-state">
+              <Sliders className="h-8 w-8 mx-auto text-[var(--sem-paldium)]" />
+              <div className="text-sm font-semibold text-[var(--text-primary)]">
+                Base heeft nog geen rollen
+              </div>
+              <p className="text-xs text-[var(--text-secondary)] max-w-[260px] mx-auto">
+                Voeg eerst rollen of een bouwsteen (zoals Eigen food productie) toe om swaps en upgrades voor deze base te berekenen.
+              </p>
+              {onOpenBaseSettings && (
+                <button
+                  type="button"
+                  data-testid="queue-empty-configure-btn"
+                  onClick={onOpenBaseSettings}
+                  className="mt-1 min-h-9 px-3.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--sem-accent)] font-medium text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Sliders className="h-3.5 w-3.5 text-[var(--text-secondary)]" /> Base inrichten
+                </button>
+              )}
+            </div>
+          ) : pendingSwaps.length === 0 ? (
             <div className="py-8 px-4 text-center space-y-2">
               <CheckCircle2 className="h-8 w-8 mx-auto text-[var(--sem-optimal)]" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">
