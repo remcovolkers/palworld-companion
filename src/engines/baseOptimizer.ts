@@ -351,6 +351,9 @@ export function optimizeMultiBase(
       let status: AssignedSlotResult['status'] = 'open_slot';
       let deltaPct = 0;
       let gainLabel: string | undefined;
+      let swapId: string | undefined;
+      let swapActionType: 'replace' | 'deploy_empty' | undefined;
+      let swapReasonLine: string | undefined;
 
       if (!rec) {
         status = 'open_slot';
@@ -383,14 +386,20 @@ export function optimizeMultiBase(
             deploySpecies.name,
             removeSpecies?.name ?? null,
           );
+          const actionType: 'replace' | 'deploy_empty' = cur ? 'replace' : 'deploy_empty';
+          const computedSwapId = `${base.id}:${exp.displaySlotNumber}:${cur?.pal.instanceId ?? 'empty'}:${rec.pal.instanceId}`;
+
+          swapId = computedSwapId;
+          swapActionType = actionType;
+          swapReasonLine = reasonLine;
 
           swaps.push({
-            id: `${base.id}:${exp.displaySlotNumber}:${cur?.pal.instanceId ?? 'empty'}:${rec.pal.instanceId}`,
+            id: computedSwapId,
             baseId: base.id,
             baseName: base.name,
             roleLabel: exp.roleConfig.label,
             slotNumber: exp.displaySlotNumber,
-            actionType: cur ? 'replace' : 'deploy_empty',
+            actionType,
             removePal: cur?.pal ?? null,
             deployPal: rec.pal,
             deployScore: rec.score,
@@ -425,6 +434,9 @@ export function optimizeMultiBase(
         status,
         deltaPct,
         gainLabel,
+        swapId,
+        swapActionType,
+        swapReasonLine,
       });
     }
 
@@ -548,6 +560,10 @@ function matchCurrentWorkersToSlots(
   return result;
 }
 
+function fmtSignedPct(val: number): string {
+  return val > 0 ? `+${val}%` : `${val}%`;
+}
+
 export function buildSwapReasonLine(
   role: BaseRoleSlotConfig['role'],
   cur: ScoreBreakdown | null,
@@ -556,6 +572,8 @@ export function buildSwapReasonLine(
   _removeName: string | null,
 ): string {
   const parts: string[] = [];
+  let hasExplicitDelta = false;
+
   const roleShortLabel =
     role === 'ranch_specific' || role === 'farming'
       ? 'Ranch'
@@ -565,26 +583,88 @@ export function buildSwapReasonLine(
           ? 'Aura'
           : WORK_TYPE_LABELS[role as WorkType] ?? role;
 
+  const curEligible = Boolean(cur && cur.totalScore > 0);
+
   if (role === 'ranch_specific' || role === 'farming') {
-    parts.push(rec.badges[0] ?? 'Ranch upgrade');
+    if (cur && !curEligible) {
+      parts.push(`Geen ${role === 'ranch_specific' ? deployName : 'Ranch'} → ${rec.badges[0] ?? 'Ranch'}`);
+      hasExplicitDelta = true;
+    } else if (cur && cur.badges[0] && rec.badges[0] && cur.badges[0] !== rec.badges[0]) {
+      parts.push(`${cur.badges[0]} → ${rec.badges[0]}`);
+      hasExplicitDelta = true;
+    } else {
+      parts.push(rec.badges[0] ?? 'Ranch upgrade');
+    }
   } else if (role === 'aura_support') {
-    parts.push(rec.badges[0] ?? `${deployName} aura`);
+    if (cur && !curEligible) {
+      parts.push(`Geen aura → ${rec.badges[0] ?? `${deployName} aura`}`);
+      hasExplicitDelta = true;
+    } else {
+      parts.push(rec.badges[0] ?? `${deployName} aura`);
+      const curStar = cur?.badges.find((b) => b.startsWith('★')) ?? '★0';
+      const recStar = rec.badges.find((b) => b.startsWith('★')) ?? '★0';
+      if (curEligible && curStar !== recStar) {
+        parts.push(`${curStar} → ${recStar}`);
+        hasExplicitDelta = true;
+      }
+    }
+  } else if (cur && (!curEligible || cur.effectiveLevel <= 0) && rec.effectiveLevel > 0) {
+    parts.push(`Geen ${roleShortLabel} → ${roleShortLabel} Lv ${rec.effectiveLevel}`);
+    hasExplicitDelta = true;
   } else if (cur && cur.effectiveLevel > 0 && rec.effectiveLevel > 0 && cur.effectiveLevel !== rec.effectiveLevel) {
     parts.push(`${roleShortLabel} Lv ${cur.effectiveLevel} → Lv ${rec.effectiveLevel}`);
+    hasExplicitDelta = true;
   } else if (rec.effectiveLevel > 0) {
     parts.push(`${roleShortLabel} Lv ${rec.effectiveLevel}`);
   }
 
+  let speedDroppedForCustomTraits = false;
   if (role === 'transporting') {
-    const spd = Math.round((rec.moveSpeedMultiplier - 1) * 100);
-    if (spd > 0) parts.push(`+${spd}% Move Speed`);
-  } else if (role !== 'ranch_specific' && role !== 'farming' && role !== 'aura_support') {
-    const ws = Math.round((rec.workSpeedMultiplier - 1) * 100);
-    if (ws > 0) parts.push(`+${ws}% WS`);
+    const recSpd = Math.round((rec.moveSpeedMultiplier - 1) * 100);
+    const curSpd = curEligible && cur ? Math.round((cur.moveSpeedMultiplier - 1) * 100) : null;
+    if (curSpd !== null && curSpd !== recSpd) {
+      parts.push(`${fmtSignedPct(curSpd)} → ${fmtSignedPct(recSpd)} Move Speed`);
+      hasExplicitDelta = true;
+      if (recSpd < curSpd) speedDroppedForCustomTraits = true;
+    } else if (curSpd === null && recSpd > 0) {
+      parts.push(`+${recSpd}% Move Speed`);
+    }
+  } else if (role === 'ranch_specific' || role === 'farming') {
+    const recWs = Math.round((rec.workSpeedMultiplier - 1) * 100);
+    const curWs = curEligible && cur ? Math.round((cur.workSpeedMultiplier - 1) * 100) : null;
+    if (curWs !== null && curWs !== recWs) {
+      parts.push(`${fmtSignedPct(curWs)} → ${fmtSignedPct(recWs)} WS`);
+      hasExplicitDelta = true;
+      if (recWs < curWs) speedDroppedForCustomTraits = true;
+    } else if (curWs === null && recWs > 0) {
+      parts.push(`+${recWs}% WS`);
+    }
+  } else if (role !== 'aura_support' && role !== 'breeding_pen') {
+    const recWs = Math.round((rec.workSpeedMultiplier - 1) * 100);
+    const curWs = curEligible && cur ? Math.round((cur.workSpeedMultiplier - 1) * 100) : null;
+    if (curWs !== null && curWs !== recWs) {
+      parts.push(`${fmtSignedPct(curWs)} → ${fmtSignedPct(recWs)} WS`);
+      hasExplicitDelta = true;
+      if (recWs < curWs) speedDroppedForCustomTraits = true;
+    } else if (curWs === null && recWs > 0) {
+      parts.push(`+${recWs}% WS`);
+    }
   }
 
   if (rec.is247 && (!cur || !cur.is247)) {
     parts.push(rec.isDarkFree247 ? '24/7 Dark' : '24/7 Nocturnal');
+    hasExplicitDelta = true;
+  }
+
+  if (curEligible && cur) {
+    const traitDiff = rec.matchedTraits.length - cur.matchedTraits.length;
+    if (traitDiff > 0 && (!hasExplicitDelta || speedDroppedForCustomTraits)) {
+      parts.push(`+${traitDiff} gewenste trait${traitDiff === 1 ? '' : 's'}`);
+    } else if (!hasExplicitDelta && role === 'cooling' && rec.totalScore > cur.totalScore) {
+      parts.push('Betere SAN/honger-sustain');
+    } else if (!hasExplicitDelta && role === 'transporting' && rec.totalScore > cur.totalScore) {
+      parts.push('Hogere basis-loopsnelheid');
+    }
   }
 
   return parts.join(' · ') || rec.whySummary;

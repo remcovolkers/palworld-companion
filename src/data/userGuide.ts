@@ -126,18 +126,18 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
           'Gebruik Roster Fit % om in één oogopslag te zien welke base de grootste directe winst oplevert met Pals die je al bezit.',
       },
       {
-        title: 'Live Action Queue & Palbox-coördinaten (P.4 · S.12)',
+        title: 'Actieve Worker-kaarten, Vervang door & Live Action Queue',
         whatItDoes:
-          'Geeft per base een concrete to-do lijst van swaps met de exacte vindplaats in je Palbox (Pagina · Slot) of een andere base. Vink uitgevoerde swaps aan en klik "Markeer als uitgevoerd" om live je voortgang bij te houden.',
+          'Op gekoppelde save-bases toont elke kaart bovenaan direct de Pal die nú op dat slot actief is. Is er een sterkere kandidaat beschikbaar, dan verschijnt onderin een compact "Vervang door"-blok (of "Plaats"-blok bij een leeg base-slot) met exacte Palbox-/base-coördinaten (P.4 · S.12) en de reden. Vink uitgevoerde swaps af in de Live Action Queue om de kaart direct om te zetten naar de nieuwe Pal ("Swap uitgevoerd ✓").',
         whenToUse:
-          'Open dit scherm op je tweede monitor of telefoon terwijl je bij je Palbox staat: pak P.4 · S.12, vervang de oude worker, vink af en ga door.',
+          'Open dit scherm op je tweede monitor of telefoon terwijl je bij je Palbox staat: vergelijk direct je huidige worker met het "Vervang door"-voorstel, pak de Pal van P.4 · S.12, vink af en ga door.',
       },
       {
         title: 'Pinnen (🔒), Lege Custom Base & Base-brede Traits',
         whatItDoes:
-          'Met het slotje (🔒) zet je een Pal vast op een specifiek slot. Via "+ Base Template" → "Lege / Custom Base" start je écht blanco (0 rollen) en kies je direct gewenste base-traits (die ook doorwerken in Easy Upgrade), 1-klik modules zoals "Eigen food productie" of "Cake & Ranch", en losse rol-chips.',
+          'Met het slotje (🔒) zet je de getoonde actieve Pal vast op dit slot — op een kaart met "Vervang door" houd je zo juist je huidige worker vast zodat hij niet wordt vervangen. Via "+ Base Template" → "Lege / Custom Base" start je écht blanco (0 rollen) en kies je direct gewenste base-traits (die ook doorwerken in Easy Upgrade), 1-klik modules zoals "Eigen food productie" of "Cake & Ranch", en losse rol-chips.',
         whenToUse:
-          'Gebruik de Lege Custom Base of "Rollen leegmaken" in Base & Traits zodra je geen standaard Mining/Production-sjabloon wilt, maar een eigen combinatie (zoals eigen voedselproductie + gewenste traits) wilt samenstellen.',
+          'Gebruik 🔒 als je een favoriete worker bewust wilt laten staan, en gebruik de Lege Custom Base of "Rollen leegmaken" in Base & Traits zodra je een eigen combinatie (zoals eigen voedselproductie + gewenste traits) wilt samenstellen.',
         tips: [
           'Transporting (Move Speed), Cooling (24/7 & Sustain), Breeding en SAN Aura behouden automatisch hun eigen slimme rol-profiel, tenzij je ze per rol aanpast.',
         ],

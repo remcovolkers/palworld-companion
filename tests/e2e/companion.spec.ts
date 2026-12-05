@@ -654,4 +654,109 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
 
     expect(consoleErrors).toEqual([]);
   });
+
+  test('8. Active-First WorkerSlotCard — Current Pal on top, Vervang door with reason, Pin current & Swap flip (Desktop + Mobile)', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await bootDemoSave(page);
+    await assertAllImagesLoaded(page);
+
+    // Mining Outpost is selected by default in Demo Save and has pending replace swaps
+    const firstReplaceCard = page
+      .locator('[data-testid^="worker-card-slot-"]')
+      .filter({ has: page.getByTestId('swap-replace-panel') })
+      .first();
+    await expect(firstReplaceCard).toBeVisible();
+
+    const replacePanel = firstReplaceCard.getByTestId('swap-replace-panel');
+    await expect(replacePanel).toContainText('Vervang door');
+    // P2-5: uniform status label on save-linked active worker cards (no inconsistent 'Nu actief')
+    await expect(firstReplaceCard).toContainText('Actief op base');
+    await expect(page.getByTestId('base-command-view')).not.toContainText('Nu actief');
+    // Must not show conflicting Easy Upgrade CTA while a replace swap is pending
+    await expect(firstReplaceCard.locator('[data-testid^="upgrade-btn-"]')).toHaveCount(0);
+    // P2-3: daytime-only worker (Anubis) shows dedicated right-aligned 'Overdag' indicator without duplicate '· Alleen overdag' metric suffix
+    const daytimeCard = page
+      .locator('[data-testid^="worker-card-slot-"]')
+      .filter({ has: page.getByTestId('uptime-indicator-daytime') })
+      .first();
+    await expect(daytimeCard).toBeVisible();
+    await expect(daytimeCard).toContainText('Overdag');
+    await expect(daytimeCard).not.toContainText('· Alleen overdag');
+    // State 3 (deploy_empty): SAN Aura empty slot shows honest "Leeg base-slot" + "Plaats" panel and zero Pin button
+    const deployEmptyCard = page
+      .locator('[data-testid^="worker-card-slot-"]')
+      .filter({ has: page.getByTestId('swap-deploy-panel') })
+      .first();
+    await expect(deployEmptyCard).toContainText('Leeg base-slot');
+    await expect(deployEmptyCard.getByTestId('swap-deploy-panel')).toContainText('Plaats');
+    await expect(deployEmptyCard.locator('[data-testid^="pin-pal-"]')).toHaveCount(0);
+    // P1-2: cross-base replacement card keeps trailing '· S.12' slot suffix intact with zero overflow
+    const crossBaseCard = page
+      .locator('[data-testid^="worker-card-slot-"]')
+      .filter({ hasText: 'Main Production Base' })
+      .first();
+    await expect(crossBaseCard).toContainText('· S.12');
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:active-first-dark`);
+
+    // Scroll first replace card nicely into view for clean visual inspection screenshots
+    await firstReplaceCard.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/${testInfo.project.name}-6a-active-first-cards-dark.png`,
+      fullPage: false,
+    });
+
+    // On Desktop, also capture Light Mode screenshot of Active-First swap cards for UX contrast verification
+    if (!isMobile) {
+      await page.getByTestId('hamburger-menu-trigger').click();
+      await page.getByTestId('theme-option-light').click();
+      await page.keyboard.press('Escape');
+      await firstReplaceCard.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/desktop-6b-active-first-cards-light.png`,
+        fullPage: false,
+      });
+      await page.getByTestId('hamburger-menu-trigger').click();
+      await page.getByTestId('theme-option-dark').click();
+      await page.keyboard.press('Escape');
+    }
+
+    // P1-1: Clicking Pin (Lock) on a replace card has clear Dutch aria-label, keeps current Pal and dismisses swap!
+    const pinBtn = firstReplaceCard.locator('[data-testid^="pin-pal-"]');
+    await expect(pinBtn).toHaveAttribute('aria-label', /Houd .+ vast op dit slot \(niet vervangen\)/);
+    const pinnedTestId = await pinBtn.getAttribute('data-testid');
+    await pinBtn.click();
+    const pinnedBtnLocator = page.getByTestId(pinnedTestId!);
+    await expect(pinnedBtnLocator).toHaveAttribute('aria-pressed', 'true');
+    const pinnedCard = page
+      .locator('[data-testid^="worker-card-slot-"]')
+      .filter({ has: pinnedBtnLocator });
+    await expect(pinnedCard.getByTestId('swap-replace-panel')).toHaveCount(0);
+
+    // Unpin restores the swap cleanly
+    await pinnedBtnLocator.click();
+    await expect(pinnedBtnLocator).toHaveAttribute('aria-pressed', 'false');
+
+    // Applying a swap in Live Action Queue flips the card to "Swap uitgevoerd ✓"
+    if (isMobile) {
+      await page.getByTestId('mobile-queue-trigger').click();
+    }
+    const queueRoot = isMobile ? page.getByTestId('mobile-queue-drawer') : page.getByTestId('live-action-queue');
+    const firstSwapCard = queueRoot.locator('[data-testid^="swap-card-"]').first();
+    await expect(firstSwapCard).toBeVisible();
+    await firstSwapCard.click();
+    await queueRoot.getByTestId('apply-selected-swaps').click();
+    if (isMobile) {
+      await page.keyboard.press('Escape');
+    }
+
+    await expect(page.getByTestId('base-command-view')).toContainText(/Swap uitgevoerd ✓|Geplaatst ✓/);
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:active-first-after-apply`);
+    expect(consoleErrors).toEqual([]);
+  });
 });

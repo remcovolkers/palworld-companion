@@ -427,4 +427,128 @@ describe('Global Multi-Base Allocator (baseOptimizer.ts)', () => {
     // Cleanup test base
     store.removeBase(customId);
   });
+
+  it('exposes identical swapId, swapActionType, and swapReasonLine on AssignedSlotResult as LiveActionQueue and explains edge-case deltas', () => {
+    const demo = createDemoSaveSnapshot();
+    const bases = [createBaseFromTemplate('mining', 1, 'b-mining', 'save-base-mining-02')];
+    const opt = optimizeMultiBase(bases, demo.pals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const res = opt.bases[0]!;
+    expect(res.swaps.length).toBeGreaterThan(0);
+    for (const swap of res.swaps) {
+      const matchingSlot = res.slots.find((s) => s.displaySlotNumber === swap.slotNumber);
+      expect(matchingSlot).toBeDefined();
+      expect(matchingSlot!.swapId).toBe(swap.id);
+      expect(matchingSlot!.swapActionType).toBe(swap.actionType);
+      expect(matchingSlot!.swapReasonLine).toBe(swap.reasonLine);
+    }
+
+    // Edge case 1: Unsuitable current Pal (Mining Lv 0) -> explicit "Geen Mining → Mining Lv X"
+    const unsuitable: ParsedPal = {
+      instanceId: 'no-mine',
+      speciesId: 'Penguin',
+      gender: 'Male',
+      level: 10,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-edge', baseName: 'Base 1', slot: 1, label: 'Base 1 · S.01' },
+    };
+    const miner: ParsedPal = {
+      ...unsuitable,
+      instanceId: 'good-mine',
+      speciesId: 'DrillGame',
+      location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+    };
+    const curUnsuitableScore = evaluatePalForRole(unsuitable, 'mining', { nightMode247: false });
+    const recMinerScore = evaluatePalForRole(miner, 'mining', { nightMode247: false });
+    expect(buildSwapReasonLine('mining', curUnsuitableScore, recMinerScore, 'Digtoise', 'Pengullet')).toContain(
+      'Geen Mining → Mining Lv',
+    );
+
+    // Edge case 2: Equal level, negative WS trait vs neutral -> explicit "-30% → 0% WS"
+    const slackerMiner: ParsedPal = { ...miner, instanceId: 'slacker', passives: ['CraftSpeed_down2'] };
+    const slackerScore = evaluatePalForRole(slackerMiner, 'mining', { nightMode247: false });
+    expect(buildSwapReasonLine('mining', slackerScore, recMinerScore, 'Digtoise', 'Digtoise')).toContain(
+      '-30% → 0% WS',
+    );
+
+    // Edge case 3: Equal level, Move Speed delta -> explicit "0% → +30% Move Speed"
+    const slowHauler: ParsedPal = { ...miner, instanceId: 'slow-h', speciesId: 'Anubis', passives: [] };
+    const fastHauler: ParsedPal = { ...slowHauler, instanceId: 'fast-h', passives: ['MoveSpeed_up_3'] };
+    const slowScore = evaluatePalForRole(slowHauler, 'transporting', { nightMode247: false });
+    const fastScore = evaluatePalForRole(fastHauler, 'transporting', { nightMode247: false });
+    expect(buildSwapReasonLine('transporting', slowScore, fastScore, 'Anubis', 'Anubis')).toContain(
+      '0% → +30% Move Speed',
+    );
+
+    // Edge case 4: Pinning an unsuitable active Pal cancels the swap and keeps isPinned === true
+    const edgeBase = createBaseFromTemplate('custom', 1, 'b-pin-unsuitable', 'b-edge');
+    edgeBase.roles = [
+      {
+        id: 'r-mine-edge',
+        role: 'mining',
+        label: 'Mining',
+        count: 1,
+        pinnedPalIds: { 0: unsuitable.instanceId },
+      },
+    ];
+    const pinnedOpt = optimizeMultiBase([edgeBase], [unsuitable, miner], {
+      nightMode247: false,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const pinnedSlot = pinnedOpt.bases[0]!.slots[0]!;
+    expect(pinnedSlot.isPinned).toBe(true);
+    expect(pinnedSlot.recommendedPal?.instanceId).toBe(unsuitable.instanceId);
+    expect(pinnedOpt.bases[0]!.swaps).toHaveLength(0);
+
+    // Edge case 5: Custom Chill traits win despite lower raw WS -> must explicitly mention "+2 gewenste traits"
+    const chillTraits = ['CraftSpeed_up2', 'PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2', 'Nocturnal'];
+    const fastOnlyMiner: ParsedPal = { ...miner, instanceId: 'ws-only', passives: ['CraftSpeed_up1'] };
+    const chillMiner: ParsedPal = {
+      ...miner,
+      instanceId: 'chill-miner',
+      passives: ['PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2'],
+    };
+    const fastOnlyScore = evaluatePalForRole(fastOnlyMiner, 'mining', {
+      nightMode247: false,
+      customDesiredTraits: chillTraits,
+    });
+    const chillScore = evaluatePalForRole(chillMiner, 'mining', {
+      nightMode247: false,
+      customDesiredTraits: chillTraits,
+    });
+    const chillReason = buildSwapReasonLine('mining', fastOnlyScore, chillScore, 'Digtoise', 'Digtoise');
+    expect(chillReason).toContain('+2 gewenste traits');
+
+    // Edge case 6: Same-species Aura ★-rank upgrade & equal-★ Ranch WS upgrade
+    const shroom0: ParsedPal = { ...miner, instanceId: 'sh-0', speciesId: 'MushroomDragon_Dark', condenseRank: 0 };
+    const shroom3: ParsedPal = { ...shroom0, instanceId: 'sh-3', condenseRank: 3 };
+    const auraReason = buildSwapReasonLine(
+      'aura_support',
+      evaluatePalForRole(shroom0, 'aura_support', { nightMode247: true }),
+      evaluatePalForRole(shroom3, 'aura_support', { nightMode247: true }),
+      'Shroomer Noct',
+      'Shroomer Noct',
+    );
+    expect(auraReason).toContain('★0 → ★3');
+
+    const cowPlain: ParsedPal = { ...miner, instanceId: 'cow-0', speciesId: 'CowPal', passives: [] };
+    const cowArtisan: ParsedPal = { ...cowPlain, instanceId: 'cow-1', passives: ['CraftSpeed_up2'] };
+    const ranchReason = buildSwapReasonLine(
+      'ranch_specific',
+      evaluatePalForRole(cowPlain, 'ranch_specific', { nightMode247: false, requiredSpeciesIds: ['CowPal'] }),
+      evaluatePalForRole(cowArtisan, 'ranch_specific', { nightMode247: false, requiredSpeciesIds: ['CowPal'] }),
+      'Mozzarina',
+      'Mozzarina',
+    );
+    expect(ranchReason).toContain('0% → +50% WS');
+  });
 });

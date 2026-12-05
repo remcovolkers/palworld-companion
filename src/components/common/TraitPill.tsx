@@ -142,7 +142,7 @@ export const CoordPill: React.FC<CoordPillProps> = ({ label, size = 'md' }) => {
   return (
     <span
       title={label}
-      className={`inline-flex items-center rounded font-mono-tabular font-semibold tracking-tight whitespace-nowrap max-w-[196px] overflow-hidden leading-snug ${
+      className={`inline-flex items-center rounded font-mono-tabular font-semibold tracking-tight whitespace-nowrap min-w-0 max-w-[min(100%,196px)] overflow-hidden leading-snug ${
         size === 'sm' ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-xs'
       }`}
       style={{

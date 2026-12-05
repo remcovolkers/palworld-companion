@@ -152,17 +152,17 @@
   --sem-optimal-soft: rgba(28, 124, 88, 0.11);
   --sem-optimal-border: rgba(28, 124, 88, 0.34);
 
-  --sem-action: #c95628;
-  --sem-action-coral: #d94c34;
-  --sem-action-soft: rgba(217, 76, 52, 0.10);
-  --sem-action-border: rgba(217, 76, 52, 0.36);
+  --sem-action: #b8481c;
+  --sem-action-coral: #d1432b;
+  --sem-action-soft: rgba(209, 67, 43, 0.10);
+  --sem-action-border: rgba(209, 67, 43, 0.36);
   --sem-action-text: #ffffff;
 
-  --sem-negative: #c43c28;
-  --sem-negative-soft: rgba(196, 60, 40, 0.09);
-  --sem-negative-border: rgba(196, 60, 40, 0.34);
+  --sem-negative: #b83220;
+  --sem-negative-soft: rgba(184, 50, 32, 0.09);
+  --sem-negative-border: rgba(184, 50, 32, 0.34);
 
-  --sem-gold: #9a6708;
+  --sem-gold: #855400;
   --sem-gold-soft: rgba(169, 115, 16, 0.12);
   --sem-gold-border: rgba(169, 115, 16, 0.38);
 

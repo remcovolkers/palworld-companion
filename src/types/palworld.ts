@@ -242,6 +242,9 @@ export interface AssignedSlotResult {
   status: 'optimal' | 'swap_recommended' | 'upgrade_opportunity' | 'open_slot';
   deltaPct: number; // Output gain if swapped
   gainLabel?: string; // Honest formatted label e.g. '+38%', '6.2×', 'Vult slot', 'Geschikte rol'
+  swapId?: string; // Matches SwapActionItem.id when status === 'swap_recommended'
+  swapActionType?: 'replace' | 'deploy_empty';
+  swapReasonLine?: string; // Shared 1-line reason matching LiveActionQueue
 }
 
 export interface SwapActionItem {

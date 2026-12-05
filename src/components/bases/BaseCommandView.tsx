@@ -10,6 +10,7 @@ import {
   Moon,
   Plus,
   Sliders,
+  Sun,
   Unlock,
   UtensilsCrossed,
   Wheat,
@@ -17,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { resolveSpecies } from '../../data/registry';
+import { resolveSpecies, WORK_TYPE_LABELS } from '../../data/registry';
 import { getRoleProfileDescription } from '../../data/baseTemplates';
 import { formatRoiGain } from '../../utils/formatters';
 import { EfficiencyRing } from '../common/EfficiencyRing';
@@ -29,8 +30,10 @@ import { LiveActionQueue } from './LiveActionQueue';
 import type {
   AssignedSlotResult,
   BaseOptimizationResult,
+  BaseRoleType,
   EasyUpgradeOpportunity,
   GlobalOptimizationResult,
+  WorkType,
 } from '../../types/palworld';
 
 interface BaseCommandViewProps {
@@ -496,14 +499,12 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                   {/* Fluid Mobile-Ready Equal-Height 2-Col Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
                     {group.slots.map((slot) => {
-                      const slotSwapId = slot.recommendedPal
-                        ? `${slot.baseId}:${slot.displaySlotNumber}:${slot.currentPal?.instanceId ?? 'empty'}:${slot.recommendedPal.instanceId}`
-                        : '';
-                      const isSwapApplied = Boolean(slotSwapId && appliedSet.has(slotSwapId));
+                      const isSwapApplied = Boolean(slot.swapId && appliedSet.has(slot.swapId));
                       return (
                         <WorkerSlotCard
                           key={`${slot.roleConfigId}-${slot.slotIndex}`}
                           slot={slot}
+                          isLinkedBase={Boolean(activeBaseConfig.linkedSaveBaseId)}
                           isSwapApplied={isSwapApplied}
                           onTogglePin={(palId) =>
                             togglePinPal(slot.baseId, slot.roleConfigId, slot.slotIndex, palId)
@@ -671,8 +672,27 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
   );
 };
 
+function getRoleShortName(role: BaseRoleType): string {
+  if (role === 'ranch_specific' || role === 'farming') return 'Ranch';
+  if (role === 'breeding_pen') return 'Breeding';
+  if (role === 'aura_support') return 'Aura';
+  return WORK_TYPE_LABELS[role as WorkType] ?? role;
+}
+
+/**
+ * Removes trailing daytime-only text from `metricDetail` because WorkerSlotCard
+ * already renders an explicit right-aligned `☀ Overdag` / `🌙 24/7` indicator.
+ */
+function formatCardMetricLine(metric: string): string {
+  const cleaned = metric
+    .replace(/\s*·\s*(?:Alleen overdag|Slaapt\s+['’]?s\s+nachts|Overdag)$/i, '')
+    .trim();
+  return cleaned || metric;
+}
+
 interface WorkerSlotCardProps {
   slot: AssignedSlotResult;
+  isLinkedBase: boolean;
   isSwapApplied: boolean;
   onTogglePin: (palInstanceId: string) => void;
   onUpgrade: (palInstanceId: string) => void;
@@ -680,17 +700,34 @@ interface WorkerSlotCardProps {
 
 const WorkerSlotCard: React.FC<WorkerSlotCardProps> = ({
   slot,
+  isLinkedBase,
   isSwapApplied,
   onTogglePin,
   onUpgrade,
 }) => {
-  const displayPal = slot.recommendedPal;
-  const displayScore = slot.recommendedScore;
+  const isPendingSwap = !isSwapApplied && slot.status === 'swap_recommended';
+  const isPendingReplace =
+    isLinkedBase &&
+    isPendingSwap &&
+    slot.swapActionType === 'replace' &&
+    Boolean(slot.currentPal && slot.currentScore && slot.recommendedPal);
+  const isPendingDeployEmpty =
+    isLinkedBase &&
+    isPendingSwap &&
+    slot.swapActionType === 'deploy_empty' &&
+    !slot.currentPal &&
+    Boolean(slot.recommendedPal);
 
-  // Explicit Open Slot card (dashed outline)
-  if (!displayPal || !displayScore) {
+  const swapDeltaDisplay =
+    slot.gainLabel ?? (slot.deltaPct > 0 ? formatRoiGain(slot.deltaPct) : 'Vult slot');
+
+  // State 6A: Truly empty open slot (no current Pal and no recommended Pal)
+  if (!slot.recommendedPal && !slot.currentPal) {
     return (
-      <div className="h-full rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3.5 flex flex-col justify-center min-h-[144px]">
+      <div
+        data-testid={`worker-card-slot-${slot.displaySlotNumber}`}
+        className="h-full rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3.5 flex flex-col justify-center min-h-[144px]"
+      >
         <div className="font-mono-tabular text-xs font-semibold text-[var(--text-muted)]">
           Slot {slot.displaySlotNumber} · Open
         </div>
@@ -701,42 +738,148 @@ const WorkerSlotCard: React.FC<WorkerSlotCardProps> = ({
     );
   }
 
-  const sp = resolveSpecies(displayPal.speciesId);
-  // Amber accent border ONLY for pending swaps (not for already-deployed workers!)
-  const hasPendingSwap = !isSwapApplied && slot.status === 'swap_recommended';
-  const hasBooks = Object.values(displayPal.appliedBooks).some((v) => (v ?? 0) > 0);
-  const currentHasBooks =
-    slot.currentPal &&
-    Object.values(slot.currentPal.appliedBooks).some((v) => (v ?? 0) > 0);
-  const showBookAlert = hasBooks || (hasPendingSwap && currentHasBooks);
+  // State 3: Save-linked base slot that is currently EMPTY in-game, with a Pal ready to deploy
+  if (isPendingDeployEmpty && slot.recommendedPal) {
+    const recPal = slot.recommendedPal;
+    const recSp = resolveSpecies(recPal.speciesId);
 
-  const swapDeltaDisplay =
-    slot.gainLabel ?? (slot.deltaPct > 0 ? formatRoiGain(slot.deltaPct) : 'Vult slot');
+    return (
+      <div
+        data-testid={`worker-card-slot-${slot.displaySlotNumber}`}
+        className="h-full rounded-lg border border-dashed border-l-[3px] p-3.5 flex flex-col gap-3"
+        style={{
+          backgroundColor: 'var(--bg-worker-swap)',
+          borderColor: 'var(--sem-action-border)',
+          borderLeftColor: 'var(--sem-action)',
+        }}
+      >
+        <div className="space-y-0.5">
+          <div className="font-mono-tabular text-xs font-semibold text-[var(--text-primary)]">
+            Leeg base-slot · Slot {slot.displaySlotNumber}
+          </div>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Nog geen actieve worker op dit slot in je save.
+          </p>
+        </div>
+
+        {/* Compact "Plaats" Inset Panel */}
+        <div
+          data-testid="swap-deploy-panel"
+          className="mt-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 space-y-1.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="font-mono-tabular text-[11px] font-semibold uppercase tracking-wide"
+              style={{ color: 'var(--sem-action)' }}
+            >
+              Plaats
+            </span>
+            <span
+              className="font-mono-tabular text-[11px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--sem-optimal-soft)',
+                color: 'var(--sem-optimal)',
+              }}
+            >
+              {swapDeltaDisplay}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-x-2 gap-y-1.5 flex-wrap min-w-0">
+            <div className="flex items-center gap-2 min-w-0 max-w-full">
+              <PalAvatar
+                speciesId={recPal.speciesId}
+                size="xs"
+                isAlpha={recPal.isAlpha}
+                isLucky={recPal.isLucky}
+              />
+              <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
+                <span className="font-display font-semibold text-xs text-[var(--text-primary)] truncate">
+                  {recSp.name}
+                </span>
+                {recPal.condenseRank > 0 && (
+                  <span className="font-mono-tabular text-[11px] font-bold shrink-0" style={{ color: 'var(--sem-gold)' }}>
+                    ★{recPal.condenseRank}
+                  </span>
+                )}
+                <span className="font-mono-tabular text-[11px] text-[var(--text-muted)] shrink-0">
+                  Lv.{recPal.level}
+                </span>
+              </div>
+            </div>
+            {recPal.location.label && (
+              <div className="min-w-0 max-w-full">
+                <CoordPill label={recPal.location.label} size="sm" />
+              </div>
+            )}
+          </div>
+
+          {slot.swapReasonLine && (
+            <div className="text-[11px] font-mono-tabular text-[var(--text-secondary)] leading-snug">
+              {slot.swapReasonLine}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Active-First Primary Pal Selection:
+  // - Save-linked replace swap (not yet applied): show currently active worker (`currentPal`) on top
+  // - Swap applied: flip cleanly to the new active worker (`recommendedPal`)
+  // - Save-linked kept / pinned / State 6B (`currentPal` present, no pending swap): show `currentPal`
+  // - Unlinked custom/template base: show `recommendedPal`
+  const primaryPal = isPendingReplace
+    ? slot.currentPal!
+    : slot.status === 'swap_recommended' && isSwapApplied && slot.recommendedPal
+      ? slot.recommendedPal
+      : isLinkedBase && slot.currentPal && slot.currentScore
+        ? slot.currentPal
+        : slot.recommendedPal!;
+
+  const primaryScore = isPendingReplace
+    ? slot.currentScore!
+    : slot.status === 'swap_recommended' && isSwapApplied && slot.recommendedScore
+      ? slot.recommendedScore
+      : isLinkedBase && slot.currentPal && slot.currentScore
+        ? slot.currentScore
+        : slot.recommendedScore!;
+
+  const sp = resolveSpecies(primaryPal.speciesId);
+  const primaryHasBooks = Object.values(primaryPal.appliedBooks).some((v) => (v ?? 0) > 0);
+  const replacementPal = isPendingReplace ? slot.recommendedPal : null;
+  const replacementSp = replacementPal ? resolveSpecies(replacementPal.speciesId) : null;
+  const roleShortName = getRoleShortName(slot.role);
+  const isPrimaryPinned = slot.isPinned && slot.recommendedPal?.instanceId === primaryPal.instanceId;
+  const primarySlotTag =
+    primaryPal.location.type === 'base' && primaryPal.location.slot
+      ? `S.${String(primaryPal.location.slot).padStart(2, '0')}`
+      : null;
 
   return (
     <div
       data-testid={`worker-card-slot-${slot.displaySlotNumber}`}
       className={`h-full rounded-lg border p-3.5 flex flex-col gap-2.5 ${
-        hasPendingSwap ? 'border-l-[3px]' : ''
+        isPendingReplace ? 'border-l-[3px]' : ''
       }`}
       style={{
-        backgroundColor: hasPendingSwap ? 'var(--bg-worker-swap)' : 'var(--bg-worker-card)',
+        backgroundColor: isPendingReplace ? 'var(--bg-worker-swap)' : 'var(--bg-worker-card)',
         borderColor: isSwapApplied
           ? 'var(--sem-optimal-border)'
-          : hasPendingSwap
+          : isPendingReplace
             ? 'var(--sem-action-border)'
             : 'var(--border-subtle)',
-        ...(hasPendingSwap ? { borderLeftColor: 'var(--sem-action)' } : {}),
+        ...(isPendingReplace ? { borderLeftColor: 'var(--sem-action)' } : {}),
       }}
     >
-      {/* Layer 1: Pal Avatar + Name + Elements + Condense + Pin/Lock */}
+      {/* Layer 1: Primary (Active) Pal Avatar + Name + Elements + Condense + Pin/Lock */}
       <div className="flex items-start justify-between gap-2.5">
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
           <PalAvatar
-            speciesId={displayPal.speciesId}
+            speciesId={primaryPal.speciesId}
             size="md"
-            isAlpha={displayPal.isAlpha}
-            isLucky={displayPal.isLucky}
+            isAlpha={primaryPal.isAlpha}
+            isLucky={primaryPal.isLucky}
           />
 
           <div className="min-w-0 flex-1">
@@ -744,29 +887,29 @@ const WorkerSlotCard: React.FC<WorkerSlotCardProps> = ({
               <span className="font-display font-semibold text-sm text-[var(--text-primary)] truncate">
                 {sp.name}
               </span>
-              {displayPal.nickname && (
+              {primaryPal.nickname && (
                 <span className="text-xs text-[var(--text-muted)] truncate">
-                  &ldquo;{displayPal.nickname}&rdquo;
+                  &ldquo;{primaryPal.nickname}&rdquo;
                 </span>
               )}
-              {displayPal.condenseRank > 0 && (
+              {primaryPal.condenseRank > 0 && (
                 <span
                   className="font-mono-tabular text-xs font-bold"
                   style={{ color: 'var(--sem-gold)' }}
-                  title={`Condense Rank ${displayPal.condenseRank} sterren`}
+                  title={`Condense Rank ${primaryPal.condenseRank} sterren`}
                 >
-                  ★{displayPal.condenseRank}
+                  ★{primaryPal.condenseRank}
                 </span>
               )}
               <span className="text-xs text-[var(--text-muted)]">
-                {displayPal.gender === 'Male' ? '♂' : displayPal.gender === 'Female' ? '♀' : ''}
+                {primaryPal.gender === 'Male' ? '♂' : primaryPal.gender === 'Female' ? '♀' : ''}
               </span>
               <div className="inline-flex items-center gap-0.5">
                 {sp.elements.slice(0, 2).map((el) => (
                   <ElementBadge key={el} element={el} size="xs" />
                 ))}
               </div>
-              {showBookAlert && (
+              {primaryHasBooks && (
                 <span
                   title="Bevat Applied Work Suitability Books — opletten bij vervangen!"
                   className="inline-flex items-center gap-0.5 font-mono-tabular text-[10px] font-semibold px-1.5 py-0.5 rounded border"
@@ -781,21 +924,8 @@ const WorkerSlotCard: React.FC<WorkerSlotCardProps> = ({
               )}
             </div>
 
-            {/* Swap notice if recommended differs from current base Pal */}
-            {hasPendingSwap && (
-              <div className="mt-1 flex items-center gap-1.5 flex-wrap text-[11px] font-mono-tabular">
-                <span style={{ color: 'var(--sem-action)' }}>
-                  {slot.currentPal
-                    ? `Vervang ${resolveSpecies(slot.currentPal.speciesId).name}`
-                    : 'Vul leeg slot'}
-                </span>
-                <CoordPill label={displayPal.location.label} size="sm" />
-                <span style={{ color: 'var(--sem-optimal)' }} className="font-semibold whitespace-nowrap">
-                  {swapDeltaDisplay}
-                </span>
-              </div>
-            )}
-            {slot.status === 'swap_recommended' && isSwapApplied && (
+            {/* Honest Sub-line: Applied Swap / Active on Base / Unlinked Source Coord */}
+            {slot.status === 'swap_recommended' && isSwapApplied ? (
               <div className="mt-1 flex items-center gap-1.5 text-[11px] font-mono-tabular">
                 <span
                   className="px-1.5 py-0.5 rounded font-semibold"
@@ -804,88 +934,205 @@ const WorkerSlotCard: React.FC<WorkerSlotCardProps> = ({
                     color: 'var(--sem-optimal)',
                   }}
                 >
-                  Swap uitgevoerd ✓
+                  {slot.swapActionType === 'deploy_empty' ? 'Geplaatst ✓' : 'Swap uitgevoerd ✓'}
                 </span>
               </div>
-            )}
+            ) : !isLinkedBase && primaryPal.location.label ? (
+              <div className="mt-1 flex items-center gap-1.5 flex-wrap text-[11px] font-mono-tabular">
+                <span className="text-[var(--text-muted)]">Uit</span>
+                <CoordPill label={primaryPal.location.label} size="sm" />
+              </div>
+            ) : isLinkedBase && primaryPal.location.type === 'base' ? (
+              <div className="mt-0.5 text-[11px] font-mono-tabular text-[var(--text-muted)]">
+                Actief op base{primarySlotTag ? ` · ${primarySlotTag}` : ''}
+              </div>
+            ) : null}
           </div>
         </div>
 
-        {/* Pin/Lock toggle button */}
+        {/* Pin/Lock toggle button (locks active Pal in place — on replace-swap, keeps current worker!) */}
         <button
           type="button"
-          data-testid={`pin-pal-${displayPal.instanceId}`}
-          aria-pressed={slot.isPinned}
-          onClick={() => onTogglePin(displayPal.instanceId)}
-          aria-label={slot.isPinned ? 'Ontgrendel Pal op dit slot' : 'Zet Pal vast op dit slot'}
-          title={slot.isPinned ? 'Gepind op dit slot' : 'Pin op dit slot'}
+          data-testid={`pin-pal-${primaryPal.instanceId}`}
+          aria-pressed={isPrimaryPinned}
+          onClick={() => onTogglePin(primaryPal.instanceId)}
+          aria-label={
+            isPrimaryPinned
+              ? `Ontgrendel ${sp.name} op dit slot`
+              : isPendingReplace
+                ? `Houd ${sp.name} vast op dit slot (niet vervangen)`
+                : `Zet ${sp.name} vast op dit slot`
+          }
+          title={
+            isPrimaryPinned
+              ? 'Gepind op dit slot — klik om los te maken'
+              : isPendingReplace
+                ? `Houd ${sp.name} vast op dit slot (niet vervangen)`
+                : 'Pin op dit slot'
+          }
           className={`min-h-10 min-w-10 sm:min-h-9 sm:min-w-9 rounded-md border inline-flex items-center justify-center shrink-0 cursor-pointer ${
-            slot.isPinned
+            isPrimaryPinned
               ? 'border-[var(--sem-accent)] bg-[var(--sem-action-soft)] text-[var(--sem-accent)]'
               : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
           }`}
         >
-          {slot.isPinned ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+          {isPrimaryPinned ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
         </button>
       </div>
 
-      {/* Layer 2: Unambiguous Suitability Badge with WorkIcon + Pal Lv + 24/7 Active */}
+      {/* Layer 2: Unambiguous Suitability Badge (or honest 'Geen <Rol>' fallback) + Pal Lv + Uptime */}
       <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono-tabular">
         <div className="flex items-center gap-1.5 flex-wrap">
-          {displayScore.badges[0] && (
+          {primaryScore.badges[0] ? (
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)] font-semibold text-[var(--text-primary)]">
               <WorkIcon role={slot.role} size={13} />
-              <span>{displayScore.badges[0]}</span>
+              <span>{primaryScore.badges[0]}</span>
             </span>
-          )}
-          <span className="text-[var(--text-muted)]">Pal Lv.{displayPal.level}</span>
-        </div>
-
-        {displayScore.is247 && (
-          <span
-            className="inline-flex items-center gap-1 font-semibold text-[11px]"
-            style={{ color: 'var(--sem-optimal)' }}
-          >
-            <Moon className="h-3 w-3" />
-            {displayScore.isDarkFree247 ? 'Dark 24/7' : '24/7'}
-          </span>
-        )}
-      </div>
-
-      {/* Layer 3: Non-redundant output metric breakdown */}
-      <div className="text-xs font-mono-tabular text-[var(--text-secondary)]">
-        {displayScore.metricDetail ?? displayScore.whySummary}
-      </div>
-
-      {/* Layer 4 (Footer pinned cleanly to bottom for uniform 2-col row heights) */}
-      <div className="mt-auto pt-2 border-t border-[var(--border-subtle)] space-y-2">
-        <div className="flex flex-wrap gap-1 min-w-0">
-          {displayPal.passives.length === 0 ? (
-            <span className="text-[11px] text-[var(--text-muted)] italic">Geen passives</span>
           ) : (
-            displayPal.passives.map((pid, i) => <TraitPill key={`${pid}-${i}`} passiveId={pid} compact />)
-          )}
-        </div>
-
-        {displayScore.missingTraits.length > 0 && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              data-testid={`upgrade-btn-${displayPal.instanceId}`}
-              onClick={() => onUpgrade((slot.currentPal ?? displayPal).instanceId)}
-              className="min-h-8 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+            <span
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border font-semibold"
               style={{
-                backgroundColor: 'var(--sem-action-soft)',
-                color: 'var(--sem-action)',
-                border: '1px solid var(--sem-action-border)',
+                backgroundColor: 'var(--sem-negative-soft)',
+                borderColor: 'var(--sem-negative-border)',
+                color: 'var(--sem-negative)',
               }}
             >
-              <span>Easy Upgrade</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
+              <WorkIcon role={slot.role} size={13} />
+              <span>Geen {roleShortName}</span>
+            </span>
+          )}
+          <span className="text-[var(--text-muted)]">Pal Lv.{primaryPal.level}</span>
+        </div>
+
+        {primaryScore.totalScore > 0 &&
+          (primaryScore.is247 ? (
+            <span
+              data-testid="uptime-indicator-247"
+              className="inline-flex items-center gap-1 font-semibold text-[11px] shrink-0"
+              style={{ color: 'var(--sem-optimal)' }}
+            >
+              <Moon className="h-3 w-3" />
+              {primaryScore.isDarkFree247 ? 'Dark 24/7' : '24/7'}
+            </span>
+          ) : (
+            <span
+              data-testid="uptime-indicator-daytime"
+              className="inline-flex items-center gap-1 font-medium text-[11px] text-[var(--text-secondary)] shrink-0"
+              title="Werkt alleen overdag (slaapt 's nachts)"
+            >
+              <Sun className="h-3 w-3" style={{ color: 'var(--sem-gold)' }} />
+              <span>Overdag</span>
+            </span>
+          ))}
+      </div>
+
+      {/* Layer 3: Current Pal Metric Breakdown + Passives */}
+      <div className="text-xs font-mono-tabular text-[var(--text-secondary)]">
+        {formatCardMetricLine(primaryScore.metricDetail ?? primaryScore.whySummary)}
+      </div>
+
+      <div className="flex flex-wrap gap-1 min-w-0">
+        {primaryPal.passives.length === 0 ? (
+          <span className="text-[11px] text-[var(--text-muted)] italic">Geen passives</span>
+        ) : (
+          primaryPal.passives.map((pid, i) => <TraitPill key={`${pid}-${i}`} passiveId={pid} compact />)
         )}
       </div>
+
+      {/* Layer 4 (Bottom Action Area — pinned cleanly with mt-auto for uniform 2-col heights) */}
+      {isPendingReplace && replacementPal && replacementSp ? (
+        <div
+          data-testid="swap-replace-panel"
+          className="mt-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 space-y-1.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="font-mono-tabular text-[11px] font-semibold uppercase tracking-wide"
+              style={{ color: 'var(--sem-action)' }}
+            >
+              Vervang door
+            </span>
+            <span
+              className="font-mono-tabular text-[11px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--sem-optimal-soft)',
+                color: 'var(--sem-optimal)',
+              }}
+            >
+              {swapDeltaDisplay}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-x-2 gap-y-1.5 flex-wrap min-w-0">
+            <div className="flex items-center gap-2 min-w-0 max-w-full">
+              <PalAvatar
+                speciesId={replacementPal.speciesId}
+                size="xs"
+                isAlpha={replacementPal.isAlpha}
+                isLucky={replacementPal.isLucky}
+              />
+              <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
+                <span className="font-display font-semibold text-xs text-[var(--text-primary)] truncate">
+                  {replacementSp.name}
+                </span>
+                {replacementPal.condenseRank > 0 && (
+                  <span
+                    className="font-mono-tabular text-[11px] font-bold shrink-0"
+                    style={{ color: 'var(--sem-gold)' }}
+                  >
+                    ★{replacementPal.condenseRank}
+                  </span>
+                )}
+                <span className="font-mono-tabular text-[11px] text-[var(--text-muted)] shrink-0">
+                  Lv.{replacementPal.level}
+                </span>
+              </div>
+            </div>
+            {replacementPal.location.label && (
+              <div className="min-w-0 max-w-full">
+                <CoordPill label={replacementPal.location.label} size="sm" />
+              </div>
+            )}
+          </div>
+
+          {slot.swapReasonLine && (
+            <div className="text-[11px] font-mono-tabular text-[var(--text-secondary)] leading-snug">
+              {slot.swapReasonLine}
+            </div>
+          )}
+
+          {primaryHasBooks && (
+            <div
+              className="text-[11px] font-medium flex items-center gap-1 pt-0.5"
+              style={{ color: 'var(--sem-action)' }}
+            >
+              <AlertTriangle className="h-3 w-3 shrink-0" />
+              <span>Huidige Pal heeft Applied Books — opletten bij vervangen</span>
+            </div>
+          )}
+        </div>
+      ) : !slot.recommendedPal && slot.currentPal ? (
+        <div className="mt-auto pt-2 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
+          Geen betere geschikte Pal vrij in je collectie voor deze rol.
+        </div>
+      ) : primaryScore.totalScore > 0 && primaryScore.missingTraits.length > 0 ? (
+        <div className="mt-auto pt-2 border-t border-[var(--border-subtle)] flex justify-end">
+          <button
+            type="button"
+            data-testid={`upgrade-btn-${primaryPal.instanceId}`}
+            onClick={() => onUpgrade(primaryPal.instanceId)}
+            className="min-h-8 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+            style={{
+              backgroundColor: 'var(--sem-action-soft)',
+              color: 'var(--sem-action)',
+              border: '1px solid var(--sem-action-border)',
+            }}
+          >
+            <span>Easy Upgrade</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 };
