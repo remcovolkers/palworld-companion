@@ -1,6 +1,6 @@
 import React from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
-import { ArrowRight, Check, CheckCircle2, RotateCcw, Sliders, Sparkles, Users, Wrench, Zap } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Compass, MapPin, RotateCcw, Sliders, Sparkles, Users, Wrench, Zap } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { resolveSpecies } from '../../data/registry';
 import { formatRoiGain, formatSwapGainBadge } from '../../utils/formatters';
@@ -340,6 +340,11 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
           ) : (
             baseUpgrades.slice(0, 6).map((opp) => {
               const isInstant = opp.routeType === 'instant_surgery';
+              const isDirectCatch =
+                opp.routeType === 'direct_catch' || opp.routeType === 'direct_catch_plus_surgery';
+              const isCatchBreed =
+                opp.routeType === 'catch_1parent_breed_pure' ||
+                opp.routeType === 'catch_1parent_breed_plus_surgery';
               const isMissing = opp.routeType === 'missing_trait';
               const curSp = resolveSpecies(opp.currentPal.speciesId);
 
@@ -370,22 +375,36 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                                 borderColor: 'var(--sem-optimal-border)',
                                 color: 'var(--sem-optimal)',
                               }
-                            : isMissing
+                            : isDirectCatch || isCatchBreed
                               ? {
-                                  backgroundColor: 'var(--bg-surface)',
-                                  borderColor: 'var(--border-strong)',
-                                  color: 'var(--text-secondary)',
+                                  backgroundColor: 'var(--sem-paldium-soft)',
+                                  borderColor: 'var(--sem-paldium-border)',
+                                  color: 'var(--sem-paldium-text)',
                                 }
-                              : {
-                                  backgroundColor: 'var(--sem-action-soft)',
-                                  borderColor: 'var(--sem-action-border)',
-                                  color: 'var(--sem-action)',
-                                }
+                              : isMissing
+                                ? {
+                                    backgroundColor: 'var(--bg-surface)',
+                                    borderColor: 'var(--border-strong)',
+                                    color: 'var(--text-secondary)',
+                                  }
+                                : {
+                                    backgroundColor: 'var(--sem-action-soft)',
+                                    borderColor: 'var(--sem-action-border)',
+                                    color: 'var(--sem-action)',
+                                  }
                         }
                       >
                         {isInstant ? (
                           <>
                             <Zap className="h-3 w-3" /> Instant Surgery
+                          </>
+                        ) : isDirectCatch ? (
+                          <>
+                            <MapPin className="h-3 w-3" /> Direct Vangen
+                          </>
+                        ) : isCatchBreed ? (
+                          <>
+                            <Compass className="h-3 w-3" /> Vang 1 + Breed
                           </>
                         ) : (
                           <>

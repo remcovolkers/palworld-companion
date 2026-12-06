@@ -1264,4 +1264,264 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     await assertNoHorizontalOverflow(page, `${testInfo.project.name}:easy-upgrade-endgame`);
     expect(consoleErrors).toEqual([]);
   });
+
+  test('12. Comfortable Catch Zones Modal, Presets & Direct Catch / Catch+Breed Upgrade Routes (Desktop + Mobile)', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await bootDemoSave(page);
+    await navigateTo(page, 'upgrade_lab', isMobile);
+    await expect(page.getByTestId('easy-upgrade-lab-view')).toBeVisible();
+
+    await page.getByTestId('goal-profile-achievable').click();
+    await page.getByTestId('upgrade-mode-better').click();
+
+    // 1. Open Catch Zones selector modal (starts opt-in at 0 zones)
+    const openBtn = page.getByTestId('open-catch-zones-btn');
+    await expect(openBtn).toBeVisible();
+    await expect(openBtn).toHaveAttribute('aria-pressed', 'false');
+    await openBtn.click();
+
+    const modal = page.getByTestId('catch-zone-modal');
+    await expect(modal).toBeVisible();
+    await expect(modal.getByTestId('catch-zone-summary')).toContainText('0 zones actief');
+
+    // Sticky "Klaar" button must sit cleanly inside viewport (critical on 390x844 mobile)
+    const doneBtn = modal.getByTestId('catch-zones-done-btn');
+    await expect(doneBtn).toBeVisible();
+    const doneBox = await doneBtn.boundingBox();
+    expect(doneBox).not.toBeNull();
+    expect(doneBox!.y + doneBox!.height).toBeLessThanOrEqual(page.viewportSize()!.height + 2);
+
+    // 2. Click "Tot Lv 35" preset -> live counter updates, zone cards activate, AND visual highlight flips INSTANTLY (P0!)
+    await modal.getByTestId('zone-preset-up_to_35').click();
+    await expect(modal.getByTestId('zone-preset-up_to_35')).toHaveAttribute('aria-pressed', 'true');
+    await expect(modal.getByTestId('zone-preset-none')).toHaveAttribute('aria-pressed', 'false');
+    await expect(modal.getByTestId('catch-zone-summary')).toContainText('vangbare soorten');
+    await expect(modal.getByTestId('catch-zone-card-windswept_hills')).toHaveAttribute('aria-pressed', 'true');
+
+    // P0 computed-style assert: active preset MUST immediately have Paldium highlight while "Geen" has neutral surface bg (no transition ghost!)
+    const presetVisuals = await modal.evaluate((m) => {
+      const noneBtn = m.querySelector('[data-testid="zone-preset-none"]') as HTMLElement | null;
+      const lv35Btn = m.querySelector('[data-testid="zone-preset-up_to_35"]') as HTMLElement | null;
+      const allBtn = m.querySelector('[data-testid="zone-preset-all"]') as HTMLElement | null;
+      const noneRect = noneBtn?.getBoundingClientRect();
+      const allRect = allBtn?.getBoundingClientRect();
+      return {
+        noneBg: noneBtn ? getComputedStyle(noneBtn).backgroundColor : '',
+        lv35Bg: lv35Btn ? getComputedStyle(lv35Btn).backgroundColor : '',
+        noneBorder: noneBtn ? getComputedStyle(noneBtn).borderColor : '',
+        lv35Border: lv35Btn ? getComputedStyle(lv35Btn).borderColor : '',
+        singleRowDiffY: noneRect && allRect ? Math.abs(noneRect.y - allRect.y) : 99,
+      };
+    });
+    expect(presetVisuals.lv35Bg, 'Tot Lv 35 preset should not stay neutral surface bg').not.toBe(presetVisuals.noneBg);
+    expect(presetVisuals.lv35Border, 'Tot Lv 35 border should immediately show Paldium highlight').not.toBe(presetVisuals.noneBorder);
+    // P2: all 5 presets fit on 1 clean horizontal row on both Desktop and 390px Mobile
+    expect(presetVisuals.singleRowDiffY, 'Preset bar wrapped onto 2 rows').toBeLessThan(6);
+
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:catch-zone-modal`);
+
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/${testInfo.project.name}-10a-catch-zone-modal.png`,
+      fullPage: false,
+    });
+
+    // 3. Click "Alle zones" preset -> close modal -> Vangzones (15) badge active
+    await modal.getByTestId('zone-preset-all').click();
+    await doneBtn.click();
+    await expect(modal).toHaveCount(0);
+    await expect(openBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(openBtn).toContainText('Vangzones (15)');
+
+    // 4. Verify Direct Vangen or Vang 1 Ouder + Breed route appears in ROI list and Inspector
+    const roiList = page.getByTestId('upgrade-roi-list');
+    const catchRow = roiList
+      .locator('[data-testid^="upgrade-row-"]')
+      .filter({ hasText: /Direct Vangen|Vang 1/ })
+      .first();
+    await expect(catchRow).toBeVisible();
+    await catchRow.click();
+
+    const inspector = isMobile
+      ? page.getByTestId('mobile-upgrade-inspector')
+      : page.getByTestId('easy-upgrade-inspector');
+    await expect(inspector).toBeVisible();
+
+    const hasDirectCallout = (await inspector.getByTestId('direct-catch-callout').count()) > 0;
+    const hasWildParent = (await inspector.getByTestId('wild-catch-parent-card').count()) > 0;
+    expect(hasDirectCallout || hasWildParent, 'Inspector must show Direct Catch callout or Wild Catch parent card').toBe(true);
+    // P1: Wild Catch parent card ALWAYS shows explicit Vang ♀ / Vang ♂ when owned parent gender is known (even with Surgery ON!)
+    if (hasWildParent) {
+      await expect(inspector.getByTestId('wild-catch-needed-gender')).toBeVisible();
+      await expect(inspector.getByTestId('wild-catch-needed-gender')).toContainText(/Vang [♂♀]/);
+    }
+
+    await assertAllImagesLoaded(page);
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:catch-route-dark`);
+
+    if (isMobile) {
+      // P1: Mobile compact header keeps full slot label unclipped AND Step 1 visible above the 844px fold
+      const locEl = inspector.getByTestId('mobile-inspector-location');
+      await expect(locEl).toBeVisible();
+      const locClipped = await locEl.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+      expect(locClipped, 'Mobile inspector slot label was truncated').toBe(false);
+      if (hasWildParent) {
+        const step1Box = await inspector.getByTestId('breeding-step-1').boundingBox();
+        expect(step1Box).not.toBeNull();
+        expect(step1Box!.y, 'Mobile inspector Step 1 pushed below 844px fold').toBeLessThan(760);
+      }
+
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/mobile-10b-catch-route-inspector.png`,
+        fullPage: false,
+      });
+      await page.getByTestId('close-mobile-inspector').click();
+    } else {
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/desktop-10b-catch-route-dark.png`,
+        fullPage: false,
+      });
+
+      // Light Mode screenshots + WCAG AA contrast check on catch badges, Vang ♀/♂ & CatchZoneSelectorModal!
+      await page.getByTestId('hamburger-menu-trigger').click();
+      await page.getByTestId('theme-option-light').click();
+      await page.keyboard.press('Escape');
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/desktop-10c-catch-route-light.png`,
+        fullPage: false,
+      });
+
+      const paldiumContrast = await page.evaluate(() => {
+        function parseRgba(str: string): [number, number, number, number] {
+          const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+          if (!m) return [255, 255, 255, 1];
+          return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] !== undefined ? Number(m[4]) : 1];
+        }
+        function composite(fg: [number, number, number, number], bg: [number, number, number]): [number, number, number] {
+          const a = fg[3];
+          return [
+            Math.round(fg[0] * a + bg[0] * (1 - a)),
+            Math.round(fg[1] * a + bg[1] * (1 - a)),
+            Math.round(fg[2] * a + bg[2] * (1 - a)),
+          ];
+        }
+        function effectiveBg(el: Element): [number, number, number] {
+          const layers: Array<[number, number, number, number]> = [];
+          let cur: Element | null = el;
+          while (cur) {
+            const bg = parseRgba(getComputedStyle(cur).backgroundColor);
+            if (bg[3] > 0) layers.push(bg);
+            if (bg[3] >= 0.999) break;
+            cur = cur.parentElement;
+          }
+          let rgb: [number, number, number] = [255, 255, 255];
+          for (let i = layers.length - 1; i >= 0; i--) {
+            rgb = composite(layers[i]!, rgb);
+          }
+          return rgb;
+        }
+        function lum(rgb: [number, number, number]): number {
+          return [0.2126, 0.7152, 0.0722].reduce((s, w, i) => {
+            const v = rgb[i]! / 255;
+            return s + w * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+          }, 0);
+        }
+        function ratio(el: Element | null): number {
+          if (!el) return 0;
+          const fgRaw = parseRgba(getComputedStyle(el).color);
+          const bg = effectiveBg(el);
+          const fg = composite(fgRaw, bg);
+          const l1 = lum(fg);
+          const l2 = lum(bg);
+          return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
+        }
+        return {
+          zonesBtn: ratio(document.querySelector('[data-testid="open-catch-zones-btn"]')),
+          catchBadge: ratio(document.querySelector('[data-testid="route-badge-catch"]')),
+          genderBadge: ratio(document.querySelector('[data-testid="wild-catch-needed-gender"]')),
+        };
+      });
+      expect(paldiumContrast.zonesBtn, 'Vangzones active button Light contrast < 4.5:1').toBeGreaterThanOrEqual(4.5);
+      expect(paldiumContrast.catchBadge, 'Catch route Paldium badge Light contrast < 4.5:1').toBeGreaterThanOrEqual(4.5);
+      if (hasWildParent) {
+        expect(paldiumContrast.genderBadge, 'Vang ♀/♂ Light contrast < 4.5:1').toBeGreaterThanOrEqual(4.5);
+      }
+
+      // Open CatchZoneSelectorModal in Light Mode & verify active preset contrast + capture screenshot
+      await openBtn.click();
+      await expect(page.getByTestId('catch-zone-modal')).toBeVisible();
+      await page.getByTestId('zone-preset-up_to_35').click();
+      const modalLightContrast = await page.evaluate(() => {
+        function parseRgba(str: string): [number, number, number, number] {
+          const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+          if (!m) return [255, 255, 255, 1];
+          return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] !== undefined ? Number(m[4]) : 1];
+        }
+        function composite(fg: [number, number, number, number], bg: [number, number, number]): [number, number, number] {
+          const a = fg[3];
+          return [
+            Math.round(fg[0] * a + bg[0] * (1 - a)),
+            Math.round(fg[1] * a + bg[1] * (1 - a)),
+            Math.round(fg[2] * a + bg[2] * (1 - a)),
+          ];
+        }
+        function effectiveBg(el: Element): [number, number, number] {
+          const layers: Array<[number, number, number, number]> = [];
+          let cur: Element | null = el;
+          while (cur) {
+            const bg = parseRgba(getComputedStyle(cur).backgroundColor);
+            if (bg[3] > 0) layers.push(bg);
+            if (bg[3] >= 0.999) break;
+            cur = cur.parentElement;
+          }
+          let rgb: [number, number, number] = [255, 255, 255];
+          for (let i = layers.length - 1; i >= 0; i--) {
+            rgb = composite(layers[i]!, rgb);
+          }
+          return rgb;
+        }
+        function lum(rgb: [number, number, number]): number {
+          return [0.2126, 0.7152, 0.0722].reduce((s, w, i) => {
+            const v = rgb[i]! / 255;
+            return s + w * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+          }, 0);
+        }
+        function ratio(el: Element | null): number {
+          if (!el) return 0;
+          const fgRaw = parseRgba(getComputedStyle(el).color);
+          const bg = effectiveBg(el);
+          const fg = composite(fgRaw, bg);
+          const l1 = lum(fg);
+          const l2 = lum(bg);
+          return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
+        }
+        return {
+          activePreset: ratio(document.querySelector('[data-testid="zone-preset-up_to_35"]')),
+          newCount: ratio(document.querySelector('[data-testid="catch-zone-card-windswept_hills"] .font-semibold.text-\\[var\\(--sem-optimal\\)\\]')),
+        };
+      });
+      expect(modalLightContrast.activePreset, 'Active preset Light contrast < 4.5:1').toBeGreaterThanOrEqual(4.5);
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/desktop-10d-catch-zone-modal-light.png`,
+        fullPage: false,
+      });
+      await page.getByTestId('catch-zones-done-btn').click();
+
+      await page.getByTestId('hamburger-menu-trigger').click();
+      await page.getByTestId('theme-option-dark').click();
+      await page.keyboard.press('Escape');
+    }
+
+    // 5. Reset back to 0 zones cleanly
+    await openBtn.click();
+    await page.getByTestId('zone-preset-none').click();
+    await page.getByTestId('catch-zones-done-btn').click();
+    await expect(openBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(consoleErrors).toEqual([]);
+  });
 });

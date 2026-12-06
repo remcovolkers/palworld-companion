@@ -325,10 +325,47 @@ export interface SurgeryConfig {
   unlockedVendorImplants: string[]; // e.g. ['CraftSpeed_up2' (Artisan), 'MoveSpeed_up_2' (Runner)]
 }
 
+export type CatchZoneTier = 'early' | 'mid' | 'mid_alpha' | 'late' | 'endgame_alpha' | 'endgame';
+
+export interface CatchZoneSpawnEntry {
+  id: string; // Species ID matching pals.json
+  minLv: number;
+  maxLv: number;
+  kind?: 'alpha'; // Omitted when 'wild' for compact JSON
+  av?: 'day' | 'night'; // Omitted when 'both'
+  x?: number;
+  y?: number;
+  area?: string; // Real geographic region name for Overworld Alpha/Boss tiers
+}
+
+export interface CatchZoneDef {
+  id: string;
+  name: string;
+  subtitle: string;
+  minLevel: number;
+  maxLevel: number;
+  tier: CatchZoneTier;
+  spawns: CatchZoneSpawnEntry[];
+}
+
+export interface CatchSourceInfo {
+  speciesId: string;
+  speciesName: string;
+  zoneId: string;
+  zoneName: string;
+  areaHint?: string; // e.g. 'Verdant Brook' for Overworld Bosses tier
+  minLevel: number;
+  maxLevel: number;
+  kind: 'wild' | 'alpha';
+  availability: 'day' | 'night' | 'both';
+  mapCoords?: { x: number; y: number };
+  neededGender?: 'Male' | 'Female'; // Required wild gender when breeding with Surgery OFF
+}
+
 export interface BreedingStep {
   stepNumber: 1 | 2;
   parentA: ParsedPal | { syntheticFromStep: 1; speciesId: string; speciesName: string; neededTraits: string[] };
-  parentB: ParsedPal;
+  parentB: ParsedPal | { wildCatch: CatchSourceInfo };
   resultSpeciesId: string;
   resultSpeciesName: string;
   targetTraitsOnChild: string[];
@@ -338,12 +375,16 @@ export interface BreedingStep {
 }
 
 export type UpgradeRouteType =
-  | 'instant_surgery'          // 0 eggs! All missing traits available on Pal Surgery Table
-  | 'breed_1step_plus_surgery' // 1-step breed for Rainbow/rare trait + Surgery finish
-  | 'breed_2step_plus_surgery' // 2-step cross-species trait transfer + Surgery finish
-  | 'breed_1step_pure'         // 1-step breed (Surgery off or all traits breed-only)
-  | 'breed_2step_pure'         // 2-step cross-species breed
-  | 'missing_trait';           // Required breed-only trait not owned anywhere in save
+  | 'instant_surgery'                // 0 eggs! All missing traits available on Pal Surgery Table
+  | 'direct_catch'                   // 0 eggs! Catch superior species directly in a selected zone
+  | 'direct_catch_plus_surgery'      // 0 eggs! Catch superior species + Surgery Finish
+  | 'catch_1parent_breed_pure'       // Catch 1 wild parent + 1-step breed with owned Palbox parent
+  | 'catch_1parent_breed_plus_surgery' // Catch 1 wild parent + 1-step breed + Surgery Finish
+  | 'breed_1step_plus_surgery'       // 1-step breed for Rainbow/rare trait + Surgery finish
+  | 'breed_2step_plus_surgery'       // 2-step cross-species trait transfer + Surgery finish
+  | 'breed_1step_pure'               // 1-step breed (Surgery off or all traits breed-only)
+  | 'breed_2step_pure'               // 2-step cross-species breed
+  | 'missing_trait';                 // Required breed-only trait not owned anywhere in save
 
 export interface UpgradeSuitabilityEntry {
   workType: WorkType;
@@ -371,6 +412,7 @@ export interface EasyUpgradeOpportunity {
   breedRequiredTraits: string[];  // Traits that must be bred
   missingFromCollectionTraits: string[];
   steps: BreedingStep[];
+  catchSource?: CatchSourceInfo; // Populated for direct_catch / direct_catch_plus_surgery
   estimatedDifficultyScore: number; // Lower = easier (0 = instant surgery)
   hasAppliedBooksWarning: boolean;
   appliedBooksDetail?: string;

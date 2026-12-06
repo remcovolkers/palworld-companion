@@ -86,6 +86,7 @@ export const App: React.FC = () => {
       ) : activeTab === 'upgrade_lab' ? (
         <EasyUpgradeLabView
           upgrades={upgrades}
+          ownedPals={filteredPals}
           effectiveGoalProfile={effectiveUpgradeGoalProfile}
           hasAnyBaseRainbowTrait={hasAnyBaseRainbowTrait}
         />

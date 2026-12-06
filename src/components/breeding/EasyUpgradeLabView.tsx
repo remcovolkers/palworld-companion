@@ -7,10 +7,15 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Compass,
+  Crown,
   Egg,
+  MapPin,
+  Moon,
   RefreshCw,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Target,
   Wrench,
   X,
@@ -27,7 +32,9 @@ import { formatRoiGain } from '../../utils/formatters';
 import { CoordPill, TraitPill } from '../common/TraitPill';
 import { PalAvatar } from '../common/PalAvatar';
 import { ElementBadge, WorkIcon } from '../common/PalworldIcons';
+import { CatchZoneSelectorModal } from './CatchZoneSelectorModal';
 import type {
+  CatchSourceInfo,
   EasyUpgradeOpportunity,
   ParsedPal,
   UpgradeGoalProfile,
@@ -35,6 +42,7 @@ import type {
 
 interface EasyUpgradeLabViewProps {
   upgrades: EasyUpgradeOpportunity[];
+  ownedPals?: ParsedPal[];
   effectiveGoalProfile: UpgradeGoalProfile;
   hasAnyBaseRainbowTrait: boolean;
 }
@@ -46,6 +54,7 @@ const VENDOR_IMPLANT_OPTIONS = [
 
 export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
   upgrades,
+  ownedPals = [],
   effectiveGoalProfile,
   hasAnyBaseRainbowTrait,
 }) => {
@@ -61,10 +70,20 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
   const toggleVendorImplant = useAppStore((s) => s.toggleVendorImplant);
   const pinnedUpgradeIds = useAppStore((s) => s.pinnedUpgradeIds);
   const togglePinnedUpgrade = useAppStore((s) => s.togglePinnedUpgrade);
+  const comfortableZoneIds = useAppStore((s) => s.comfortableZoneIds);
 
   const [baseFilter, setBaseFilter] = useState<string>('all');
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+  const [catchZonesModalOpen, setCatchZonesModalOpen] = useState(false);
+
+  const ownedSpeciesIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of ownedPals) {
+      set.add(resolveSpecies(p.speciesId).id);
+    }
+    return set;
+  }, [ownedPals]);
 
   // Close mobile inspector drawer automatically if viewport widens to desktop (>= 1024px)
   useEffect(() => {
@@ -205,26 +224,45 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
         </div>
       </div>
 
-      {/* Pal Surgery Table & Permanent Implants Control Strip (compact 1-row accordion on mobile < md!) */}
+      {/* Pal Surgery Table, Comfortable Catch Zones & Base Filter Control Strip */}
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 md:p-4 space-y-3 md:space-y-0 md:flex md:flex-wrap md:items-center md:justify-between md:gap-3">
-        <div className="flex items-center justify-between gap-2 md:justify-start md:flex-wrap md:gap-3">
-          <button
-            type="button"
-            data-testid="lab-surgery-toggle"
-            aria-pressed={surgery.enabled}
-            onClick={() => setSurgeryEnabled(!surgery.enabled)}
-            className={`min-h-10 px-3 md:px-3.5 rounded-lg border text-xs font-mono-tabular font-semibold inline-flex items-center gap-1.5 md:gap-2 cursor-pointer transition-colors ${
-              surgery.enabled
-                ? 'border-[var(--sem-optimal-border)] bg-[var(--sem-optimal-soft)] text-[var(--sem-optimal)]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]'
-            }`}
-          >
-            <Wrench className="h-3.5 w-3.5 md:h-4 md:w-4 shrink-0" />
-            <span className="md:hidden">Surgery: {surgery.enabled ? 'AAN' : 'UIT'}</span>
-            <span className="hidden md:inline">
-              Pal Surgery Table: {surgery.enabled ? 'AAN (Tech Lv 38+)' : 'UIT'}
-            </span>
-          </button>
+        <div className="flex items-center justify-between gap-2 flex-wrap md:justify-start md:gap-2.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              data-testid="lab-surgery-toggle"
+              aria-pressed={surgery.enabled}
+              onClick={() => setSurgeryEnabled(!surgery.enabled)}
+              className={`min-h-10 px-3 md:px-3.5 rounded-lg border text-xs font-mono-tabular font-semibold inline-flex items-center gap-1.5 md:gap-2 cursor-pointer transition-colors ${
+                surgery.enabled
+                  ? 'border-[var(--sem-optimal-border)] bg-[var(--sem-optimal-soft)] text-[var(--sem-optimal)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]'
+              }`}
+            >
+              <Wrench className="h-3.5 w-3.5 md:h-4 md:w-4 shrink-0" />
+              <span className="md:hidden">Surgery: {surgery.enabled ? 'AAN' : 'UIT'}</span>
+              <span className="hidden md:inline">
+                Pal Surgery Table: {surgery.enabled ? 'AAN (Tech Lv 38+)' : 'UIT'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="open-catch-zones-btn"
+              aria-pressed={comfortableZoneIds.length > 0}
+              onClick={() => setCatchZonesModalOpen(true)}
+              className={`min-h-10 px-3 rounded-lg border text-xs font-mono-tabular font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                comfortableZoneIds.length > 0
+                  ? 'border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium-text)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                Vangzones{comfortableZoneIds.length > 0 ? ` (${comfortableZoneIds.length})` : ''}
+              </span>
+            </button>
+          </div>
 
           {/* Mobile Accordion Expander for Base Filters (+ Implants when Surgery ON) */}
           <button
@@ -232,7 +270,7 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
             data-testid="mobile-lab-filters-toggle"
             aria-expanded={mobileControlsOpen}
             onClick={() => setMobileControlsOpen((v) => !v)}
-            className="md:hidden min-h-10 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-xs font-mono-tabular text-[var(--text-primary)] inline-flex items-center gap-1.5 min-w-0 max-w-[60%] cursor-pointer"
+            className="md:hidden min-h-10 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-xs font-mono-tabular text-[var(--text-primary)] inline-flex items-center gap-1.5 min-w-0 max-w-full cursor-pointer"
           >
             <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--text-secondary)] shrink-0" />
             <span className="truncate">{mobileFiltersSummary}</span>
@@ -349,12 +387,22 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
               : 'Je huidige base-workers zitten al dicht tegen het maximum voor hun rol, of probeer de tab "Upgrade naar betere soort".'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {effectiveGoalProfile === 'achievable_now' && comfortableZoneIds.length === 0 && (
+              <button
+                type="button"
+                data-testid="empty-open-catch-zones"
+                onClick={() => setCatchZonesModalOpen(true)}
+                className="min-h-10 px-3.5 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+              >
+                <MapPin className="h-3.5 w-3.5" /> Vangzones kiezen
+              </button>
+            )}
             {effectiveGoalProfile === 'achievable_now' && (
               <button
                 type="button"
                 data-testid="empty-switch-endgame"
                 onClick={() => setUpgradeGoalProfile('endgame_bis')}
-                className="min-h-10 px-3.5 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+                className="min-h-10 px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:border-[var(--sem-paldium-border)] transition-colors"
               >
                 <Sparkles className="h-3.5 w-3.5" /> Bekijk Endgame BiS
               </button>
@@ -597,6 +645,12 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
           )}
         </Dialog.Portal>
       </Dialog.Root>
+      {/* Comfortable Catch Zones Selector Modal / Mobile Bottom-Sheet */}
+      <CatchZoneSelectorModal
+        open={catchZonesModalOpen}
+        onOpenChange={setCatchZonesModalOpen}
+        ownedSpeciesIds={ownedSpeciesIds}
+      />
     </div>
   );
 };
@@ -621,50 +675,59 @@ const UpgradeInspectorBody: React.FC<{
 
   return (
   <>
-    {/* Inspector Header with Pal Portraits (single compact row inside mobile drawer so Step 1 fits above the fold!) */}
+    {/* Inspector Header with Pal Portraits (compact 2-line mobile header: full slot visible + Step 1 above 844px fold!) */}
     {compactMobileHeader ? (
-      <div className="flex items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--border-subtle)]">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="flex items-center gap-1 shrink-0">
-            <PalAvatar
-              speciesId={activeOpp.currentPal.speciesId}
-              size="sm"
-              isAlpha={activeOpp.currentPal.isAlpha}
-              isLucky={activeOpp.currentPal.isLucky}
-            />
-            {activeOpp.targetSpeciesId !== activeOpp.currentPal.speciesId && (
-              <>
-                <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                <PalAvatar speciesId={activeOpp.targetSpeciesId} size="sm" />
-              </>
-            )}
-          </div>
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center gap-1 text-xs text-[var(--text-secondary)] truncate">
-              <WorkIcon role={activeOpp.role} size={12} />
-              <span className="truncate">{activeOpp.roleLabel}</span>
+      <div className="space-y-1.5 pb-2.5 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1 shrink-0">
+              <PalAvatar
+                speciesId={activeOpp.currentPal.speciesId}
+                size="sm"
+                isAlpha={activeOpp.currentPal.isAlpha}
+                isLucky={activeOpp.currentPal.isLucky}
+              />
+              {activeOpp.targetSpeciesId !== activeOpp.currentPal.speciesId && (
+                <>
+                  <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                  <PalAvatar speciesId={activeOpp.targetSpeciesId} size="sm" />
+                </>
+              )}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-mono-tabular text-[var(--text-muted)]">
-              <span className="truncate">{activeOpp.currentPal.location.label}</span>
-              <span className="inline-flex items-center gap-0.5 shrink-0">
-                {targetSp.elements.map((el) => (
-                  <ElementBadge key={el} element={el} size="xs" />
-                ))}
+            <span className="inline-flex items-center gap-0.5 shrink-0">
+              {targetSp.elements.map((el) => (
+                <ElementBadge key={el} element={el} size="xs" />
+              ))}
+            </span>
+          </div>
+
+          <div className="text-right shrink-0">
+            <div
+              className="leading-tight whitespace-nowrap inline-flex items-baseline gap-1"
+              style={{ color: 'var(--sem-optimal)' }}
+            >
+              <span className="font-mono-tabular text-base font-bold">
+                {formatRoiGain(activeOpp.roiGainPct)}
               </span>
+              <span className="font-sans text-xs font-semibold">output</span>
+            </div>
+            <div className="font-mono-tabular text-[10px] text-[var(--text-muted)] whitespace-nowrap">
+              {activeOpp.currentScore.totalScore.toFixed(1)} → {activeOpp.projectedScore.toFixed(1)} score
             </div>
           </div>
         </div>
 
-        <div className="text-right shrink-0">
-          <div
-            className="font-mono-tabular text-base font-bold whitespace-nowrap leading-tight"
-            style={{ color: 'var(--sem-optimal)' }}
+        <div className="flex items-center justify-between gap-2 text-xs min-w-0">
+          <div className="inline-flex items-center gap-1 text-[var(--text-secondary)] min-w-0">
+            <WorkIcon role={activeOpp.role} size={12} />
+            <span className="truncate">{activeOpp.roleLabel}</span>
+          </div>
+          <span
+            data-testid="mobile-inspector-location"
+            className="font-mono-tabular text-[11px] text-[var(--text-primary)] whitespace-nowrap shrink-0"
           >
-            {formatRoiGain(activeOpp.roiGainPct, 'output')}
-          </div>
-          <div className="font-mono-tabular text-[10px] text-[var(--text-muted)] whitespace-nowrap">
-            {activeOpp.currentScore.totalScore.toFixed(1)} → {activeOpp.projectedScore.toFixed(1)}
-          </div>
+            {activeOpp.currentPal.location.label}
+          </span>
         </div>
       </div>
     ) : (
@@ -951,6 +1014,111 @@ const UpgradeInspectorBody: React.FC<{
         </div>
       )}
 
+      {/* Direct Catch Box (0 eggs! From user-selected comfortable zones) */}
+      {activeOpp.catchSource &&
+        (activeOpp.routeType === 'direct_catch' ||
+          activeOpp.routeType === 'direct_catch_plus_surgery') && (
+          <div className="space-y-3">
+            <div
+              data-testid="direct-catch-callout"
+              className="rounded-lg border p-4 space-y-2.5"
+              style={{
+                backgroundColor: 'var(--sem-paldium-soft)',
+                borderColor: 'var(--sem-paldium-border)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="font-display font-semibold text-sm inline-flex items-center gap-2 text-[var(--sem-paldium-text)]">
+                  <MapPin className="h-4 w-4 shrink-0" />
+                  <span>Stap 1: Vang {activeOpp.targetSpeciesName}</span>
+                  <PalAvatar speciesId={activeOpp.targetSpeciesId} size="xs" />
+                </div>
+                <span className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--sem-paldium-border)] text-[var(--sem-paldium-text)]">
+                  0 EIEREN · DIRECT VANGEN
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 font-mono-tabular text-[11px]">
+                <span className="px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold">
+                  {activeOpp.catchSource.zoneName}
+                  {activeOpp.catchSource.areaHint ? ` · ${activeOpp.catchSource.areaHint}` : ''}
+                </span>
+                <span className="px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                  {activeOpp.catchSource.minLevel === activeOpp.catchSource.maxLevel
+                    ? `Lv ${activeOpp.catchSource.minLevel}`
+                    : `Lv ${activeOpp.catchSource.minLevel}–${activeOpp.catchSource.maxLevel}`}
+                </span>
+                {activeOpp.catchSource.kind === 'alpha' ? (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-semibold"
+                    style={{
+                      backgroundColor: 'var(--sem-gold-soft)',
+                      color: 'var(--sem-gold)',
+                    }}
+                  >
+                    <Crown className="h-3 w-3" /> Alpha Boss
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                    Wild spawn
+                  </span>
+                )}
+                {activeOpp.catchSource.availability === 'night' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                    <Moon className="h-3 w-3" /> Alleen &apos;s nachts
+                  </span>
+                )}
+                {activeOpp.catchSource.availability === 'day' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                    <Sun className="h-3 w-3" /> Alleen overdag
+                  </span>
+                )}
+                {activeOpp.catchSource.mapCoords && (
+                  <CoordPill
+                    label={`(${activeOpp.catchSource.mapCoords.x}, ${activeOpp.catchSource.mapCoords.y})`}
+                    size="sm"
+                  />
+                )}
+              </div>
+
+              <p className="text-xs text-[var(--text-primary)] leading-relaxed">
+                {activeOpp.routeType === 'direct_catch_plus_surgery'
+                  ? `Vang direct een ${activeOpp.targetSpeciesName} in deze comfortabele zone (0 eieren!) en werk hem daarna in 20 seconden af op de Pal Surgery Table.`
+                  : `Vang direct een ${activeOpp.targetSpeciesName} in deze comfortabele zone en plaats hem direct op je base — geen fokstappen nodig.`}
+              </p>
+            </div>
+
+            {activeOpp.surgeryTraitsToApply.length > 0 && (
+              <div
+                className="rounded-lg border p-3.5 flex items-start gap-2.5"
+                style={{
+                  backgroundColor: 'var(--sem-optimal-soft)',
+                  borderColor: 'var(--sem-optimal-border)',
+                }}
+              >
+                <Wrench
+                  className="h-4 w-4 shrink-0 mt-0.5"
+                  style={{ color: 'var(--sem-optimal)' }}
+                />
+                <div className="text-xs space-y-1">
+                  <div className="font-semibold" style={{ color: 'var(--sem-optimal)' }}>
+                    Stap 2 · ⚡ Surgery Table Finish (20 sec)
+                  </div>
+                  <div className="text-[var(--text-primary)]">
+                    Zet de gevangen {activeOpp.targetSpeciesName} direct op de Pal Surgery Table en implanteer:{' '}
+                    <strong>
+                      {activeOpp.surgeryTraitsToApply
+                        .map((id) => resolvePassive(id).name)
+                        .join(', ')}
+                    </strong>
+                    .
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
       {/* Breeding Steps (1-Step or 2-Step Cross-Species) */}
       {activeOpp.steps.length > 0 && (
         <div className="space-y-3">
@@ -1090,7 +1258,8 @@ const UpgradeInspectorBody: React.FC<{
             <strong style={{ color: 'var(--sem-action)' }}>
               Applied Work Suitability Books gedetecteerd ({activeOpp.appliedBooksDetail})
             </strong>{' '}
-            — Boekjes gaan verloren als je deze worker vervangt door een nieuw gefokte Pal. Overweeg eerst een Pal Surgery Table fix op de huidige Pal.
+            — Boekjes gaan verloren als je deze worker vervangt door een nieuw{' '}
+            {activeOpp.catchSource ? 'gevangen' : 'gefokte'} Pal. Overweeg eerst een Pal Surgery Table fix op de huidige Pal.
           </div>
         </div>
       )}
@@ -1135,6 +1304,36 @@ const RouteBadge: React.FC<{ opp: EasyUpgradeOpportunity }> = ({ opp }) => {
       </span>
     );
   }
+  if (
+    opp.routeType === 'direct_catch' ||
+    opp.routeType === 'direct_catch_plus_surgery' ||
+    opp.routeType === 'catch_1parent_breed_pure' ||
+    opp.routeType === 'catch_1parent_breed_plus_surgery'
+  ) {
+    const isDirect =
+      opp.routeType === 'direct_catch' || opp.routeType === 'direct_catch_plus_surgery';
+    const label =
+      opp.routeType === 'direct_catch_plus_surgery'
+        ? 'Direct Vangen + Surgery'
+        : opp.routeType === 'direct_catch'
+          ? 'Direct Vangen (0 eieren)'
+          : opp.routeType === 'catch_1parent_breed_plus_surgery'
+            ? 'Vang 1 + Breed + Surgery'
+            : 'Vang 1 Ouder + Breed';
+    return (
+      <span
+        data-testid="route-badge-catch"
+        className="inline-flex items-center gap-1 font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded border"
+        style={{
+          backgroundColor: 'var(--sem-paldium-soft)',
+          borderColor: 'var(--sem-paldium-border)',
+          color: 'var(--sem-paldium-text)',
+        }}
+      >
+        {isDirect ? <MapPin className="h-3 w-3" /> : <Compass className="h-3 w-3" />} {label}
+      </span>
+    );
+  }
   if (opp.routeType === 'missing_trait') {
     const label =
       opp.missingFromCollectionTraits.length > 0 ? 'Trait ontbreekt' : 'Geen fokroute';
@@ -1170,9 +1369,80 @@ const RouteBadge: React.FC<{ opp: EasyUpgradeOpportunity }> = ({ opp }) => {
 const ParentCard: React.FC<{
   parent:
     | ParsedPal
-    | { syntheticFromStep: 1; speciesId: string; speciesName: string; neededTraits: string[] };
+    | { syntheticFromStep: 1; speciesId: string; speciesName: string; neededTraits: string[] }
+    | { wildCatch: CatchSourceInfo };
   slotLabel: string;
 }> = ({ parent, slotLabel }) => {
+  if ('wildCatch' in parent) {
+    const wc = parent.wildCatch;
+    return (
+      <div
+        data-testid="wild-catch-parent-card"
+        className="rounded-md border border-dashed p-3 flex items-start gap-2.5"
+        style={{
+          backgroundColor: 'var(--sem-paldium-soft)',
+          borderColor: 'var(--sem-paldium-border)',
+        }}
+      >
+        <PalAvatar speciesId={wc.speciesId} size="sm" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="font-mono-tabular text-[10px] uppercase font-semibold text-[var(--sem-paldium-text)] inline-flex items-center gap-1">
+              <MapPin className="h-3 w-3" /> {slotLabel} · Vang in het wild
+            </span>
+            {wc.mapCoords && (
+              <CoordPill label={`(${wc.mapCoords.x}, ${wc.mapCoords.y})`} size="sm" />
+            )}
+          </div>
+
+          <div className="font-display font-semibold text-sm text-[var(--text-primary)] flex items-center gap-1.5 flex-wrap">
+            <span className="truncate">{wc.speciesName}</span>
+            {wc.neededGender && (
+              <span
+                data-testid="wild-catch-needed-gender"
+                className="font-mono-tabular text-[11px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--sem-paldium-border)] text-[var(--sem-paldium-text)]"
+              >
+                Vang {wc.neededGender === 'Male' ? '♂' : '♀'}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 font-mono-tabular text-[10px]">
+            <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+              {wc.zoneName}
+              {wc.areaHint ? ` · ${wc.areaHint}` : ''}
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+              {wc.minLevel === wc.maxLevel ? `Lv ${wc.minLevel}` : `Lv ${wc.minLevel}–${wc.maxLevel}`}
+            </span>
+            {wc.kind === 'alpha' && (
+              <span
+                className="px-1.5 py-0.5 rounded font-semibold"
+                style={{ backgroundColor: 'var(--sem-gold-soft)', color: 'var(--sem-gold)' }}
+              >
+                Alpha
+              </span>
+            )}
+            {wc.availability === 'night' && (
+              <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                Alleen &apos;s nachts
+              </span>
+            )}
+            {wc.availability === 'day' && (
+              <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                Alleen overdag
+              </span>
+            )}
+          </div>
+
+          <div className="text-[11px] text-[var(--text-secondary)] italic">
+            Wilde vangst (0 gegarandeerde passives)
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if ('syntheticFromStep' in parent) {
     return (
       <div className="rounded-md border border-dashed border-[var(--sem-action-border)] bg-[var(--bg-surface)] p-3 flex items-start gap-2.5">

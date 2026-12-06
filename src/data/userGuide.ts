@@ -203,6 +203,14 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
           'Werk de lijst van boven naar beneden af: uitvoerbare routes staan altijd bovenaan en zijn gerangschikt op de hoogste output-winst (ROI).',
       },
       {
+        title: 'Comfortabele Vangzones (Direct Vangen & Vang 1 + Breed)',
+        badge: 'Nieuw',
+        whatItDoes:
+          'Met de knop "Vangzones" in Easy Upgrade kies je met 1 klik de regio’s waar je comfortabel Pals kunt vangen (bijv. Tot Lv 20, Tot Lv 35 of losse eilanden). De optimizer rekent die soorten dan mee als "Direct Vangen (0 eieren)" of "Vang 1 Ouder + Breed" inclusief exacte zone, level, dag/nacht-melding, kaartcoördinaat en gewenst geslacht.',
+        whenToUse:
+          'Handig zodra je sterker wordt en nieuwe gebieden vrijspeelt: over-leveled Alpha-bosses blijven netjes in aparte Alpha-tiers zodat lage zones altijd realistisch blijven.',
+      },
+      {
         title: 'Applied Work Suitability Books Waarschuwing',
         badge: 'Veiligheid',
         whatItDoes:

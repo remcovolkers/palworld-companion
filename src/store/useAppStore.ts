@@ -8,6 +8,7 @@ import {
   type BaseModuleKey,
 } from '../data/baseTemplates';
 import { createDemoSaveSnapshot } from '../data/demoSave';
+import { sanitizeComfortableZoneIds } from '../data/catchZones';
 import { canonicalPassiveId, WORK_TYPE_LABELS } from '../data/registry';
 import {
   isPlaceholderBaseName,
@@ -49,6 +50,7 @@ export interface AppState {
   checkedSwapIds: string[];
   appliedSwapIds: string[];
   pinnedUpgradeIds: string[];
+  comfortableZoneIds: string[];
 
   // --- UI Slice ---
   activeTab: ActiveTab;
@@ -102,6 +104,8 @@ export interface AppState {
   applySelectedSwaps: (swapIds: string[]) => void;
   resetAppliedSwaps: () => void;
   togglePinnedUpgrade: (upgradeId: string) => void;
+  toggleComfortableZone: (zoneId: string) => void;
+  setComfortableZoneIds: (zoneIds: string[]) => void;
 
   // UI navigation
   setActiveTab: (tab: ActiveTab) => void;
@@ -347,6 +351,7 @@ export const useAppStore = create<AppState>()(
       checkedSwapIds: [],
       appliedSwapIds: [],
       pinnedUpgradeIds: [],
+      comfortableZoneIds: [],
 
       activeTab: 'bases',
       theme: 'dark',
@@ -781,6 +786,24 @@ export const useAppStore = create<AppState>()(
           };
         }),
 
+      toggleComfortableZone: (zoneId) =>
+        set((state) => {
+          const clean = sanitizeComfortableZoneIds([zoneId]);
+          if (clean.length === 0) return state;
+          const id = clean[0]!;
+          const exists = state.comfortableZoneIds.includes(id);
+          return {
+            comfortableZoneIds: exists
+              ? state.comfortableZoneIds.filter((z) => z !== id)
+              : [...state.comfortableZoneIds, id],
+          };
+        }),
+
+      setComfortableZoneIds: (zoneIds) =>
+        set({
+          comfortableZoneIds: sanitizeComfortableZoneIds(zoneIds),
+        }),
+
       setActiveTab: (tab) => set({ activeTab: tab }),
 
       toggleTheme: () =>
@@ -820,6 +843,7 @@ export const useAppStore = create<AppState>()(
             surgery: s.surgery,
             appliedSwapIds: s.appliedSwapIds,
             pinnedUpgradeIds: s.pinnedUpgradeIds,
+            comfortableZoneIds: s.comfortableZoneIds,
             selectedPlayerUid: s.selectedPlayerUid,
             includeGuildPals: s.includeGuildPals,
             upgradeGoalProfile: s.upgradeGoalProfile,
@@ -850,7 +874,11 @@ export const useAppStore = create<AppState>()(
           throw new Error('Ongeldig .palcomp.json snapshot bestand (pals/bases ontbreken).');
         }
         const snap = sanitizeSaveSnapshot(rawSnap as SaveSnapshot);
-        await idbSet(SNAPSHOT_IDB_KEY, snap).catch(() => undefined);
+        try {
+          await idbSet(SNAPSHOT_IDB_KEY, snap);
+        } catch {
+          // Ignore IDB quota/private-mode/SSR errors gracefully
+        }
 
         const cfg = (parsed.config ?? {}) as Record<string, unknown>;
         set((state) => {
@@ -875,6 +903,9 @@ export const useAppStore = create<AppState>()(
           pinnedUpgradeIds: Array.isArray(cfg.pinnedUpgradeIds)
             ? (cfg.pinnedUpgradeIds as string[])
             : [],
+          comfortableZoneIds: Array.isArray(cfg.comfortableZoneIds)
+            ? sanitizeComfortableZoneIds(cfg.comfortableZoneIds)
+            : state.comfortableZoneIds,
           selectedPlayerUid:
             typeof cfg.selectedPlayerUid === 'string' ? cfg.selectedPlayerUid : snap.players[0]?.playerUid ?? null,
           includeGuildPals:
@@ -907,6 +938,9 @@ export const useAppStore = create<AppState>()(
               : rec.bases;
           rec.bases = sanitizePersistedBases(flagged, null);
         }
+        if (Array.isArray(rec.comfortableZoneIds)) {
+          rec.comfortableZoneIds = sanitizeComfortableZoneIds(rec.comfortableZoneIds);
+        }
         return rec as AppState;
       },
       partialize: (state) => ({
@@ -919,6 +953,7 @@ export const useAppStore = create<AppState>()(
         checkedSwapIds: state.checkedSwapIds,
         appliedSwapIds: state.appliedSwapIds,
         pinnedUpgradeIds: state.pinnedUpgradeIds,
+        comfortableZoneIds: state.comfortableZoneIds,
         selectedPlayerUid: state.selectedPlayerUid,
         includeGuildPals: state.includeGuildPals,
         upgradeGoalProfile: state.upgradeGoalProfile,

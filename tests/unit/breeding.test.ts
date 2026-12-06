@@ -5,7 +5,9 @@ import { getAchievableTargetTraits } from '../../src/engines/workScore';
 import { optimizeMultiBase } from '../../src/engines/baseOptimizer';
 import { createBaseFromTemplate } from '../../src/data/baseTemplates';
 import { createDemoSaveSnapshot } from '../../src/data/demoSave';
+import { ALL_CATCH_ZONES, CATCH_ZONE_PRESETS, resolveCatchableSpeciesMap } from '../../src/data/catchZones';
 import { ALL_SPECIES } from '../../src/data/registry';
+import { useAppStore } from '../../src/store/useAppStore';
 import type { ParsedPal } from '../../src/types/palworld';
 
 describe('Breeding Math & Easy Upgrade Solver', () => {
@@ -1019,10 +1021,12 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
               parentPoolTraits.add(p);
             });
           }
-          step.parentB.passives.forEach((p) => {
-            stepParentTraits.add(p);
-            parentPoolTraits.add(p);
-          });
+          if (!('wildCatch' in step.parentB)) {
+            step.parentB.passives.forEach((p) => {
+              stepParentTraits.add(p);
+              parentPoolTraits.add(p);
+            });
+          }
 
           // Every target trait on a step's child MUST actually exist on Parent A or Parent B of that step!
           for (const childTrait of step.targetTraitsOnChild) {
@@ -1086,5 +1090,328 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
     expect(nocOpp!.routeType).toBe('instant_surgery');
     expect(nocOpp!.targetTraits).toContain('Nocturnal');
     expect(nocOpp!.targetTraits).not.toContain('Vampire');
+  });
+
+  it('validates catchZones dataset integrity (0 over-leveled leaks in starter zones, clean World Tree coords, Broncherry Aqua in High-Level Verdant Brook)', () => {
+    expect(ALL_CATCH_ZONES.length).toBeGreaterThanOrEqual(14);
+    const windswept = ALL_CATCH_ZONES.find((z) => z.id === 'windswept_hills')!;
+    expect(windswept).toBeDefined();
+    // Starter zone must NEVER leak Lv 38 Alpha Mammorest or Lv 55 Dupin
+    expect(windswept.spawns.every((s) => s.minLv <= 20)).toBe(true);
+
+    const worldTree = ALL_CATCH_ZONES.find((z) => z.id === 'world_tree')!;
+    expect(worldTree).toBeDefined();
+    // Raw 6-digit UE tree coordinates must be omitted
+    expect(worldTree.spawns.every((s) => s.x === undefined && s.y === undefined)).toBe(true);
+
+    const allMap = resolveCatchableSpeciesMap(ALL_CATCH_ZONES.map((z) => z.id));
+    expect(allMap.size).toBeGreaterThanOrEqual(270);
+
+    const highMap = resolveCatchableSpeciesMap(['overworld_alphas_high']);
+    const broncherryAqua = highMap.get('SakuraSaurus_Water');
+    expect(broncherryAqua).toBeDefined();
+    expect(broncherryAqua!.areaHint).toBe('Verdant Brook');
+    expect(broncherryAqua!.minLevel).toBeGreaterThanOrEqual(46);
+  });
+
+  it('recommends 1-op-1 Direct Catch (+ optional Surgery) for catchable species in selected zones and respects the free-Palbox guard', () => {
+    const celaray: ParsedPal = {
+      instanceId: 'dc-celaray',
+      speciesId: 'FlyingManta', // Watering Lv 1
+      gender: 'Female',
+      level: 14,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-dc', baseName: 'Base 2', slot: 1, label: 'Base 2 · S.01' },
+    };
+    const baseDc = createBaseFromTemplate('custom', 1, 'cfg-dc', 'b-dc');
+    baseDc.freeWorkerRequirements = { 'dc-celaray': ['watering'] };
+
+    // 1. With 0 zones selected -> 0 upgrades (cannot breed from single Celaray)
+    const optEmpty = optimizeMultiBase([baseDc], [celaray], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    expect(
+      computeEasyUpgrades(optEmpty.bases, [celaray], {
+        mode: 'better_species',
+        goalProfile: 'achievable_now',
+        nightMode247: true,
+        surgery: { enabled: false, unlockedVendorImplants: [] },
+        comfortableZoneIds: [],
+      }),
+    ).toHaveLength(0);
+
+    // 2. Enable High-Level Overworld zone (contains wild Broncherry Aqua Lv 51-55 @ Verdant Brook) -> Direct Catch!
+    const directCatchUpgrades = computeEasyUpgrades(optEmpty.bases, [celaray], {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+      comfortableZoneIds: ['overworld_alphas_high'],
+    });
+    const dcOpp = directCatchUpgrades.find((u) => u.currentPal.instanceId === 'dc-celaray');
+    expect(dcOpp).toBeDefined();
+    expect(dcOpp!.routeType).toBe('direct_catch');
+    expect(dcOpp!.steps).toHaveLength(0);
+    expect(dcOpp!.catchSource).toBeDefined();
+    expect(dcOpp!.targetTraits).toEqual([]);
+    expect(dcOpp!.roiGainPct).toBeGreaterThanOrEqual(10);
+
+    // 3. With Surgery ON -> direct_catch_plus_surgery!
+    const directSurgUpgrades = computeEasyUpgrades(optEmpty.bases, [celaray], {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+      comfortableZoneIds: ['overworld_alphas_high'],
+    });
+    const dcSurgOpp = directSurgUpgrades.find((u) => u.currentPal.instanceId === 'dc-celaray');
+    expect(dcSurgOpp).toBeDefined();
+    expect(dcSurgOpp!.routeType).toBe('direct_catch_plus_surgery');
+    expect(dcSurgOpp!.surgeryTraitsToApply.length).toBeGreaterThan(0);
+
+    // 4. Free-Palbox guard: if a clean copy of that exact target species sits FREE in Palbox, do NOT suggest direct_catch for it!
+    const targetSpId = dcOpp!.targetSpeciesId;
+    const freeCopyInPalbox: ParsedPal = {
+      ...celaray,
+      instanceId: 'free-copy-pb',
+      speciesId: targetSpId,
+      location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+    };
+    const optWithFree = optimizeMultiBase([baseDc], [celaray, freeCopyInPalbox], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const upgradesWithFree = computeEasyUpgrades(optWithFree.bases, [celaray, freeCopyInPalbox], {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+      comfortableZoneIds: ['overworld_alphas_high'],
+    });
+    const dcSameSpeciesWithFree = upgradesWithFree.find(
+      (u) =>
+        u.currentPal.instanceId === 'dc-celaray' &&
+        u.targetSpeciesId === targetSpId &&
+        u.routeType === 'direct_catch',
+    );
+    expect(dcSameSpeciesWithFree).toBeUndefined();
+
+    // 5. Conversely, if the ONLY copy of targetSpId is busy on ANOTHER base, direct_catch IS still allowed!
+    const busyCopyOnOtherBase: ParsedPal = {
+      ...freeCopyInPalbox,
+      instanceId: 'busy-copy-b1',
+      location: { type: 'base', baseId: 'other-base', baseName: 'Base 1', slot: 1, label: 'Base 1 · S.01' },
+    };
+    const optWithBusy = optimizeMultiBase([baseDc], [celaray, busyCopyOnOtherBase], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const upgradesWithBusy = computeEasyUpgrades(optWithBusy.bases, [celaray, busyCopyOnOtherBase], {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+      comfortableZoneIds: ['overworld_alphas_high'],
+    });
+    const dcSameSpeciesWithBusy = upgradesWithBusy.find(
+      (u) =>
+        u.currentPal.instanceId === 'dc-celaray' &&
+        u.targetSpeciesId === targetSpId &&
+        u.routeType === 'direct_catch',
+    );
+    expect(dcSameSpeciesWithBusy).toBeDefined();
+  });
+
+  it('unlocks Catch 1 Wild Parent + 1-Step Breed (unique combo Broncherry + wild Fuack -> Broncherry Aqua) with neededGender and strict trait provenance', () => {
+    const celaray: ParsedPal = {
+      instanceId: 'cb-celaray',
+      speciesId: 'FlyingManta', // Watering Lv 1
+      gender: 'Female',
+      level: 14,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-cb', baseName: 'Base 2', slot: 1, label: 'Base 2 · S.01' },
+    };
+    // Player owns a Male Broncherry with Artisan in Palbox, and enables ONLY Windswept Hills (Lv 1-18, where Fuack spawns wild!)
+    const ownedBroncherry: ParsedPal = {
+      ...celaray,
+      instanceId: 'cb-broncherry',
+      speciesId: 'SakuraSaurus',
+      gender: 'Male',
+      passives: ['CraftSpeed_up2'], // Artisan
+      location: { type: 'palbox', page: 2, slot: 23, label: 'P.2 · S.23' },
+    };
+
+    const baseCb = createBaseFromTemplate('custom', 1, 'cfg-cb', 'b-cb');
+    baseCb.freeWorkerRequirements = { 'cb-celaray': ['watering'] };
+
+    const opt = optimizeMultiBase([baseCb], [celaray, ownedBroncherry], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    const upgrades = computeEasyUpgrades(opt.bases, [celaray, ownedBroncherry], {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+      comfortableZoneIds: ['windswept_hills'],
+    });
+
+    const opp = upgrades.find((u) => u.currentPal.instanceId === 'cb-celaray');
+    expect(opp).toBeDefined();
+    expect(opp!.targetSpeciesId).toBe('SakuraSaurus_Water'); // Broncherry Aqua!
+    expect(opp!.routeType).toBe('catch_1parent_breed_pure');
+    expect(opp!.steps).toHaveLength(1);
+    const step = opp!.steps[0]!;
+    expect(step.isUniqueCombo).toBe(true);
+    expect('wildCatch' in step.parentB).toBe(true);
+    if ('wildCatch' in step.parentB) {
+      expect(step.parentB.wildCatch.speciesId).toBe('BluePlatypus'); // Fuack
+      expect(step.parentB.wildCatch.zoneId).toBe('windswept_hills');
+      expect(step.parentB.wildCatch.neededGender).toBe('Female'); // Opposite of owned Broncherry (Male)!
+    }
+    // Strict provenance: Artisan carried by owned Broncherry; wild Fuack contributes 0 fake passives
+    expect(opp!.targetTraits).toEqual(['CraftSpeed_up2']);
+    expect(opp!.suitabilityJumpLabel).toBe('Watering Lv 1 → Lv 5');
+
+    // P1 regression: even when Pal Surgery Table is ON, neededGender MUST still be populated so player doesn't waste a Pal Reverser!
+    const upgradesWithSurgery = computeEasyUpgrades(opt.bases, [celaray, ownedBroncherry], {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+      comfortableZoneIds: ['windswept_hills'],
+    });
+    const oppSurg = upgradesWithSurgery.find((u) => u.currentPal.instanceId === 'cb-celaray');
+    expect(oppSurg).toBeDefined();
+    expect(oppSurg!.routeType).toBe('catch_1parent_breed_plus_surgery');
+    const stepSurg = oppSurg!.steps[0]!;
+    expect('wildCatch' in stepSurg.parentB).toBe(true);
+    if ('wildCatch' in stepSurg.parentB) {
+      expect(stepSurg.parentB.wildCatch.neededGender).toBe('Female');
+    }
+  });
+
+  it('enforces Ranch same-drop & multi-skill AND filter across all catch zones, persists comfortableZoneIds in store/JSON, and stays <150ms on 1,500 Pals with all zones enabled', async () => {
+    const mozzarina: ParsedPal = {
+      instanceId: 'cz-mozz',
+      speciesId: 'CowPal', // Milk only
+      gender: 'Female',
+      level: 20,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-cz', baseName: 'Zone Base', slot: 1, label: 'Zone Base · S.01' },
+    };
+    const incineram: ParsedPal = {
+      ...mozzarina,
+      instanceId: 'cz-incin',
+      speciesId: 'Baphomet',
+      gender: 'Male',
+      location: { type: 'base', baseId: 'b-cz', baseName: 'Zone Base', slot: 2, label: 'Zone Base · S.02' },
+    };
+    const allZoneIds = ALL_CATCH_ZONES.map((z) => z.id);
+    const baseCz = createBaseFromTemplate('custom', 1, 'cfg-cz', 'b-cz');
+    baseCz.freeWorkerRequirements = {
+      'cz-mozz': ['farming'],
+      'cz-incin': ['mining', 'kindling'],
+    };
+
+    const opt = optimizeMultiBase([baseCz], [mozzarina, incineram], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const allZoneUpgrades = computeEasyUpgrades(opt.bases, [mozzarina, incineram], {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+      comfortableZoneIds: allZoneIds,
+    });
+
+    // Mozzarina (Milk) must NEVER be offered a non-Milk species from any catch zone
+    expect(allZoneUpgrades.find((u) => u.currentPal.instanceId === 'cz-mozz')).toBeUndefined();
+    // Incineram (Mining + Kindling) must ONLY upgrade to a species that has BOTH Mining AND Kindling!
+    const incinOpp = allZoneUpgrades.find((u) => u.currentPal.instanceId === 'cz-incin');
+    expect(incinOpp).toBeDefined();
+    const targetSp = ALL_SPECIES.find((s) => s.id === incinOpp!.targetSpeciesId)!;
+    expect(targetSp.workSuitabilities.mining ?? 0).toBeGreaterThan(0);
+    expect(targetSp.workSuitabilities.kindling ?? 0).toBeGreaterThan(0);
+
+    // Store & portable JSON round-trip (sanitizes invalid IDs)
+    const store = useAppStore.getState();
+    await store.loadDemoSave();
+    useAppStore.getState().setComfortableZoneIds(['windswept_hills', 'invalid_zone_id', 'bamboo_groves']);
+    expect(useAppStore.getState().comfortableZoneIds).toEqual(['windswept_hills', 'bamboo_groves']);
+    useAppStore.getState().toggleComfortableZone('bamboo_groves');
+    expect(useAppStore.getState().comfortableZoneIds).toEqual(['windswept_hills']);
+
+    const exported = useAppStore.getState().exportPortableJson();
+    useAppStore.getState().setComfortableZoneIds([]);
+    expect(useAppStore.getState().comfortableZoneIds).toEqual([]);
+    await useAppStore.getState().importPortableJson(exported);
+    expect(useAppStore.getState().comfortableZoneIds).toEqual(['windswept_hills']);
+    useAppStore.getState().setComfortableZoneIds([]);
+
+    // 1,500-Pal performance benchmark with ALL 15 catch zones enabled (< 150ms!)
+    const demo = createDemoSaveSnapshot();
+    const largePool: ParsedPal[] = [...demo.pals];
+    const poolIds = ['Anubis', 'BlackMetalDragon', 'Kitsunebi', 'SheepBall', 'DrillGame', 'HadesBird', 'Umihebi'];
+    while (largePool.length < 1500) {
+      const i = largePool.length;
+      largePool.push({
+        instanceId: `cz-perf-${i}`,
+        speciesId: poolIds[i % poolIds.length]!,
+        gender: i % 2 === 0 ? 'Male' : 'Female',
+        level: 30 + (i % 25),
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: i % 5,
+        workSpeedSoulRank: 0,
+        passives: i % 17 === 0 ? ['CraftSpeed_up3'] : ['CraftSpeed_up1'],
+        appliedBooks: {},
+        location: { type: 'palbox', page: Math.floor(i / 30) + 1, slot: (i % 30) + 1, label: `P.${Math.floor(i / 30) + 1} · S.${(i % 30) + 1}` },
+      });
+    }
+    const perfBases = [
+      createBaseFromTemplate('main_production', 1, 'b-main', 'save-base-main-01'),
+      createBaseFromTemplate('mining', 2, 'b-mining', 'save-base-mining-02'),
+      createBaseFromTemplate('farm_breed_ranch', 3, 'b-farm', 'save-base-farm-03'),
+    ];
+    const t0 = performance.now();
+    const perfOpt = optimizeMultiBase(perfBases, largePool, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const perfUpgrades = computeEasyUpgrades(perfOpt.bases, largePool, {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+      comfortableZoneIds: CATCH_ZONE_PRESETS.find((p) => p.id === 'all')!.zoneIds,
+    });
+    const elapsed = performance.now() - t0;
+    expect(perfUpgrades.length).toBeGreaterThan(0);
+    expect(elapsed).toBeLessThan(150);
   });
 });

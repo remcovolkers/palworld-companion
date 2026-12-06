@@ -1,3 +1,4 @@
+import { resolveCatchableSpeciesMap } from '../data/catchZones';
 import {
   ALL_SPECIES,
   areRanchDropsCompatible,
@@ -22,6 +23,7 @@ import type {
   BaseOptimizationResult,
   BaseRoleType,
   BreedingStep,
+  CatchSourceInfo,
   EasyUpgradeOpportunity,
   ParsedPal,
   SurgeryConfig,
@@ -37,6 +39,7 @@ export interface EasyUpgradeOptions {
   nightMode247: boolean;
   surgery: SurgeryConfig;
   customDesiredTraits?: string[];
+  comfortableZoneIds?: string[];
   maxResults?: number;
 }
 
@@ -56,11 +59,20 @@ interface SpeciesGenderStats {
   unknown: number;
 }
 
+interface CatchPlusBreedPair {
+  ownedSpecies: string;
+  wildSpecies: string;
+  isUniqueCombo: boolean;
+}
+
 interface ReachabilityIndex {
   ownedStats: Map<string, SpeciesGenderStats>;
   directBreedable: Set<string>;
   twoStepBreedable: Set<string>;
   validDirectPairsByChild: Map<string, BreedingRecipe[]>;
+  catchableMap: Map<string, CatchSourceInfo>;
+  catchPlusBreedByChild: Map<string, CatchPlusBreedPair[]>;
+  freePalboxBySpecies: Map<string, ParsedPal[]>;
 }
 
 function getTraitBitmask(
@@ -177,8 +189,14 @@ function canPairSpecies(
  * When `strictGender` is true (e.g. `Haalbaar Nu` with `Pal Surgery Table: UIT`), only gender-compatible
  * Step 1 pairs are considered reachable — guaranteeing 0 unreachable endgame Pals and 0 Pal Reverser dead-ends.
  */
-function buildReachabilityIndex(ownedPals: ParsedPal[], strictGender: boolean): ReachabilityIndex {
+function buildReachabilityIndex(
+  ownedPals: ParsedPal[],
+  strictGender: boolean,
+  comfortableZoneIds?: readonly string[],
+): ReachabilityIndex {
   const ownedStats = new Map<string, SpeciesGenderStats>();
+  const freePalboxBySpecies = new Map<string, ParsedPal[]>();
+
   for (const p of ownedPals) {
     const spId = resolveSpecies(p.speciesId).id;
     let stat = ownedStats.get(spId);
@@ -190,6 +208,16 @@ function buildReachabilityIndex(ownedPals: ParsedPal[], strictGender: boolean): 
     if (p.gender === 'Male') stat.male += 1;
     else if (p.gender === 'Female') stat.female += 1;
     else stat.unknown += 1;
+
+    if (
+      p.location.type === 'palbox' ||
+      p.location.type === 'dps' ||
+      p.location.type === 'global_palbox'
+    ) {
+      const arr = freePalboxBySpecies.get(spId);
+      if (arr) arr.push(p);
+      else freePalboxBySpecies.set(spId, [p]);
+    }
   }
 
   const graph = getBreedingGraph();
@@ -225,7 +253,37 @@ function buildReachabilityIndex(ownedPals: ParsedPal[], strictGender: boolean): 
     }
   }
 
-  return { ownedStats, directBreedable, twoStepBreedable, validDirectPairsByChild };
+  // Catch-zone reachability (0ms overhead when user has 0 zones selected)
+  const catchableMap = resolveCatchableSpeciesMap(comfortableZoneIds);
+  const catchPlusBreedByChild = new Map<string, CatchPlusBreedPair[]>();
+  if (catchableMap.size > 0) {
+    for (const wildSp of catchableMap.keys()) {
+      const recipes = graph.recipesByParent.get(wildSp);
+      if (!recipes) continue;
+      for (const r of recipes) {
+        const ownedSp = r.parentA === wildSp ? r.parentB : r.parentA;
+        if (!ownedStats.has(ownedSp)) continue;
+        const pair: CatchPlusBreedPair = {
+          ownedSpecies: ownedSp,
+          wildSpecies: wildSp,
+          isUniqueCombo: r.isUniqueCombo,
+        };
+        const list = catchPlusBreedByChild.get(r.child);
+        if (list) list.push(pair);
+        else catchPlusBreedByChild.set(r.child, [pair]);
+      }
+    }
+  }
+
+  return {
+    ownedStats,
+    directBreedable,
+    twoStepBreedable,
+    validDirectPairsByChild,
+    catchableMap,
+    catchPlusBreedByChild,
+    freePalboxBySpecies,
+  };
 }
 
 function computeTraitWeights(
@@ -468,7 +526,14 @@ function pickBetterTargetSpecies(
     role === 'ranch_specific' ||
     Boolean(activeWorkSet?.includes('farming'));
 
-  const scored: Array<{ id: string; score: number; isDirect: boolean; isTwoStep: boolean }> = [];
+  const scored: Array<{
+    id: string;
+    score: number;
+    isDirect: boolean;
+    isTwoStep: boolean;
+    isDirectCatch: boolean;
+    isCatchPlusBreed: boolean;
+  }> = [];
 
   for (const sp of ALL_SPECIES) {
     if (sp.id === currentSp.id) continue;
@@ -477,7 +542,9 @@ function pickBetterTargetSpecies(
     // Strict reachability gate in `Haalbaar Nu` BEFORE scoring — never leak unreachable endgame species!
     const isDirect = reachability.directBreedable.has(sp.id);
     const isTwoStep = !isDirect && reachability.twoStepBreedable.has(sp.id);
-    if (isAchievableNow && !isDirect && !isTwoStep) continue;
+    const isDirectCatch = reachability.catchableMap.has(sp.id);
+    const isCatchPlusBreed = reachability.catchPlusBreedByChild.has(sp.id);
+    if (isAchievableNow && !isDirect && !isTwoStep && !isDirectCatch && !isCatchPlusBreed) continue;
 
     if (activeWorkSet) {
       // Strict multi-skill AND filter (e.g. Mining + Kindling -> Blazamut/Reptyro, NEVER Astegon)
@@ -496,10 +563,10 @@ function pickBetterTargetSpecies(
     }
 
     if (!isAchievableNow) {
-      // Skip species that ONLY breed via X + X if the player owns fewer than 2 of them
+      // Skip species that ONLY breed via X + X if the player owns fewer than 2 of them — UNLESS directly catchable in a selected zone!
       const recipes = graph.recipesByChild.get(sp.id) ?? [];
       const hasCrossRecipe = recipes.some((r) => r.parentA !== sp.id || r.parentB !== sp.id);
-      if (!hasCrossRecipe && (ownedSpeciesCounts.get(sp.id) ?? 0) < 2) {
+      if (!hasCrossRecipe && !isDirectCatch && !isCatchPlusBreed && (ownedSpeciesCounts.get(sp.id) ?? 0) < 2) {
         continue;
       }
     }
@@ -545,17 +612,19 @@ function pickBetterTargetSpecies(
             customDesiredTraits: options.customDesiredTraits,
           });
 
-    scored.push({ id: sp.id, score: bd.totalScore, isDirect, isTwoStep });
+    scored.push({ id: sp.id, score: bd.totalScore, isDirect, isTwoStep, isDirectCatch, isCatchPlusBreed });
   }
 
   scored.sort((a, b) => b.score - a.score);
 
   if (isAchievableNow) {
-    // Strictly reachable species only: top 8 1-step + top 6 2-step breedable from the player's own Palbox
-    const directTop = scored.filter((s) => s.isDirect).slice(0, 8);
-    const twoStepTop = scored.filter((s) => s.isTwoStep).slice(0, 6);
+    // Strictly reachable species only (own Palbox 1-/2-step + user-selected catch zones)
+    const directTop = scored.filter((s) => s.isDirect).slice(0, 6);
+    const catchTop = scored.filter((s) => s.isDirectCatch).slice(0, 5);
+    const catchBreedTop = scored.filter((s) => s.isCatchPlusBreed).slice(0, 4);
+    const twoStepTop = scored.filter((s) => s.isTwoStep).slice(0, 4);
     const combined = new Set<string>();
-    for (const s of [...directTop, ...twoStepTop]) {
+    for (const s of [...directTop, ...catchTop, ...catchBreedTop, ...twoStepTop]) {
       combined.add(s.id);
     }
     return Array.from(combined).slice(0, 14);
@@ -930,6 +999,131 @@ function findBestBreedingPath(
 }
 
 /**
+ * Searches 1-step breeding routes combining 1 real owned Palbox parent (`parentA`)
+ * with 1 wild catchable Pal from user-selected comfortable zones (`parentB: { wildCatch }`).
+ * Structurally capped at max 1 wild catch + 1 breeding step; wild Pal contributes 0 guaranteed passives.
+ */
+function findBestCatchPlusBreedPath(
+  targetSpeciesId: string,
+  breedRequiredTraits: string[],
+  ownedPals: ParsedPal[],
+  reachability: ReachabilityIndex,
+  prunedIndexCache: Map<string, ReturnType<typeof buildPrunedParentIndex>>,
+  searchOpts: {
+    bestEffort: boolean;
+    traitWeights: number[];
+  },
+): {
+  step: BreedingStep;
+  difficulty: number;
+  achievedMask: number;
+  achievedTraits: string[];
+} | null {
+  const rawPairs = reachability.catchPlusBreedByChild.get(targetSpeciesId);
+  if (!rawPairs || rawPairs.length === 0) return null;
+
+  const fullMask = (1 << breedRequiredTraits.length) - 1;
+  const cacheKey = breedRequiredTraits.join('|');
+  let pruned = prunedIndexCache.get(cacheKey);
+  if (!pruned) {
+    pruned = buildPrunedParentIndex(ownedPals, breedRequiredTraits);
+    prunedIndexCache.set(cacheKey, pruned);
+  }
+  const { bySpecies, speciesWithCarriers } = pruned;
+
+  // Budget to <= 24 pairs prioritizing trait carriers & wild (non-alpha) catches (<0.3ms)
+  let pairs = rawPairs;
+  if (rawPairs.length > 24) {
+    const carrierWild: CatchPlusBreedPair[] = [];
+    const carrierAlpha: CatchPlusBreedPair[] = [];
+    const cleanWild: CatchPlusBreedPair[] = [];
+    const cleanAlpha: CatchPlusBreedPair[] = [];
+    for (const p of rawPairs) {
+      const hasCarrier = speciesWithCarriers.has(p.ownedSpecies);
+      const isAlpha = reachability.catchableMap.get(p.wildSpecies)?.kind === 'alpha';
+      if (hasCarrier && !isAlpha) carrierWild.push(p);
+      else if (hasCarrier) carrierAlpha.push(p);
+      else if (!isAlpha) cleanWild.push(p);
+      else cleanAlpha.push(p);
+    }
+    pairs = [...carrierWild, ...carrierAlpha, ...cleanWild, ...cleanAlpha].slice(0, 24);
+  }
+
+  const targetSp = resolveSpecies(targetSpeciesId);
+  let best: {
+    step: BreedingStep;
+    difficulty: number;
+    rankScore: number;
+    achievedMask: number;
+    achievedTraits: string[];
+  } | null = null;
+
+  for (const pair of pairs) {
+    const wildInfo = reachability.catchableMap.get(pair.wildSpecies);
+    const poolOwned = bySpecies.get(pair.ownedSpecies);
+    if (!wildInfo || !poolOwned || poolOwned.length === 0) continue;
+
+    // Evaluate cleanest top 2 owned parents per species
+    for (const a of poolOwned.slice(0, 2)) {
+      const achievedMask = a.mask; // Wild catch contributes 0 guaranteed passives
+      if (!searchOpts.bestEffort && achievedMask !== fullMask) continue;
+
+      const alphaPenalty = wildInfo.kind === 'alpha' ? 10 : 0;
+      const timePenalty = wildInfo.availability !== 'both' ? 4 : 0;
+      const philBonus = a.hasPhilanthropist ? 4 : 0;
+      const cost = 34 + a.junkCount * 12 + alphaPenalty + timePenalty - philBonus;
+      const rankScore = maskWeight(achievedMask, searchOpts.traitWeights) * 3 - cost;
+
+      if (
+        !best ||
+        rankScore > best.rankScore ||
+        (rankScore === best.rankScore && cost < best.difficulty)
+      ) {
+        const achievedTraits = resolveConcreteTraitsFromPals(breedRequiredTraits, achievedMask, [a.pal]);
+        // Always hint the opposite gender whenever parentA's gender is known so the player never wastes a Pal Reverser (even with Surgery ON!)
+        const neededGender: 'Male' | 'Female' | undefined =
+          a.pal.gender === 'Male'
+            ? 'Female'
+            : a.pal.gender === 'Female'
+              ? 'Male'
+              : undefined;
+
+        const wildCatchWithGender: CatchSourceInfo = neededGender
+          ? { ...wildInfo, neededGender }
+          : wildInfo;
+
+        best = {
+          difficulty: cost,
+          rankScore,
+          achievedMask,
+          achievedTraits,
+          step: {
+            stepNumber: 1,
+            parentA: a.pal,
+            parentB: { wildCatch: wildCatchWithGender },
+            resultSpeciesId: targetSpeciesId,
+            resultSpeciesName: targetSp.name,
+            targetTraitsOnChild: achievedTraits,
+            genderCheck: 'valid',
+            junkTraitCount: a.junkCount,
+            isUniqueCombo: pair.isUniqueCombo,
+          },
+        };
+      }
+    }
+  }
+
+  return best
+    ? {
+        step: best.step,
+        difficulty: best.difficulty,
+        achievedMask: best.achievedMask,
+        achievedTraits: best.achievedTraits,
+      }
+    : null;
+}
+
+/**
  * Generates ROI-ranked Easy Upgrade Opportunities directly from deployed/recommended base workers.
  */
 export function computeEasyUpgrades(
@@ -954,7 +1148,7 @@ export function computeEasyUpgrades(
 
   const isAchievableNow = options.goalProfile === 'achievable_now';
   const strictGender = isAchievableNow && !options.surgery.enabled;
-  const reachability = buildReachabilityIndex(ownedPals, strictGender);
+  const reachability = buildReachabilityIndex(ownedPals, strictGender, options.comfortableZoneIds);
 
   // Pass 1: Fixed-quota base worker slots
   for (const base of baseResults) {
@@ -1193,6 +1387,22 @@ function buildUpgradeForSlot(
     };
   };
 
+  const considerOpp = (opp: EasyUpgradeOpportunity) => {
+    const oppUtility = opp.roiGainPct - opp.estimatedDifficultyScore * 0.35;
+    const bestUtility = bestOpp
+      ? bestOpp.roiGainPct - bestOpp.estimatedDifficultyScore * 0.35
+      : -Infinity;
+
+    if (
+      !bestOpp ||
+      (opp.routeType !== 'missing_trait' && bestOpp.routeType === 'missing_trait') ||
+      (opp.routeType !== 'missing_trait' && bestOpp.routeType !== 'missing_trait' && oppUtility > bestUtility) ||
+      (opp.routeType === 'missing_trait' && bestOpp.routeType === 'missing_trait' && opp.roiGainPct > bestOpp.roiGainPct)
+    ) {
+      bestOpp = opp;
+    }
+  };
+
   for (const targetSpeciesId of candidateTargetSpecies) {
     const targetSp = resolveSpecies(targetSpeciesId);
     const desiredTargetTraits = isAchievableNow
@@ -1238,14 +1448,13 @@ function buildUpgradeForSlot(
     // Fast path: existing worker already has all required breed-only traits -> 0-egg Instant Surgery!
     if (isSameSpecies && options.surgery.enabled && workerAlreadyHasAllBreedTraits) {
       const instantOpp = buildInstantSurgeryOpp(targetSp, desiredTargetTraits, surgeryTraitsToApply);
-      if (instantOpp && (!bestOpp || instantOpp.roiGainPct > bestOpp.roiGainPct)) {
-        bestOpp = instantOpp;
-      }
+      if (instantOpp) considerOpp(instantOpp);
       continue;
     }
 
-    // Need breeding for either target species OR breed-required traits
     const traitWeights = computeTraitWeights(breedRequiredTraits, profileRole, options.nightMode247);
+
+    // --- ROUTE OPTION A: Own Palbox Breeding (1-step or 2-step) ---
     const searchResult = findBestBreedingPath(
       targetSp.id,
       breedRequiredTraits,
@@ -1261,7 +1470,6 @@ function buildUpgradeForSlot(
     );
 
     // Use the EXACT concrete traits carried by the selected parents whenever an executable route exists
-    // (fixes data-honesty bug where Nocturnal parents previously displayed Vampiric in targetTraits!)
     const achievedBreedTraits =
       searchResult.routeKind !== 'missing'
         ? searchResult.achievedTraits
@@ -1269,7 +1477,7 @@ function buildUpgradeForSlot(
 
     // Sanity guard (Haalbaar Nu + same_species + Surgery ON): if breeding adds NO new breed traits beyond
     // what the current worker already holds, convert directly to 0-egg Instant Surgery instead of wasting eggs!
-    if (
+    const shouldFallbackToInstantSurgery =
       isAchievableNow &&
       isSameSpecies &&
       options.surgery.enabled &&
@@ -1281,122 +1489,293 @@ function buildUpgradeForSlot(
             workerOwnedBreedTraits.includes(def.id) ||
             (def.isNocturnal && workerHasNocturnal)
           );
-        }))
-    ) {
+        }));
+
+    if (shouldFallbackToInstantSurgery) {
       const instantTargetTraits = Array.from(
         new Set([...workerOwnedBreedTraits, ...surgeryTraitsToApply]),
       ).slice(0, 4);
       const instantOpp = buildInstantSurgeryOpp(targetSp, instantTargetTraits, surgeryTraitsToApply);
-      if (instantOpp && (!bestOpp || instantOpp.roiGainPct > bestOpp.roiGainPct)) {
-        bestOpp = instantOpp;
+      if (instantOpp) considerOpp(instantOpp);
+    } else if (!(isAchievableNow && searchResult.routeKind === 'missing')) {
+      const actualTargetTraits =
+        searchResult.routeKind !== 'missing'
+          ? Array.from(new Set([...achievedBreedTraits, ...surgeryTraitsToApply])).slice(0, 4)
+          : desiredTargetTraits;
+
+      if (!(isSameSpecies && actualTargetTraits.length === 0)) {
+        const projectedPal: ParsedPal = {
+          ...worker,
+          speciesId: targetSp.id,
+          condenseRank: isSameSpecies ? worker.condenseRank : 0,
+          appliedBooks: {},
+          passives: actualTargetTraits,
+        };
+        const projectedBd = evaluateCandidatePal(
+          projectedPal,
+          profileRole,
+          activeWorkSet,
+          options.nightMode247,
+          effectiveCustomTraits,
+        );
+        const roiGainPct =
+          workerScore.totalScore > 0
+            ? Math.round(((projectedBd.totalScore - workerScore.totalScore) / workerScore.totalScore) * 100)
+            : projectedBd.efficiencyPct;
+
+        const hasTraitGain = actualTargetTraits.some((tid) => {
+          const def = resolvePassive(tid);
+          if (workerCanonicalPassives.has(def.id)) return false;
+          if (def.isNocturnal && workerHasNocturnal) return false;
+          return true;
+        });
+        const minRoiThreshold = !isSameSpecies && !hasTraitGain ? 10 : 5;
+
+        if (roiGainPct >= minRoiThreshold) {
+          let routeType: UpgradeRouteType;
+          if (searchResult.routeKind === 'missing') {
+            routeType = 'missing_trait';
+          } else if (searchResult.routeKind === '1step') {
+            routeType = surgeryTraitsToApply.length > 0 ? 'breed_1step_plus_surgery' : 'breed_1step_pure';
+          } else {
+            routeType = surgeryTraitsToApply.length > 0 ? 'breed_2step_plus_surgery' : 'breed_2step_pure';
+          }
+
+          const missingNames = searchResult.missingTraits.map((id) => resolvePassive(id).name);
+          const missingTraitTip =
+            missingNames.length > 0
+              ? `Niet in je Palbox gevonden: ${missingNames.join(', ')}. Tip: vang wilde Pals met een Yakumo (Partner Skill) of zoek Disposable Implants.`
+              : searchResult.routeKind === 'missing'
+                ? `Geen directe 1- of 2-staps oudercombinatie in je huidige Palbox voor ${targetSp.name}. Vang 1 exemplaar van ${targetSp.name} om 1-staps upgrades vrij te spelen.`
+                : undefined;
+
+          const suitComp = buildSuitabilityComparison(worker, projectedPal, slot.role, activeWorkSet);
+
+          considerOpp({
+            id: `${baseId}:${worker.instanceId}:${targetSp.id}:${options.mode}`,
+            mode: options.mode,
+            baseId,
+            baseName,
+            role: slot.role,
+            roleLabel: slot.roleLabel,
+            currentPal: worker,
+            currentScore: workerScore,
+            targetSpeciesId: targetSp.id,
+            targetSpeciesName: targetSp.name,
+            targetTraits: actualTargetTraits,
+            projectedScore: projectedBd.totalScore,
+            roiGainPct,
+            routeType,
+            surgeryTraitsToApply,
+            breedRequiredTraits: achievedBreedTraits,
+            missingFromCollectionTraits: searchResult.missingTraits,
+            steps: searchResult.steps,
+            estimatedDifficultyScore: searchResult.difficulty,
+            hasAppliedBooksWarning: Boolean(appliedBooksDetail),
+            appliedBooksDetail,
+            canTransferCondenseStars: isSameSpecies && worker.condenseRank > 0,
+            needsPalReverser: searchResult.needsReverser,
+            missingTraitTip,
+            ...suitComp,
+          });
+        }
       }
-      continue;
     }
 
-    // In `Haalbaar Nu`: NEVER emit unexecutable `missing_trait` dead-end cards!
-    if (isAchievableNow && searchResult.routeKind === 'missing') {
-      continue;
+    // --- ROUTE OPTION B: 1-op-1 Direct Catch (0 eggs) from user-selected comfortable zones ---
+    const directCatchInfo = !isSameSpecies ? reachability.catchableMap.get(targetSp.id) : undefined;
+    const canEvaluateDirectCatch =
+      Boolean(directCatchInfo) && (isAchievableNow || breedRequiredTraits.length === 0);
+
+    if (directCatchInfo && canEvaluateDirectCatch) {
+      // Guard: skip direct catch if player ALREADY has a free Palbox/DPS copy of targetSp at least as strong as a clean wild catch
+      const cleanWildPal: ParsedPal = {
+        ...worker,
+        speciesId: targetSp.id,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        appliedBooks: {},
+        passives: [],
+      };
+      const cleanWildScore = evaluateCandidatePal(
+        cleanWildPal,
+        profileRole,
+        activeWorkSet,
+        options.nightMode247,
+        effectiveCustomTraits,
+      ).totalScore;
+
+      const freeCopies = reachability.freePalboxBySpecies.get(targetSp.id) ?? [];
+      const hasStrongerFreeCopy = freeCopies.some((fp) => {
+        if (fp.instanceId === worker.instanceId) return false;
+        const fpScore = evaluateCandidatePal(
+          fp,
+          profileRole,
+          activeWorkSet,
+          options.nightMode247,
+          effectiveCustomTraits,
+        ).totalScore;
+        return fpScore >= cleanWildScore;
+      });
+
+      if (!hasStrongerFreeCopy) {
+        const directCatchTraits = options.surgery.enabled ? surgeryTraitsToApply.slice(0, 4) : [];
+        // Preserve worker.workSpeedSoulRank for apples-to-apples comparison with breeding routes (Pal Souls are refundable at Statue of Power)
+        const projectedWildPal: ParsedPal = {
+          ...cleanWildPal,
+          workSpeedSoulRank: worker.workSpeedSoulRank,
+          passives: directCatchTraits,
+        };
+        const projectedWildBd = evaluateCandidatePal(
+          projectedWildPal,
+          profileRole,
+          activeWorkSet,
+          options.nightMode247,
+          effectiveCustomTraits,
+        );
+        const wildRoiPct =
+          workerScore.totalScore > 0
+            ? Math.round(
+                ((projectedWildBd.totalScore - workerScore.totalScore) / workerScore.totalScore) * 100,
+              )
+            : projectedWildBd.efficiencyPct;
+
+        const minWildRoi = directCatchTraits.length === 0 ? 10 : 5;
+        if (wildRoiPct >= minWildRoi) {
+          const difficulty =
+            14 +
+            (directCatchInfo.kind === 'alpha' ? 10 : 0) +
+            (directCatchInfo.availability !== 'both' ? 4 : 0);
+          const suitComp = buildSuitabilityComparison(worker, projectedWildPal, slot.role, activeWorkSet);
+
+          considerOpp({
+            id: `${baseId}:${worker.instanceId}:${targetSp.id}:${options.mode}`,
+            mode: options.mode,
+            baseId,
+            baseName,
+            role: slot.role,
+            roleLabel: slot.roleLabel,
+            currentPal: worker,
+            currentScore: workerScore,
+            targetSpeciesId: targetSp.id,
+            targetSpeciesName: targetSp.name,
+            targetTraits: directCatchTraits,
+            projectedScore: projectedWildBd.totalScore,
+            roiGainPct: wildRoiPct,
+            routeType:
+              directCatchTraits.length > 0 ? 'direct_catch_plus_surgery' : 'direct_catch',
+            surgeryTraitsToApply: directCatchTraits,
+            breedRequiredTraits: [],
+            missingFromCollectionTraits: [],
+            steps: [],
+            catchSource: directCatchInfo,
+            estimatedDifficultyScore: difficulty,
+            hasAppliedBooksWarning: Boolean(appliedBooksDetail),
+            appliedBooksDetail,
+            canTransferCondenseStars: false,
+            needsPalReverser: false,
+            ...suitComp,
+          });
+        }
+      }
     }
 
-    const actualTargetTraits =
-      searchResult.routeKind !== 'missing'
-        ? Array.from(new Set([...achievedBreedTraits, ...surgeryTraitsToApply])).slice(0, 4)
-        : desiredTargetTraits;
+    // --- ROUTE OPTION C: Catch 1 Wild Parent + 1-Step Breed with Owned Palbox Parent ---
+    if (reachability.catchPlusBreedByChild.has(targetSp.id)) {
+      const catchBreed = findBestCatchPlusBreedPath(
+        targetSp.id,
+        breedRequiredTraits,
+        ownedPals,
+        reachability,
+        prunedIndexCache,
+        {
+          bestEffort: isAchievableNow,
+          traitWeights,
+        },
+      );
 
-    // In `same_species`, don't suggest breeding a 0-trait clone when no positive traits are gained
-    if (isSameSpecies && actualTargetTraits.length === 0) continue;
+      if (catchBreed) {
+        const cbTraits = Array.from(
+          new Set([...catchBreed.achievedTraits, ...surgeryTraitsToApply]),
+        ).slice(0, 4);
 
-    // Evaluate honest projected worker (same species preserves ★ condense stars; new egg loses Applied Books)
-    const projectedPal: ParsedPal = {
-      ...worker,
-      speciesId: targetSp.id,
-      condenseRank: isSameSpecies ? worker.condenseRank : 0,
-      appliedBooks: {},
-      passives: actualTargetTraits,
-    };
+        // Sanity guard: don't suggest catching + breeding same_species if no new breed traits are gained
+        const addsNewBreedTrait = catchBreed.achievedTraits.some((tid) => {
+          const def = resolvePassive(tid);
+          return !workerOwnedBreedTraits.includes(def.id) && !(def.isNocturnal && workerHasNocturnal);
+        });
+        const redundantSameSpecies =
+          isSameSpecies && (cbTraits.length === 0 || (options.surgery.enabled && !addsNewBreedTrait));
 
-    const projectedBd = evaluateCandidatePal(
-      projectedPal,
-      profileRole,
-      activeWorkSet,
-      options.nightMode247,
-      effectiveCustomTraits,
-    );
+        if (!redundantSameSpecies) {
+          const projectedCbPal: ParsedPal = {
+            ...worker,
+            speciesId: targetSp.id,
+            condenseRank: isSameSpecies ? worker.condenseRank : 0,
+            appliedBooks: {},
+            passives: cbTraits,
+          };
+          const projectedCbBd = evaluateCandidatePal(
+            projectedCbPal,
+            profileRole,
+            activeWorkSet,
+            options.nightMode247,
+            effectiveCustomTraits,
+          );
+          const cbRoiPct =
+            workerScore.totalScore > 0
+              ? Math.round(
+                  ((projectedCbBd.totalScore - workerScore.totalScore) / workerScore.totalScore) * 100,
+                )
+              : projectedCbBd.efficiencyPct;
 
-    const roiGainPct =
-      workerScore.totalScore > 0
-        ? Math.round(((projectedBd.totalScore - workerScore.totalScore) / workerScore.totalScore) * 100)
-        : projectedBd.efficiencyPct;
+          const hasCbTraitGain = cbTraits.some((tid) => {
+            const def = resolvePassive(tid);
+            if (workerCanonicalPassives.has(def.id)) return false;
+            if (def.isNocturnal && workerHasNocturnal) return false;
+            return true;
+          });
+          const minCbRoi = !isSameSpecies && !hasCbTraitGain ? 10 : 5;
 
-    // Pure species jumps without new passives require >= +10% real output gain; trait upgrades require >= +5%
-    const hasTraitGain = actualTargetTraits.some((tid) => {
-      const def = resolvePassive(tid);
-      if (workerCanonicalPassives.has(def.id)) return false;
-      if (def.isNocturnal && workerHasNocturnal) return false;
-      return true;
-    });
-    const minRoiThreshold = !isSameSpecies && !hasTraitGain ? 10 : 5;
-    if (roiGainPct < minRoiThreshold) continue;
-
-    let routeType: UpgradeRouteType;
-    if (searchResult.routeKind === 'missing') {
-      routeType = 'missing_trait';
-    } else if (searchResult.routeKind === '1step') {
-      routeType = surgeryTraitsToApply.length > 0 ? 'breed_1step_plus_surgery' : 'breed_1step_pure';
-    } else {
-      routeType = surgeryTraitsToApply.length > 0 ? 'breed_2step_plus_surgery' : 'breed_2step_pure';
-    }
-
-    const missingNames = searchResult.missingTraits.map((id) => resolvePassive(id).name);
-    const missingTraitTip =
-      missingNames.length > 0
-        ? `Niet in je Palbox gevonden: ${missingNames.join(', ')}. Tip: vang wilde Pals met een Yakumo (Partner Skill) of zoek Disposable Implants.`
-        : searchResult.routeKind === 'missing'
-          ? `Geen directe 1- of 2-staps oudercombinatie in je huidige Palbox voor ${targetSp.name}. Vang 1 exemplaar van ${targetSp.name} om 1-staps upgrades vrij te spelen.`
-          : undefined;
-
-    const suitComp = buildSuitabilityComparison(worker, projectedPal, slot.role, activeWorkSet);
-
-    const opp: EasyUpgradeOpportunity = {
-      id: `${baseId}:${worker.instanceId}:${targetSp.id}:${options.mode}`,
-      mode: options.mode,
-      baseId,
-      baseName,
-      role: slot.role,
-      roleLabel: slot.roleLabel,
-      currentPal: worker,
-      currentScore: workerScore,
-      targetSpeciesId: targetSp.id,
-      targetSpeciesName: targetSp.name,
-      targetTraits: actualTargetTraits,
-      projectedScore: projectedBd.totalScore,
-      roiGainPct,
-      routeType,
-      surgeryTraitsToApply,
-      breedRequiredTraits: achievedBreedTraits,
-      missingFromCollectionTraits: searchResult.missingTraits,
-      steps: searchResult.steps,
-      estimatedDifficultyScore: searchResult.difficulty,
-      hasAppliedBooksWarning: Boolean(appliedBooksDetail),
-      appliedBooksDetail,
-      canTransferCondenseStars: isSameSpecies && worker.condenseRank > 0,
-      needsPalReverser: searchResult.needsReverser,
-      missingTraitTip,
-      ...suitComp,
-    };
-
-    const oppUtility = opp.roiGainPct - opp.estimatedDifficultyScore * 0.35;
-    const bestUtility = bestOpp
-      ? bestOpp.roiGainPct - bestOpp.estimatedDifficultyScore * 0.35
-      : -Infinity;
-
-    if (
-      !bestOpp ||
-      (opp.routeType !== 'missing_trait' && bestOpp.routeType === 'missing_trait') ||
-      (opp.routeType !== 'missing_trait' && bestOpp.routeType !== 'missing_trait' && oppUtility > bestUtility) ||
-      (opp.routeType === 'missing_trait' && bestOpp.routeType === 'missing_trait' && opp.roiGainPct > bestOpp.roiGainPct)
-    ) {
-      bestOpp = opp;
+          if (cbRoiPct >= minCbRoi) {
+            const suitComp = buildSuitabilityComparison(
+              worker,
+              projectedCbPal,
+              slot.role,
+              activeWorkSet,
+            );
+            considerOpp({
+              id: `${baseId}:${worker.instanceId}:${targetSp.id}:${options.mode}`,
+              mode: options.mode,
+              baseId,
+              baseName,
+              role: slot.role,
+              roleLabel: slot.roleLabel,
+              currentPal: worker,
+              currentScore: workerScore,
+              targetSpeciesId: targetSp.id,
+              targetSpeciesName: targetSp.name,
+              targetTraits: cbTraits,
+              projectedScore: projectedCbBd.totalScore,
+              roiGainPct: cbRoiPct,
+              routeType:
+                surgeryTraitsToApply.length > 0
+                  ? 'catch_1parent_breed_plus_surgery'
+                  : 'catch_1parent_breed_pure',
+              surgeryTraitsToApply,
+              breedRequiredTraits: catchBreed.achievedTraits,
+              missingFromCollectionTraits: [],
+              steps: [catchBreed.step],
+              estimatedDifficultyScore: catchBreed.difficulty,
+              hasAppliedBooksWarning: Boolean(appliedBooksDetail),
+              appliedBooksDetail,
+              canTransferCondenseStars: isSameSpecies && worker.condenseRank > 0,
+              needsPalReverser: false,
+              ...suitComp,
+            });
+          }
+        }
+      }
     }
   }
 

@@ -33,6 +33,7 @@ export function useDerivedCompanionData() {
   const surgery = useAppStore((s) => s.surgery);
   const upgradeModeTab = useAppStore((s) => s.upgradeModeTab);
   const upgradeGoalProfilePref = useAppStore((s) => s.upgradeGoalProfile);
+  const comfortableZoneIds = useAppStore((s) => s.comfortableZoneIds);
 
   // Filter Pals by Player / Guild selection with singleplayer base-worker resilience
   // and strict Dedicated Server guild isolation
@@ -108,7 +109,7 @@ export function useDerivedCompanionData() {
     });
   }, [snapshot, bases, filteredPals, nightMode247, excludePartyPals, protectedSet]);
 
-  // Easy Upgrade Opportunities (for active tab mode + progression-aware goal profile)
+  // Easy Upgrade Opportunities (for active tab mode + progression-aware goal profile + comfortable catch zones)
   const upgrades = useMemo(() => {
     if (!optimization || filteredPals.length === 0) return [];
     return computeEasyUpgrades(optimization.bases, filteredPals, {
@@ -116,8 +117,9 @@ export function useDerivedCompanionData() {
       goalProfile: effectiveUpgradeGoalProfile,
       nightMode247,
       surgery,
+      comfortableZoneIds,
     });
-  }, [optimization, filteredPals, upgradeModeTab, effectiveUpgradeGoalProfile, nightMode247, surgery]);
+  }, [optimization, filteredPals, upgradeModeTab, effectiveUpgradeGoalProfile, nightMode247, surgery, comfortableZoneIds]);
 
   // Also precompute same-species upgrades for Base Command Live Action Queue
   const sameSpeciesUpgrades = useMemo(() => {
@@ -128,8 +130,9 @@ export function useDerivedCompanionData() {
       goalProfile: effectiveUpgradeGoalProfile,
       nightMode247,
       surgery,
+      comfortableZoneIds,
     });
-  }, [optimization, filteredPals, upgradeModeTab, upgrades, effectiveUpgradeGoalProfile, nightMode247, surgery]);
+  }, [optimization, filteredPals, upgradeModeTab, upgrades, effectiveUpgradeGoalProfile, nightMode247, surgery, comfortableZoneIds]);
 
   // Trait Donor Radar: mark cleanest/rarest carriers of elite Rainbow traits ("Niet condensen!")
   const traitDonorMap = useMemo(() => {
