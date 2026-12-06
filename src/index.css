@@ -148,11 +148,11 @@
   --text-muted: #6e7a77;
   --text-on-header: #f4f8f8;
 
-  /* Strict Semantic Roles (Light) */
-  --sem-optimal: #1c7c58;
+  /* Strict Semantic Roles (Light — WCAG AA >= 4.5:1 on tinted & alabaster surfaces) */
+  --sem-optimal: #126344;
   --sem-optimal-fg: #ffffff;
-  --sem-optimal-soft: rgba(28, 124, 88, 0.11);
-  --sem-optimal-border: rgba(28, 124, 88, 0.34);
+  --sem-optimal-soft: rgba(18, 99, 68, 0.10);
+  --sem-optimal-border: rgba(18, 99, 68, 0.36);
 
   --sem-action: #9f3b14;
   --sem-action-coral: #c73820;

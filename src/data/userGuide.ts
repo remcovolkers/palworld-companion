@@ -184,9 +184,9 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
         title: 'Haalbaar Nu vs. Endgame BiS',
         badge: 'Slimme auto-keuze',
         whatItDoes:
-          '"Haalbaar Nu" kiest het sterkste haalbare 4-trait doel uit jouw eigen Palbox + actieve Surgery implants. "Endgame BiS" richt zich op de ultieme Rainbow-meta (Remarkable Craftsmanship, Swift, Heart of the Immovable King) inclusief Yakumo-vangtips als een trait ontbreekt.',
+          '"Haalbaar Nu" toont uitsluitend 100% uitvoerbare upgrades (Instant Surgery of 1-/2-staps fokroutes uit jouw eigen Palbox, inclusief geslachtsvalidatie als Surgery UIT staat) — dus nooit onbereikbare Lv 80 endgame Pals. "Endgame BiS" toont de ultieme Rainbow-meta inclusief vang- en foktips wanneer een trait of route nog ontbreekt.',
         whenToUse:
-          'De app kiest automatisch "Haalbaar Nu" zolang je nog 0 Rainbow base-traits bezit, en schakelt naar "Endgame BiS" zodra je ze hebt. Wissel op elk moment met 1 klik.',
+          'De app kiest automatisch "Haalbaar Nu" zolang je nog 0 Rainbow base-traits bezit, en schakelt naar "Endgame BiS" zodra je ze hebt. Zowel de werkskill-sprong (bijv. Kindling Lv 1 → Lv 3) als de passives staan direct naast elkaar in de Inspector.',
       },
       {
         title: 'Upgrade huidige soort vs. Upgrade naar betere soort',

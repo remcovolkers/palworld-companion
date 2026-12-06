@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Egg,
   RefreshCw,
+  SlidersHorizontal,
   Sparkles,
   Target,
   Wrench,
@@ -16,7 +17,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { resolvePassive, resolveSpecies } from '../../data/registry';
+import {
+  getRanchDropLabel,
+  resolvePassive,
+  resolveSpecies,
+  WORK_TYPE_SHORT_LABELS,
+} from '../../data/registry';
 import { formatRoiGain } from '../../utils/formatters';
 import { CoordPill, TraitPill } from '../common/TraitPill';
 import { PalAvatar } from '../common/PalAvatar';
@@ -78,18 +84,26 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
     }
   };
 
-  const activeImplantShortSummary = useMemo(() => {
-    if (!surgery.enabled) return 'Surgery UIT';
-    const names = VENDOR_IMPLANT_OPTIONS.filter((opt) =>
-      surgery.unlockedVendorImplants.includes(opt.id),
-    ).map((opt) => opt.name.split(' ')[0]);
-    return names.length > 0 ? names.join(', ') : 'Basis implants';
-  }, [surgery]);
+  const effectiveBaseFilter =
+    baseFilter === 'all' || bases.some((b) => b.id === baseFilter) ? baseFilter : 'all';
+
+  const mobileFiltersSummary = useMemo(() => {
+    const activeBaseName =
+      effectiveBaseFilter === 'all'
+        ? `Alle bases (${upgrades.length})`
+        : bases.find((b) => b.id === effectiveBaseFilter)?.name ?? `Alle bases (${upgrades.length})`;
+    if (!surgery.enabled) {
+      return activeBaseName;
+    }
+    return effectiveBaseFilter === 'all'
+      ? `Bases & Implants (${upgrades.length})`
+      : `${activeBaseName} · Implants`;
+  }, [effectiveBaseFilter, bases, upgrades.length, surgery.enabled]);
 
   const filteredUpgrades = useMemo(() => {
-    if (baseFilter === 'all') return upgrades;
-    return upgrades.filter((u) => u.baseId === baseFilter);
-  }, [upgrades, baseFilter]);
+    if (effectiveBaseFilter === 'all') return upgrades;
+    return upgrades.filter((u) => u.baseId === effectiveBaseFilter);
+  }, [upgrades, effectiveBaseFilter]);
 
   const activeOpp =
     filteredUpgrades.find((u) => u.currentPal.instanceId === selectedUpgradePalId) ??
@@ -130,7 +144,7 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
               onClick={() => setUpgradeGoalProfile('achievable_now')}
               className={`min-h-9 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
                 effectiveGoalProfile === 'achievable_now'
-                  ? 'bg-[var(--sem-paldium-soft)] border-[var(--sem-paldium-border)] text-[var(--sem-paldium)] font-semibold'
+                  ? 'bg-[var(--sem-paldium-soft)] border-[var(--sem-paldium-border)] text-[var(--sem-paldium-text)] font-semibold'
                   : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -144,7 +158,7 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
               onClick={() => setUpgradeGoalProfile('endgame_bis')}
               className={`min-h-9 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
                 effectiveGoalProfile === 'endgame_bis'
-                  ? 'bg-[var(--sem-paldium-soft)] border-[var(--sem-paldium-border)] text-[var(--sem-paldium)] font-semibold'
+                  ? 'bg-[var(--sem-paldium-soft)] border-[var(--sem-paldium-border)] text-[var(--sem-paldium-text)] font-semibold'
                   : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -212,19 +226,20 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
             </span>
           </button>
 
-          {/* Mobile Accordion Expander for Implants & Base Filters */}
+          {/* Mobile Accordion Expander for Base Filters (+ Implants when Surgery ON) */}
           <button
             type="button"
             data-testid="mobile-lab-filters-toggle"
             aria-expanded={mobileControlsOpen}
             onClick={() => setMobileControlsOpen((v) => !v)}
-            className="md:hidden min-h-10 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-xs font-mono-tabular text-[var(--text-secondary)] inline-flex items-center gap-1.5 cursor-pointer"
+            className="md:hidden min-h-10 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-xs font-mono-tabular text-[var(--text-primary)] inline-flex items-center gap-1.5 min-w-0 max-w-[60%] cursor-pointer"
           >
-            <span className="truncate max-w-[140px]">{activeImplantShortSummary}</span>
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--text-secondary)] shrink-0" />
+            <span className="truncate">{mobileFiltersSummary}</span>
             {mobileControlsOpen ? (
-              <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+              <ChevronUp className="h-3.5 w-3.5 text-[var(--text-secondary)] shrink-0" />
             ) : (
-              <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+              <ChevronDown className="h-3.5 w-3.5 text-[var(--text-secondary)] shrink-0" />
             )}
           </button>
 
@@ -289,7 +304,7 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
               type="button"
               onClick={() => setBaseFilter('all')}
               className={`min-h-9 px-2.5 rounded-md border text-xs font-mono-tabular whitespace-nowrap cursor-pointer ${
-                baseFilter === 'all'
+                effectiveBaseFilter === 'all'
                   ? 'border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] font-semibold'
                   : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
               }`}
@@ -302,7 +317,7 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
                 type="button"
                 onClick={() => setBaseFilter(b.id)}
                 className={`min-h-9 px-2.5 rounded-md border text-xs font-mono-tabular whitespace-nowrap cursor-pointer ${
-                  baseFilter === b.id
+                  effectiveBaseFilter === b.id
                     ? 'border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] font-semibold'
                     : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
                 }`}
@@ -316,14 +331,54 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
 
       {/* Master-Detail Split (Stacks cleanly into 1 column on mobile!) */}
       {filteredUpgrades.length === 0 ? (
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center space-y-2">
+        <div
+          data-testid="upgrade-empty-state"
+          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 sm:p-10 text-center space-y-3"
+        >
           <CheckCircle2 className="h-9 w-9 mx-auto text-[var(--sem-optimal)]" />
-          <div className="font-display font-semibold text-base">
-            Geen grote upgrades meer open voor deze selectie!
+          <div className="font-display font-semibold text-base text-[var(--text-primary)]">
+            {effectiveGoalProfile === 'achievable_now'
+              ? 'Geen direct uitvoerbare upgrades in Haalbaar Nu'
+              : 'Geen grote upgrades meer open voor deze selectie!'}
           </div>
-          <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto">
-            Je huidige base-workers zitten al dicht tegen het maximum voor hun rol, of probeer de tab &quot;Upgrade naar betere soort&quot; of &quot;Endgame BiS&quot;.
+          <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+            {effectiveGoalProfile === 'achievable_now'
+              ? surgery.enabled
+                ? 'Voor deze selectie zijn er op dit moment geen 1- of 2-staps upgrades uit je eigen Palbox met voldoende output-winst. Bekijk Endgame BiS voor langetermijndoelen of wissel van modus.'
+                : 'Met Pal Surgery Table UIT zijn er voor deze selectie geen direct fokbare 1- of 2-staps upgrades (met geldig ♂+♀ ouderpaar). Bekijk Endgame BiS voor vangtips, wissel van modus of zet Surgery AAN zodra je Tech Lv 38 bereikt.'
+              : 'Je huidige base-workers zitten al dicht tegen het maximum voor hun rol, of probeer de tab "Upgrade naar betere soort".'}
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {effectiveGoalProfile === 'achievable_now' && (
+              <button
+                type="button"
+                data-testid="empty-switch-endgame"
+                onClick={() => setUpgradeGoalProfile('endgame_bis')}
+                className="min-h-10 px-3.5 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+              >
+                <Sparkles className="h-3.5 w-3.5" /> Bekijk Endgame BiS
+              </button>
+            )}
+            {upgradeModeTab === 'same_species' && (
+              <button
+                type="button"
+                data-testid="empty-switch-better"
+                onClick={() => setUpgradeModeTab('better_species')}
+                className="min-h-10 px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:border-[var(--sem-accent)] transition-colors"
+              >
+                <ArrowRight className="h-3.5 w-3.5" /> Upgrade naar betere soort
+              </button>
+            )}
+            {effectiveBaseFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setBaseFilter('all')}
+                className="min-h-10 px-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] text-xs font-medium cursor-pointer hover:text-[var(--text-primary)] transition-colors"
+              >
+                Toon alle bases ({upgrades.length})
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -331,7 +386,7 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
           <div className="lg:col-span-5 space-y-2.5" data-testid="upgrade-roi-list">
             <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-muted)] px-1 flex items-center justify-between gap-2">
               <span>Gerangschikt op uitvoerbaarheid &amp; ROI</span>
-              <span className="text-[var(--sem-paldium)]">
+              <span className="text-[var(--sem-paldium-text)]">
                 {effectiveGoalProfile === 'achievable_now' ? 'Haalbaar Nu' : 'Endgame BiS'}
               </span>
             </div>
@@ -439,14 +494,47 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
                         )}
                       </button>
 
-                      <div className="text-xs font-mono-tabular text-[var(--text-secondary)] flex items-center justify-between gap-2 mt-0.5">
-                        <span className="truncate">
+                      <div className="text-xs font-mono-tabular text-[var(--text-secondary)] flex items-center justify-between gap-x-2 gap-y-1 flex-wrap mt-1">
+                        <span className="truncate max-w-full">
                           {opp.baseName} · {conciseRole}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[var(--text-muted)] shrink-0">
-                          <WorkIcon role={opp.role} size={12} />
-                          {opp.currentScore.badges[0]}
-                        </span>
+                        {opp.suitabilityJumpLabel ? (
+                          (() => {
+                            const hasPrimaryDowngrade = Boolean(
+                              opp.targetSuitabilities?.some(
+                                (s) =>
+                                  s.isPrimaryRole &&
+                                  s.prevLevel !== undefined &&
+                                  s.effectiveLevel < s.prevLevel,
+                              ),
+                            );
+                            return (
+                              <span
+                                data-testid="card-suitability-jump"
+                                className="inline-flex items-center gap-1 font-semibold px-1.5 py-0.5 rounded max-w-full"
+                                style={
+                                  hasPrimaryDowngrade
+                                    ? {
+                                        backgroundColor: 'var(--sem-action-soft)',
+                                        color: 'var(--sem-action)',
+                                      }
+                                    : {
+                                        backgroundColor: 'var(--sem-optimal-soft)',
+                                        color: 'var(--sem-optimal)',
+                                      }
+                                }
+                              >
+                                <WorkIcon role={opp.role} size={12} />
+                                <span className="truncate">{opp.suitabilityJumpLabel}</span>
+                              </span>
+                            );
+                          })()
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[var(--text-muted)] shrink-0">
+                            <WorkIcon role={opp.role} size={12} />
+                            {opp.currentScore.badges[0]}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -502,8 +590,8 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
                   </button>
                 </Dialog.Close>
               </div>
-              <div className="flex-1 min-h-0 overflow-y-auto p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4">
-                <UpgradeInspectorBody activeOpp={activeOpp} />
+              <div className="flex-1 min-h-0 overflow-y-auto p-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3">
+                <UpgradeInspectorBody activeOpp={activeOpp} compactMobileHeader />
               </div>
             </Dialog.Content>
           )}
@@ -513,105 +601,313 @@ export const EasyUpgradeLabView: React.FC<EasyUpgradeLabViewProps> = ({
   );
 };
 
-const UpgradeInspectorBody: React.FC<{ activeOpp: EasyUpgradeOpportunity }> = ({ activeOpp }) => (
+const UpgradeInspectorBody: React.FC<{
+  activeOpp: EasyUpgradeOpportunity;
+  compactMobileHeader?: boolean;
+}> = ({ activeOpp, compactMobileHeader = false }) => {
+  const targetSp = resolveSpecies(activeOpp.targetSpeciesId);
+  const targetHasNocturnal = activeOpp.targetTraits.some((tid) => resolvePassive(tid).isNocturnal);
+  const targetUptimeLabel = targetSp.isDark
+    ? 'Dark 24/7'
+    : targetHasNocturnal
+      ? '24/7 Nocturnal'
+      : 'Overdag';
+  const isRanchRole =
+    activeOpp.role === 'farming' ||
+    activeOpp.role === 'ranch_specific' ||
+    Boolean(activeOpp.currentSuitabilities?.some((s) => s.isPrimaryRole && s.workType === 'farming'));
+  const curRanchDrop = isRanchRole ? getRanchDropLabel(activeOpp.currentPal.speciesId) : undefined;
+  const tgtRanchDrop = isRanchRole ? getRanchDropLabel(activeOpp.targetSpeciesId) : undefined;
+
+  return (
   <>
-    {/* Inspector Header with Pal Portraits */}
-    <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
-      <div className="flex items-start gap-3 min-w-0">
-        <div className="flex items-center gap-1.5 shrink-0">
-          <PalAvatar
-            speciesId={activeOpp.currentPal.speciesId}
-            size="lg"
-            isAlpha={activeOpp.currentPal.isAlpha}
-            isLucky={activeOpp.currentPal.isLucky}
-          />
-          {activeOpp.targetSpeciesId !== activeOpp.currentPal.speciesId && (
-            <>
-              <ArrowRight className="h-4 w-4 text-[var(--text-muted)]" />
-              <PalAvatar speciesId={activeOpp.targetSpeciesId} size="lg" />
-            </>
-          )}
+    {/* Inspector Header with Pal Portraits (single compact row inside mobile drawer so Step 1 fits above the fold!) */}
+    {compactMobileHeader ? (
+      <div className="flex items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1 shrink-0">
+            <PalAvatar
+              speciesId={activeOpp.currentPal.speciesId}
+              size="sm"
+              isAlpha={activeOpp.currentPal.isAlpha}
+              isLucky={activeOpp.currentPal.isLucky}
+            />
+            {activeOpp.targetSpeciesId !== activeOpp.currentPal.speciesId && (
+              <>
+                <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                <PalAvatar speciesId={activeOpp.targetSpeciesId} size="sm" />
+              </>
+            )}
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center gap-1 text-xs text-[var(--text-secondary)] truncate">
+              <WorkIcon role={activeOpp.role} size={12} />
+              <span className="truncate">{activeOpp.roleLabel}</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] font-mono-tabular text-[var(--text-muted)]">
+              <span className="truncate">{activeOpp.currentPal.location.label}</span>
+              <span className="inline-flex items-center gap-0.5 shrink-0">
+                {targetSp.elements.map((el) => (
+                  <ElementBadge key={el} element={el} size="xs" />
+                ))}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="min-w-0">
-          <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            Easy Upgrade Inspector · {activeOpp.baseName}
+        <div className="text-right shrink-0">
+          <div
+            className="font-mono-tabular text-base font-bold whitespace-nowrap leading-tight"
+            style={{ color: 'var(--sem-optimal)' }}
+          >
+            {formatRoiGain(activeOpp.roiGainPct, 'output')}
           </div>
-          <h2 className="font-display text-lg sm:text-xl font-bold mt-0.5 flex items-center gap-2 flex-wrap">
-            <span>{resolveSpecies(activeOpp.currentPal.speciesId).name}</span>
+          <div className="font-mono-tabular text-[10px] text-[var(--text-muted)] whitespace-nowrap">
+            {activeOpp.currentScore.totalScore.toFixed(1)} → {activeOpp.projectedScore.toFixed(1)}
+          </div>
+        </div>
+      </div>
+    ) : (
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <PalAvatar
+              speciesId={activeOpp.currentPal.speciesId}
+              size="lg"
+              isAlpha={activeOpp.currentPal.isAlpha}
+              isLucky={activeOpp.currentPal.isLucky}
+            />
             {activeOpp.targetSpeciesId !== activeOpp.currentPal.speciesId && (
               <>
                 <ArrowRight className="h-4 w-4 text-[var(--text-muted)]" />
-                <span style={{ color: 'var(--sem-accent)' }}>{activeOpp.targetSpeciesName}</span>
+                <PalAvatar speciesId={activeOpp.targetSpeciesId} size="lg" />
               </>
             )}
-          </h2>
-          <div className="flex items-center gap-1.5 flex-wrap text-xs text-[var(--text-secondary)] mt-1">
-            <span className="inline-flex items-center gap-1">
-              <WorkIcon role={activeOpp.role} size={13} />
-              <span>
-                {activeOpp.roleLabel} · {activeOpp.currentPal.location.label}
+          </div>
+
+          <div className="min-w-0">
+            <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              Easy Upgrade Inspector · {activeOpp.baseName}
+            </div>
+            <h2 className="font-display text-lg sm:text-xl font-bold mt-0.5 flex items-center gap-2 flex-wrap">
+              <span>{resolveSpecies(activeOpp.currentPal.speciesId).name}</span>
+              {activeOpp.targetSpeciesId !== activeOpp.currentPal.speciesId && (
+                <>
+                  <ArrowRight className="h-4 w-4 text-[var(--text-muted)]" />
+                  <span style={{ color: 'var(--sem-accent)' }}>{activeOpp.targetSpeciesName}</span>
+                </>
+              )}
+            </h2>
+            <div className="flex items-center gap-1.5 flex-wrap text-xs text-[var(--text-secondary)] mt-1">
+              <span className="inline-flex items-center gap-1">
+                <WorkIcon role={activeOpp.role} size={13} />
+                <span>
+                  {activeOpp.roleLabel} · {activeOpp.currentPal.location.label}
+                </span>
               </span>
-            </span>
-            <span className="inline-flex items-center gap-0.5">
-              {resolveSpecies(activeOpp.targetSpeciesId).elements.map((el) => (
-                <ElementBadge key={el} element={el} size="xs" />
-              ))}
-            </span>
+              <span className="inline-flex items-center gap-0.5">
+                {targetSp.elements.map((el) => (
+                  <ElementBadge key={el} element={el} size="xs" />
+                ))}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="text-right">
+          <div
+            className="font-mono-tabular text-lg font-bold whitespace-nowrap"
+            style={{ color: 'var(--sem-optimal)' }}
+          >
+            {formatRoiGain(activeOpp.roiGainPct, 'output')}
+          </div>
+          <div className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+            {activeOpp.currentScore.totalScore.toFixed(1)} → {activeOpp.projectedScore.toFixed(1)} score
           </div>
         </div>
       </div>
+    )}
 
-      <div className="text-right">
-        <div
-          className="font-mono-tabular text-lg font-bold whitespace-nowrap"
-          style={{ color: 'var(--sem-optimal)' }}
-        >
-          {formatRoiGain(activeOpp.roiGainPct, 'output')}
-        </div>
-        <div className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
-          {activeOpp.currentScore.totalScore.toFixed(1)} → {activeOpp.projectedScore.toFixed(1)} score
-        </div>
-      </div>
-    </div>
-
-    {/* Current Traits vs Target Traits */}
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3.5 space-y-2">
-        <div className="flex items-center justify-between text-xs font-mono-tabular text-[var(--text-muted)]">
+    {/* Current Work Suitabilities + Passives vs Target Work Suitabilities + Passives */}
+    <div className={`grid grid-cols-1 sm:grid-cols-2 ${compactMobileHeader ? 'gap-2.5' : 'gap-3'}`}>
+      <div
+        data-testid="inspector-current-worker"
+        className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] ${
+          compactMobileHeader ? 'p-3 space-y-2' : 'p-3.5 space-y-2.5'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular text-[var(--text-muted)]">
           <span>HUIDIGE WORKER</span>
           <span>
             Pal Lv.{activeOpp.currentPal.level} · ★{activeOpp.currentPal.condenseRank}
           </span>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {activeOpp.currentPal.passives.length === 0 ? (
-            <span className="text-xs text-[var(--text-muted)] italic">Geen passives</span>
-          ) : (
-            activeOpp.currentPal.passives.map((pid, idx) => (
-              <TraitPill key={`${pid}-${idx}`} passiveId={pid} />
-            ))
-          )}
+
+        {/* Work Suitabilities (Primary upgrade driver) */}
+        <div className="space-y-1.5" data-testid="inspector-current-suitabilities">
+          <div className="font-mono-tabular text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            Werkskills
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {activeOpp.currentSuitabilities && activeOpp.currentSuitabilities.length > 0 ? (
+              activeOpp.currentSuitabilities.map((s) => (
+                <span
+                  key={s.workType}
+                  className={`inline-flex items-center gap-1 font-mono-tabular text-[11px] px-2 py-0.5 rounded border ${
+                    s.isPrimaryRole
+                      ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <WorkIcon role={s.workType} size={12} />
+                  <span>
+                    {WORK_TYPE_SHORT_LABELS[s.workType]} Lv {s.effectiveLevel}
+                    {s.workType === 'farming' && curRanchDrop ? ` · ${curRanchDrop}` : ''}
+                  </span>
+                </span>
+              ))
+            ) : (
+              <span className="text-xs text-[var(--text-muted)] italic">
+                {activeOpp.currentScore.badges[0] ?? 'Geen werkskills'}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Passives */}
+        <div className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]">
+          <div className="font-mono-tabular text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            Passives
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {activeOpp.currentPal.passives.length === 0 ? (
+              <span className="text-xs text-[var(--text-muted)] italic">Geen passives</span>
+            ) : (
+              activeOpp.currentPal.passives.map((pid, idx) => (
+                <TraitPill key={`${pid}-${idx}`} passiveId={pid} />
+              ))
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="rounded-lg border border-[var(--sem-optimal-border)] bg-[var(--bg-surface-elevated)] p-3.5 space-y-2">
-        <div className="flex items-center justify-between text-xs font-mono-tabular">
-          <span style={{ color: 'var(--sem-optimal)' }} className="font-semibold">
+      <div
+        data-testid="inspector-target-build"
+        className={`rounded-lg border border-[var(--sem-optimal-border)] bg-[var(--bg-surface-elevated)] ${
+          compactMobileHeader ? 'p-3 space-y-2' : 'p-3.5 space-y-2.5'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular">
+          <span style={{ color: 'var(--sem-optimal)' }} className="font-semibold truncate">
             DOEL BUILD ({activeOpp.targetSpeciesName})
           </span>
-          <span className="text-[var(--text-muted)]">
-            {resolveSpecies(activeOpp.targetSpeciesId).isDark ? 'Dark 24/7' : '24/7 Ready'}
-          </span>
+          <span className="text-[var(--text-muted)] shrink-0">{targetUptimeLabel}</span>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {activeOpp.targetTraits.map((tid) => (
-            <TraitPill
-              key={tid}
-              passiveId={tid}
-              highlightMissing={activeOpp.missingFromCollectionTraits.includes(tid)}
-            />
-          ))}
+
+        {/* Target Work Suitabilities with Lv X → Lv Y jump highlight */}
+        <div className="space-y-1.5" data-testid="inspector-target-suitabilities">
+          <div className="font-mono-tabular text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            Werkskills
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {activeOpp.targetSuitabilities && activeOpp.targetSuitabilities.length > 0 ? (
+              activeOpp.targetSuitabilities.map((s) => {
+                const isPrimaryJumpUp =
+                  s.isPrimaryRole && s.prevLevel !== undefined && s.effectiveLevel > s.prevLevel;
+                const isPrimaryJumpDown =
+                  s.isPrimaryRole && s.prevLevel !== undefined && s.effectiveLevel < s.prevLevel;
+                const ranchSuffix =
+                  s.workType === 'farming' && tgtRanchDrop ? ` · ${tgtRanchDrop}` : '';
+
+                if (isPrimaryJumpUp) {
+                  return (
+                    <span
+                      key={s.workType}
+                      data-testid={`target-suit-jump-${s.workType}`}
+                      className="inline-flex items-center gap-1 font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded border"
+                      style={{
+                        backgroundColor: 'var(--sem-optimal-soft)',
+                        borderColor: 'var(--sem-optimal-border)',
+                        color: 'var(--sem-optimal)',
+                      }}
+                    >
+                      <WorkIcon role={s.workType} size={12} />
+                      <span>
+                        {WORK_TYPE_SHORT_LABELS[s.workType]} Lv {s.prevLevel} → Lv {s.effectiveLevel}
+                        {ranchSuffix}
+                      </span>
+                    </span>
+                  );
+                }
+                if (isPrimaryJumpDown) {
+                  return (
+                    <span
+                      key={s.workType}
+                      data-testid={`target-suit-jump-${s.workType}`}
+                      className="inline-flex items-center gap-1 font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded border"
+                      style={{
+                        backgroundColor: 'var(--sem-action-soft)',
+                        borderColor: 'var(--sem-action-border)',
+                        color: 'var(--sem-action)',
+                      }}
+                    >
+                      <WorkIcon role={s.workType} size={12} />
+                      <span>
+                        {WORK_TYPE_SHORT_LABELS[s.workType]} Lv {s.prevLevel} → Lv {s.effectiveLevel}
+                        {ranchSuffix}
+                      </span>
+                    </span>
+                  );
+                }
+
+                return (
+                  <span
+                    key={s.workType}
+                    className={`inline-flex items-center gap-1 font-mono-tabular text-[11px] px-2 py-0.5 rounded border ${
+                      s.isPrimaryRole
+                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    <WorkIcon role={s.workType} size={12} />
+                    <span>
+                      {WORK_TYPE_SHORT_LABELS[s.workType]} Lv {s.effectiveLevel}
+                      {ranchSuffix}
+                    </span>
+                  </span>
+                );
+              })
+            ) : (
+              <span className="text-xs text-[var(--text-muted)] italic">
+                {activeOpp.currentScore.badges[0] ?? 'Geen werkskills'}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Target Passives */}
+        <div
+          data-testid="inspector-target-passives"
+          className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]"
+        >
+          <div className="font-mono-tabular text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            Doel Passives
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {activeOpp.targetTraits.length > 0 ? (
+              activeOpp.targetTraits.map((tid) => (
+                <TraitPill
+                  key={tid}
+                  passiveId={tid}
+                  highlightMissing={activeOpp.missingFromCollectionTraits.includes(tid)}
+                />
+              ))
+            ) : (
+              <span className="text-xs text-[var(--text-secondary)] italic">
+                Pure soort-upgrade · geen extra passives vereist
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -661,6 +957,7 @@ const UpgradeInspectorBody: React.FC<{ activeOpp: EasyUpgradeOpportunity }> = ({
           {activeOpp.steps.map((step) => (
             <div
               key={step.stepNumber}
+              data-testid={`breeding-step-${step.stepNumber}`}
               className="rounded-lg border border-[var(--sem-action-border)] bg-[var(--bg-surface-elevated)] p-4 space-y-3"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -696,7 +993,10 @@ const UpgradeInspectorBody: React.FC<{ activeOpp: EasyUpgradeOpportunity }> = ({
               </div>
 
               {/* Target child goal */}
-              <div className="text-xs font-mono-tabular text-[var(--text-secondary)] flex items-center gap-1.5 flex-wrap">
+              <div
+                data-testid={`breeding-step-goal-${step.stepNumber}`}
+                className="text-xs font-mono-tabular text-[var(--text-secondary)] flex items-center gap-1.5 flex-wrap"
+              >
                 <span>Zoek nakomeling met:</span>
                 {step.targetTraitsOnChild.length > 0 ? (
                   step.targetTraitsOnChild.map((tid) => (
@@ -704,7 +1004,11 @@ const UpgradeInspectorBody: React.FC<{ activeOpp: EasyUpgradeOpportunity }> = ({
                   ))
                 ) : (
                   <span className="text-[var(--text-primary)]">
-                    {step.resultSpeciesName} (schoon voor Surgery Finish)
+                    {step.stepNumber === 1 && activeOpp.steps.length === 2
+                      ? `${step.resultSpeciesName} (kies tegenovergesteld geslacht voor Stap 2)`
+                      : activeOpp.surgeryTraitsToApply.length > 0
+                        ? `${step.resultSpeciesName} (schoon voor Surgery Finish)`
+                        : `${step.resultSpeciesName} (soort-upgrade)`}
                   </span>
                 )}
               </div>
@@ -813,7 +1117,8 @@ const UpgradeInspectorBody: React.FC<{ activeOpp: EasyUpgradeOpportunity }> = ({
       )}
     </div>
   </>
-);
+  );
+};
 
 const RouteBadge: React.FC<{ opp: EasyUpgradeOpportunity }> = ({ opp }) => {
   if (opp.routeType === 'instant_surgery') {
@@ -831,9 +1136,11 @@ const RouteBadge: React.FC<{ opp: EasyUpgradeOpportunity }> = ({ opp }) => {
     );
   }
   if (opp.routeType === 'missing_trait') {
+    const label =
+      opp.missingFromCollectionTraits.length > 0 ? 'Trait ontbreekt' : 'Geen fokroute';
     return (
       <span className="inline-flex items-center gap-1 font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]">
-        Trait ontbreekt
+        {label}
       </span>
     );
   }
@@ -878,9 +1185,15 @@ const ParentCard: React.FC<{
             {parent.speciesName} (ei uit Stap 1)
           </div>
           <div className="flex flex-wrap gap-1">
-            {parent.neededTraits.map((tid) => (
-              <TraitPill key={tid} passiveId={tid} compact />
-            ))}
+            {parent.neededTraits.length > 0 ? (
+              parent.neededTraits.map((tid) => (
+                <TraitPill key={tid} passiveId={tid} compact />
+              ))
+            ) : (
+              <span className="text-[11px] text-[var(--text-muted)] italic">
+                Elke schone nakomeling (tegenovergesteld geslacht)
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -889,7 +1202,10 @@ const ParentCard: React.FC<{
 
   const sp = resolveSpecies(parent.speciesId);
   return (
-    <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex items-start gap-2.5">
+    <div
+      data-testid="breeding-parent-card"
+      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex items-start gap-2.5"
+    >
       <PalAvatar
         speciesId={parent.speciesId}
         size="sm"

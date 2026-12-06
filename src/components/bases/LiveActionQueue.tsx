@@ -394,7 +394,9 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                               ? '2-Step Breed'
                               : opp.steps.length === 1
                                 ? '1-Step Breed'
-                                : 'Trait ontbreekt'}
+                                : opp.missingFromCollectionTraits.length > 0
+                                  ? 'Trait ontbreekt'
+                                  : 'Geen fokroute'}
                           </>
                         )}
                       </span>

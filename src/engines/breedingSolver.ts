@@ -6,6 +6,7 @@ import {
   resolvePassive,
   resolveSpecies,
   WORK_TYPE_LABELS,
+  WORK_TYPE_SHORT_LABELS,
 } from '../data/registry';
 import {
   evaluatePalForRole,
@@ -13,8 +14,9 @@ import {
   getAchievableTargetTraits,
   getEffectiveTargetTraits,
   pickPrimaryProfileWorkType,
+  WORK_TYPE_PRIORITY,
 } from './workScore';
-import { getBreedingGraph } from './breedingMath';
+import { getBreedingGraph, type BreedingRecipe } from './breedingMath';
 import type {
   AssignedSlotResult,
   BaseOptimizationResult,
@@ -25,6 +27,7 @@ import type {
   SurgeryConfig,
   UpgradeGoalProfile,
   UpgradeRouteType,
+  UpgradeSuitabilityEntry,
   WorkType,
 } from '../types/palworld';
 
@@ -46,24 +49,88 @@ interface PrunedParentCandidate {
   purityScore: number; // Higher is cleaner/better
 }
 
-function getTraitBitmask(pal: ParsedPal, requiredTraits: string[]): { mask: number; junkCount: number } {
+interface SpeciesGenderStats {
+  total: number;
+  male: number;
+  female: number;
+  unknown: number;
+}
+
+interface ReachabilityIndex {
+  ownedStats: Map<string, SpeciesGenderStats>;
+  directBreedable: Set<string>;
+  twoStepBreedable: Set<string>;
+  validDirectPairsByChild: Map<string, BreedingRecipe[]>;
+}
+
+function getTraitBitmask(
+  pal: ParsedPal,
+  requiredTraits: string[],
+): { mask: number; exactMatches: number; junkCount: number } {
   const canonicals = pal.passives.map(canonicalPassiveId);
   let mask = 0;
   let matchedCount = 0;
+  let exactMatches = 0;
 
   for (let i = 0; i < requiredTraits.length; i++) {
-    const req = requiredTraits[i]!;
+    const req = canonicalPassiveId(requiredTraits[i]!);
     const reqDef = resolvePassive(req);
-    const has = canonicals.some((cid) => cid === req || (reqDef.isNocturnal && resolvePassive(cid).isNocturnal));
+    const hasExact = canonicals.includes(req);
+    const has =
+      hasExact || (reqDef.isNocturnal && canonicals.some((cid) => resolvePassive(cid).isNocturnal));
     if (has) {
       mask |= 1 << i;
       matchedCount += 1;
+      if (hasExact) exactMatches += 1;
     }
   }
 
-  // Junk traits = passives on this Pal NOT in requiredTraits (ignoring Philanthropist slightly in scoring)
+  // Junk traits = passives on this Pal NOT in requiredTraits
   const junkCount = Math.max(0, canonicals.length - matchedCount);
-  return { mask, junkCount };
+  return { mask, exactMatches, junkCount };
+}
+
+/**
+ * Resolves a bitmask of requested traits into the EXACT canonical passive IDs actually carried
+ * by `sourcePals`. Crucial data-honesty invariant: if `requestedTraits` asked for `'Vampire'`
+ * (which satisfies `isNocturnal`) but the chosen parents only carry `'Nocturnal'`, this resolves
+ * to `'Nocturnal'` so the UI never claims an impossible `'Vampiric'` child!
+ */
+function resolveConcreteTraitsFromPals(
+  requestedTraits: string[],
+  mask: number,
+  sourcePals: ParsedPal[],
+): string[] {
+  const carriedCanonicals = new Set<string>();
+  let carriedNocturnalId: string | null = null;
+  for (const pal of sourcePals) {
+    for (const rawPid of pal.passives) {
+      const cid = canonicalPassiveId(rawPid);
+      carriedCanonicals.add(cid);
+      if (resolvePassive(cid).isNocturnal) {
+        if (cid === 'Vampire' || !carriedNocturnalId) {
+          carriedNocturnalId = cid;
+        }
+      }
+    }
+  }
+
+  const resolved: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < requestedTraits.length; i++) {
+    if ((mask & (1 << i)) === 0) continue;
+    const req = canonicalPassiveId(requestedTraits[i]!);
+    const reqDef = resolvePassive(req);
+    let concrete = req;
+    if (reqDef.isNocturnal && !carriedCanonicals.has(req) && carriedNocturnalId) {
+      concrete = carriedNocturnalId;
+    }
+    if (!seen.has(concrete)) {
+      seen.add(concrete);
+      resolved.push(concrete);
+    }
+  }
+  return resolved;
 }
 
 function checkGenderPair(a: ParsedPal, b: ParsedPal): BreedingStep['genderCheck'] {
@@ -80,9 +147,224 @@ function formatAppliedBooksDetail(pal: ParsedPal): string | undefined {
     .join(', ');
 }
 
+function canPairSpecies(
+  spA: string,
+  spB: string,
+  ownedStats: Map<string, SpeciesGenderStats>,
+  strictGender: boolean,
+): boolean {
+  const sa = ownedStats.get(spA);
+  const sb = ownedStats.get(spB);
+  if (!sa || !sb) return false;
+
+  if (spA === spB) {
+    if (sa.total < 2) return false;
+    if (!strictGender) return true;
+    return (sa.male > 0 && sa.female > 0) || (sa.unknown >= 1 && sa.total >= 2);
+  }
+
+  if (!strictGender) return true;
+  return (
+    (sa.male > 0 && sb.female > 0) ||
+    (sa.female > 0 && sb.male > 0) ||
+    sa.unknown > 0 ||
+    sb.unknown > 0
+  );
+}
+
+/**
+ * Precomputes exact 1-step & 2-step Palbox breeding reachability once per `computeEasyUpgrades` run (~1-3ms).
+ * When `strictGender` is true (e.g. `Haalbaar Nu` with `Pal Surgery Table: UIT`), only gender-compatible
+ * Step 1 pairs are considered reachable — guaranteeing 0 unreachable endgame Pals and 0 Pal Reverser dead-ends.
+ */
+function buildReachabilityIndex(ownedPals: ParsedPal[], strictGender: boolean): ReachabilityIndex {
+  const ownedStats = new Map<string, SpeciesGenderStats>();
+  for (const p of ownedPals) {
+    const spId = resolveSpecies(p.speciesId).id;
+    let stat = ownedStats.get(spId);
+    if (!stat) {
+      stat = { total: 0, male: 0, female: 0, unknown: 0 };
+      ownedStats.set(spId, stat);
+    }
+    stat.total += 1;
+    if (p.gender === 'Male') stat.male += 1;
+    else if (p.gender === 'Female') stat.female += 1;
+    else stat.unknown += 1;
+  }
+
+  const graph = getBreedingGraph();
+  const directBreedable = new Set<string>();
+  const validDirectPairsByChild = new Map<string, BreedingRecipe[]>();
+
+  for (const spA of ownedStats.keys()) {
+    const recipes = graph.recipesByParent.get(spA);
+    if (!recipes) continue;
+    for (const r of recipes) {
+      // Every recipe in graph has a unique (parentA, parentB); visit each owned pair exactly once
+      if (r.parentA !== spA) continue;
+      if (!canPairSpecies(r.parentA, r.parentB, ownedStats, strictGender)) continue;
+      directBreedable.add(r.child);
+      const list = validDirectPairsByChild.get(r.child);
+      if (list) list.push(r);
+      else validDirectPairsByChild.set(r.child, [r]);
+    }
+  }
+
+  // 2-step reachability: (A + B -> Mid) + C -> Target, where Mid is 1-step breedable and C is owned.
+  // Because the player selects the opposite gender of C from Step 1 eggs, Step 2 is always gender-valid.
+  const twoStepBreedable = new Set<string>();
+  for (const mid of directBreedable) {
+    const recipes = graph.recipesByParent.get(mid);
+    if (!recipes) continue;
+    for (const r of recipes) {
+      const partnerC = r.parentA === mid ? r.parentB : r.parentA;
+      if (!ownedStats.has(partnerC)) continue;
+      if (!directBreedable.has(r.child)) {
+        twoStepBreedable.add(r.child);
+      }
+    }
+  }
+
+  return { ownedStats, directBreedable, twoStepBreedable, validDirectPairsByChild };
+}
+
+function computeTraitWeights(
+  breedRequiredTraits: string[],
+  profileRole: BaseRoleType,
+  nightMode247: boolean,
+): number[] {
+  return breedRequiredTraits.map((tid) => {
+    const def = resolvePassive(tid);
+    if (profileRole === 'transporting') {
+      return (
+        def.moveSpeedBonus * 200 +
+        (def.isNocturnal && nightMode247 ? 65 : 0) +
+        (def.sanDrainReduction + def.hungerReduction) * 40 +
+        10
+      );
+    }
+    if (profileRole === 'cooling') {
+      return (
+        (def.isNocturnal && nightMode247 ? 90 : 0) +
+        (def.sanDrainReduction + def.hungerReduction) * 140 +
+        def.workSpeedBonus * 50 +
+        10
+      );
+    }
+    if (profileRole === 'breeding_pen') {
+      return (
+        def.breedingSpeedBonus * 120 +
+        (def.isNocturnal && nightMode247 ? 60 : 0) +
+        (def.sanDrainReduction + def.hungerReduction) * 50 +
+        10
+      );
+    }
+    return (
+      def.workSpeedBonus * 160 +
+      (def.isNocturnal && nightMode247 ? 70 : 0) +
+      (def.sanDrainReduction + def.hungerReduction) * 45 +
+      10
+    );
+  });
+}
+
+function maskWeight(mask: number, weights: number[]): number {
+  let sum = 0;
+  for (let i = 0; i < weights.length; i++) {
+    if ((mask & (1 << i)) !== 0) {
+      sum += weights[i]!;
+    }
+  }
+  return sum;
+}
+
+function extractEffectiveSuitabilities(
+  pal: ParsedPal,
+  primarySet: ReadonlySet<WorkType>,
+): UpgradeSuitabilityEntry[] {
+  const sp = resolveSpecies(pal.speciesId);
+  const condenseBonus = pal.condenseRank >= 4 ? 1 : 0;
+  const entries: UpgradeSuitabilityEntry[] = [];
+
+  for (const [wtKey, baseLvl] of Object.entries(sp.workSuitabilities)) {
+    if (typeof baseLvl !== 'number' || baseLvl <= 0) continue;
+    const wt = wtKey as WorkType;
+    const effectiveLevel = baseLvl + condenseBonus + (pal.appliedBooks[wt] ?? 0);
+    entries.push({
+      workType: wt,
+      effectiveLevel,
+      isPrimaryRole: primarySet.has(wt),
+    });
+  }
+
+  entries.sort((a, b) => {
+    if (a.isPrimaryRole !== b.isPrimaryRole) return a.isPrimaryRole ? -1 : 1;
+    if (a.isPrimaryRole && b.isPrimaryRole) {
+      return (WORK_TYPE_PRIORITY[a.workType] ?? 99) - (WORK_TYPE_PRIORITY[b.workType] ?? 99);
+    }
+    if (b.effectiveLevel !== a.effectiveLevel) return b.effectiveLevel - a.effectiveLevel;
+    return (WORK_TYPE_PRIORITY[a.workType] ?? 99) - (WORK_TYPE_PRIORITY[b.workType] ?? 99);
+  });
+
+  return entries;
+}
+
+function buildSuitabilityComparison(
+  currentPal: ParsedPal,
+  targetPal: ParsedPal,
+  role: BaseRoleType,
+  activeWorkSet?: WorkType[],
+): {
+  currentSuitabilities: UpgradeSuitabilityEntry[];
+  targetSuitabilities: UpgradeSuitabilityEntry[];
+  suitabilityJumpLabel?: string;
+} {
+  let primaryWorkTypes: WorkType[] = [];
+  if (activeWorkSet && activeWorkSet.length > 0) {
+    primaryWorkTypes = Array.from(new Set(activeWorkSet)).sort(
+      (a, b) => (WORK_TYPE_PRIORITY[a] ?? 99) - (WORK_TYPE_PRIORITY[b] ?? 99),
+    );
+  } else if (role === 'ranch_specific' || role === 'farming') {
+    primaryWorkTypes = ['farming'];
+  } else if (role !== 'breeding_pen' && role !== 'aura_support') {
+    primaryWorkTypes = [role];
+  }
+
+  const primarySet = new Set<WorkType>(primaryWorkTypes);
+  const currentSuitabilities = extractEffectiveSuitabilities(currentPal, primarySet);
+  const rawTargetSuitabilities = extractEffectiveSuitabilities(targetPal, primarySet);
+
+  const curLevelMap = new Map<WorkType, number>(
+    currentSuitabilities.map((e) => [e.workType, e.effectiveLevel]),
+  );
+  const targetLevelMap = new Map<WorkType, number>(
+    rawTargetSuitabilities.map((e) => [e.workType, e.effectiveLevel]),
+  );
+
+  const targetSuitabilities: UpgradeSuitabilityEntry[] = rawTargetSuitabilities.map((e) => ({
+    ...e,
+    prevLevel: curLevelMap.get(e.workType) ?? 0,
+  }));
+
+  const jumpParts: string[] = [];
+  for (const wt of primaryWorkTypes) {
+    const curLvl = curLevelMap.get(wt) ?? 0;
+    const tgtLvl = targetLevelMap.get(wt) ?? 0;
+    if (tgtLvl > 0 && tgtLvl !== curLvl) {
+      jumpParts.push(`${WORK_TYPE_SHORT_LABELS[wt]} Lv ${curLvl} → Lv ${tgtLvl}`);
+    }
+  }
+
+  return {
+    currentSuitabilities,
+    targetSuitabilities,
+    suitabilityJumpLabel: jumpParts.length > 0 ? jumpParts.join(' · ') : undefined,
+  };
+}
+
 /**
  * Pareto-prunes a player's Pal collection (up to 1,500+ Pals) down to the cleanest
- * ~150-350 parent candidates per (species, gender, traitBitmask) so 1- & 2-step
+ * parent candidates per (species, gender, traitBitmask) so 1- & 2-step
  * cross-species search executes in < 30ms.
  */
 function buildPrunedParentIndex(
@@ -90,7 +372,7 @@ function buildPrunedParentIndex(
   breedRequiredTraits: string[],
 ): {
   bySpecies: Map<string, PrunedParentCandidate[]>;
-  traitCarriers: PrunedParentCandidate[];
+  speciesWithCarriers: Set<string>;
   ownedRequiredMask: number;
 } {
   const groups = new Map<string, PrunedParentCandidate[]>();
@@ -98,12 +380,13 @@ function buildPrunedParentIndex(
 
   for (const pal of ownedPals) {
     const sp = resolveSpecies(pal.speciesId);
-    const { mask, junkCount } = getTraitBitmask(pal, breedRequiredTraits);
+    const { mask, exactMatches, junkCount } = getTraitBitmask(pal, breedRequiredTraits);
     ownedRequiredMask |= mask;
 
     const hasPhilanthropist = pal.passives.some((p) => canonicalPassiveId(p) === 'Philanthropist');
-    // Clean parents (0 junk traits) dominate polluted parents
-    const purityScore = 100 - junkCount * 22 + (hasPhilanthropist ? 8 : 0) + pal.condenseRank;
+    // Clean parents (0 junk traits) dominate polluted parents; slight bonus for exact trait match (e.g. true Vampire over Nocturnal)
+    const purityScore =
+      100 - junkCount * 22 + exactMatches * 2 + (hasPhilanthropist ? 8 : 0) + pal.condenseRank;
 
     const key = `${sp.id}|${pal.gender}|${mask}`;
     const list = groups.get(key) ?? [];
@@ -119,7 +402,7 @@ function buildPrunedParentIndex(
   }
 
   const bySpecies = new Map<string, PrunedParentCandidate[]>();
-  const traitCarriers: PrunedParentCandidate[] = [];
+  const speciesWithCarriers = new Set<string>();
 
   for (const list of groups.values()) {
     list.sort((a, b) => b.purityScore - a.purityScore);
@@ -130,19 +413,20 @@ function buildPrunedParentIndex(
       else bySpecies.set(cand.speciesId, [cand]);
 
       if (cand.mask > 0) {
-        traitCarriers.push(cand);
+        speciesWithCarriers.add(cand.speciesId);
       }
     }
   }
 
-  // Sort trait carriers by bit count desc, then cleanest junk count asc
-  traitCarriers.sort((a, b) => {
-    const bitsDiff = popcount(b.mask) - popcount(a.mask);
-    if (bitsDiff !== 0) return bitsDiff;
-    return b.purityScore - a.purityScore;
-  });
+  for (const list of bySpecies.values()) {
+    list.sort((a, b) => {
+      const bitsDiff = popcount(b.mask) - popcount(a.mask);
+      if (bitsDiff !== 0) return bitsDiff;
+      return b.purityScore - a.purityScore;
+    });
+  }
 
-  return { bySpecies, traitCarriers: traitCarriers.slice(0, 80), ownedRequiredMask };
+  return { bySpecies, speciesWithCarriers, ownedRequiredMask };
 }
 
 function popcount(n: number): number {
@@ -157,14 +441,17 @@ function popcount(n: number): number {
 
 /**
  * Finds the best candidate superior species for a role when mode === 'better_species'.
- * Filters out unowned true self-only species (only producible via X + X) so the solver
- * always surfaces real, breedable meta upgrades instead of stalling on unowned raid bosses.
+ * - In `achievable_now`: strictly limited to species reachable in 1 or 2 breeding steps from the
+ *   player's own Palbox (respecting gender rules when Surgery Table is OFF), completely excluding
+ *   unreachable endgame Pals (e.g. Lv 80 Renjishi / Solenne / Ophydia).
+ * - In `endgame_bis`: considers top species across the Paldex (excluding unowned self-only species).
  */
 function pickBetterTargetSpecies(
   currentPal: ParsedPal,
   role: BaseRoleType,
   ownedSpeciesCounts: Map<string, number>,
   ownedCanonicalTraits: ReadonlySet<string>,
+  reachability: ReachabilityIndex,
   options: EasyUpgradeOptions,
   requiredWorkTypes?: WorkType[],
 ): string[] {
@@ -173,17 +460,24 @@ function pickBetterTargetSpecies(
     return [resolveSpecies(currentPal.speciesId).id];
   }
 
+  const isAchievableNow = options.goalProfile === 'achievable_now';
   const graph = getBreedingGraph();
   const currentSp = resolveSpecies(currentPal.speciesId);
   const requiresSameRanchDrop =
     role === 'farming' ||
     role === 'ranch_specific' ||
     Boolean(activeWorkSet?.includes('farming'));
-  const scored: Array<{ id: string; score: number; directBreedable: boolean }> = [];
+
+  const scored: Array<{ id: string; score: number; isDirect: boolean; isTwoStep: boolean }> = [];
 
   for (const sp of ALL_SPECIES) {
     if (sp.id === currentSp.id) continue;
     if (sp.isUnknownFallback) continue;
+
+    // Strict reachability gate in `Haalbaar Nu` BEFORE scoring — never leak unreachable endgame species!
+    const isDirect = reachability.directBreedable.has(sp.id);
+    const isTwoStep = !isDirect && reachability.twoStepBreedable.has(sp.id);
+    if (isAchievableNow && !isDirect && !isTwoStep) continue;
 
     if (activeWorkSet) {
       // Strict multi-skill AND filter (e.g. Mining + Kindling -> Blazamut/Reptyro, NEVER Astegon)
@@ -201,19 +495,14 @@ function pickBetterTargetSpecies(
       continue;
     }
 
-    // Skip species that ONLY breed via X + X if the player owns fewer than 2 of them
-    const recipes = graph.recipesByChild.get(sp.id) ?? [];
-    const hasCrossRecipe = recipes.some((r) => r.parentA !== sp.id || r.parentB !== sp.id);
-    if (!hasCrossRecipe && (ownedSpeciesCounts.get(sp.id) ?? 0) < 2) {
-      continue;
+    if (!isAchievableNow) {
+      // Skip species that ONLY breed via X + X if the player owns fewer than 2 of them
+      const recipes = graph.recipesByChild.get(sp.id) ?? [];
+      const hasCrossRecipe = recipes.some((r) => r.parentA !== sp.id || r.parentB !== sp.id);
+      if (!hasCrossRecipe && (ownedSpeciesCounts.get(sp.id) ?? 0) < 2) {
+        continue;
+      }
     }
-
-    const directBreedable = recipes.some(
-      (r) =>
-        (ownedSpeciesCounts.get(r.parentA) ?? 0) > 0 &&
-        (ownedSpeciesCounts.get(r.parentB) ?? 0) > 0 &&
-        (r.parentA !== r.parentB || (ownedSpeciesCounts.get(r.parentA) ?? 0) >= 2),
-    );
 
     const evalRole: BaseRoleType =
       activeWorkSet && activeWorkSet.length > 0
@@ -221,17 +510,17 @@ function pickBetterTargetSpecies(
         : role;
 
     // Synthesize an ideal 0-star version (only same-species preserves condense stars) with target traits
-    const idealTraits =
-      options.goalProfile === 'achievable_now'
-        ? getAchievableTargetTraits(
-            evalRole,
-            sp.isDark,
-            options.nightMode247,
-            ownedCanonicalTraits,
-            options.surgery,
-            options.customDesiredTraits,
-          )
-        : getEffectiveTargetTraits(evalRole, sp.isDark, options.nightMode247, options.customDesiredTraits);
+    const idealTraits = isAchievableNow
+      ? getAchievableTargetTraits(
+          evalRole,
+          sp.isDark,
+          options.nightMode247,
+          ownedCanonicalTraits,
+          options.surgery,
+          options.customDesiredTraits,
+        )
+      : getEffectiveTargetTraits(evalRole, sp.isDark, options.nightMode247, options.customDesiredTraits);
+
     const synthPal: ParsedPal = {
       instanceId: `synth-${sp.id}`,
       speciesId: sp.id,
@@ -255,20 +544,21 @@ function pickBetterTargetSpecies(
             nightMode247: options.nightMode247,
             customDesiredTraits: options.customDesiredTraits,
           });
-    scored.push({ id: sp.id, score: bd.totalScore, directBreedable });
+
+    scored.push({ id: sp.id, score: bd.totalScore, isDirect, isTwoStep });
   }
 
   scored.sort((a, b) => b.score - a.score);
 
-  if (options.goalProfile === 'achievable_now') {
-    // Prioritize top directly 1-step breedable species from the player's own Palbox + top general candidates
-    const directTop = scored.filter((s) => s.directBreedable).slice(0, 8);
-    const generalTop = scored.slice(0, 6);
+  if (isAchievableNow) {
+    // Strictly reachable species only: top 8 1-step + top 6 2-step breedable from the player's own Palbox
+    const directTop = scored.filter((s) => s.isDirect).slice(0, 8);
+    const twoStepTop = scored.filter((s) => s.isTwoStep).slice(0, 6);
     const combined = new Set<string>();
-    for (const s of [...directTop, ...generalTop]) {
+    for (const s of [...directTop, ...twoStepTop]) {
       combined.add(s.id);
     }
-    return Array.from(combined).slice(0, 12);
+    return Array.from(combined).slice(0, 14);
   }
 
   return scored.slice(0, 8).map((s) => s.id);
@@ -277,28 +567,39 @@ function pickBetterTargetSpecies(
 /**
  * Searches 1-step & 2-step collection-aware breeding paths for `targetSpeciesId`
  * carrying `breedRequiredTraits`, returning the lowest-friction route.
+ * - When `bestEffort === true` (`Haalbaar Nu`), returns the highest-utility executable 1- or 2-step
+ *   combo carrying the best achievable subset of owned traits (or a clean pure-species jump).
+ * - When `strictGender === true` (`Haalbaar Nu` + `Surgery: UIT`), rejects `same_gender_needs_reverser`.
  */
 function findBestBreedingPath(
   targetSpeciesId: string,
   breedRequiredTraits: string[],
   ownedPals: ParsedPal[],
   surgery: SurgeryConfig,
-  prunedIndexCache?: Map<string, ReturnType<typeof buildPrunedParentIndex>>,
+  reachability: ReachabilityIndex,
+  prunedIndexCache: Map<string, ReturnType<typeof buildPrunedParentIndex>>,
+  searchOpts: {
+    bestEffort: boolean;
+    strictGender: boolean;
+    traitWeights: number[];
+  },
 ): {
   steps: BreedingStep[];
   routeKind: '1step' | '2step' | 'missing';
   difficulty: number;
   missingTraits: string[];
   needsReverser: boolean;
+  achievedMask: number;
+  achievedTraits: string[];
 } {
   const fullMask = (1 << breedRequiredTraits.length) - 1;
   const cacheKey = breedRequiredTraits.join('|');
-  let pruned = prunedIndexCache?.get(cacheKey);
+  let pruned = prunedIndexCache.get(cacheKey);
   if (!pruned) {
     pruned = buildPrunedParentIndex(ownedPals, breedRequiredTraits);
-    prunedIndexCache?.set(cacheKey, pruned);
+    prunedIndexCache.set(cacheKey, pruned);
   }
-  const { bySpecies, traitCarriers, ownedRequiredMask } = pruned;
+  const { bySpecies, speciesWithCarriers, ownedRequiredMask } = pruned;
 
   // Check if any breed-required trait does not exist anywhere in the player's collection
   const missingTraits: string[] = [];
@@ -307,13 +608,15 @@ function findBestBreedingPath(
       missingTraits.push(breedRequiredTraits[i]!);
     }
   }
-  if (missingTraits.length > 0) {
+  if (!searchOpts.bestEffort && missingTraits.length > 0) {
     return {
       steps: [],
       routeKind: 'missing',
       difficulty: 999,
       missingTraits,
       needsReverser: false,
+      achievedMask: 0,
+      achievedTraits: [],
     };
   }
 
@@ -322,9 +625,18 @@ function findBestBreedingPath(
   const targetSp = resolveSpecies(targetSpeciesId);
 
   // --- 1-STEP DIRECT SEARCH: Parent A + Parent B -> Target ---
-  let best1Step: { step: BreedingStep; cost: number; needsReverser: boolean } | null = null;
+  let best1Step: {
+    step: BreedingStep;
+    cost: number;
+    rankScore: number;
+    achievedMask: number;
+    achievedTraits: string[];
+    needsReverser: boolean;
+  } | null = null;
 
-  for (const recipe of targetRecipes) {
+  const directRecipes = reachability.validDirectPairsByChild.get(targetSpeciesId) ?? [];
+
+  for (const recipe of directRecipes) {
     const poolA = bySpecies.get(recipe.parentA);
     const poolB = bySpecies.get(recipe.parentB);
     if (!poolA || !poolB) continue;
@@ -332,10 +644,15 @@ function findBestBreedingPath(
     for (const a of poolA) {
       for (const b of poolB) {
         if (a.pal.instanceId === b.pal.instanceId) continue;
-        if ((a.mask | b.mask) !== fullMask) continue;
 
         const genderCheck = checkGenderPair(a.pal, b.pal);
-        // Same-gender is only usable if Surgery Table (Pal Reverser) is enabled; otherwise heavily penalized
+        if (searchOpts.strictGender && genderCheck === 'same_gender_needs_reverser') {
+          continue;
+        }
+
+        const achievedMask = a.mask | b.mask;
+        if (!searchOpts.bestEffort && achievedMask !== fullMask) continue;
+
         const genderPenalty =
           genderCheck === 'valid'
             ? 0
@@ -347,12 +664,25 @@ function findBestBreedingPath(
 
         const junkTotal = a.junkCount + b.junkCount;
         const philBonus = (a.hasPhilanthropist ? 4 : 0) + (b.hasPhilanthropist ? 4 : 0);
-        const sameSpeciesBonus = recipe.parentA === targetSpeciesId && recipe.parentB === targetSpeciesId ? 4 : 0;
+        const sameSpeciesBonus =
+          recipe.parentA === targetSpeciesId && recipe.parentB === targetSpeciesId ? 4 : 0;
         const cost = 20 + junkTotal * 12 + genderPenalty - philBonus - sameSpeciesBonus;
+        const rankScore = maskWeight(achievedMask, searchOpts.traitWeights) * 3 - cost;
 
-        if (!best1Step || cost < best1Step.cost) {
+        if (
+          !best1Step ||
+          rankScore > best1Step.rankScore ||
+          (rankScore === best1Step.rankScore && cost < best1Step.cost)
+        ) {
+          const achievedTraits = resolveConcreteTraitsFromPals(breedRequiredTraits, achievedMask, [
+            a.pal,
+            b.pal,
+          ]);
           best1Step = {
             cost,
+            rankScore,
+            achievedMask,
+            achievedTraits,
             needsReverser: genderCheck === 'same_gender_needs_reverser',
             step: {
               stepNumber: 1,
@@ -360,7 +690,7 @@ function findBestBreedingPath(
               parentB: b.pal,
               resultSpeciesId: targetSpeciesId,
               resultSpeciesName: targetSp.name,
-              targetTraitsOnChild: breedRequiredTraits,
+              targetTraitsOnChild: achievedTraits,
               genderCheck,
               junkTraitCount: junkTotal,
               isUniqueCombo: recipe.isUniqueCombo,
@@ -371,93 +701,167 @@ function findBestBreedingPath(
     }
   }
 
-  if (best1Step && best1Step.cost <= 65) {
+  if (best1Step && best1Step.achievedMask === fullMask && best1Step.cost <= 65) {
     return {
       steps: [best1Step.step],
       routeKind: '1step',
       difficulty: best1Step.cost,
       missingTraits: [],
       needsReverser: best1Step.needsReverser,
+      achievedMask: best1Step.achievedMask,
+      achievedTraits: best1Step.achievedTraits,
     };
   }
 
   // --- 2-STEP MEET-IN-THE-MIDDLE SEARCH: (A + B -> Mid) + C -> Target ---
-  // Build lookup: MidSpecies -> list of (C_species, isUnique) that breed Target
-  const midToPartnerC = new Map<string, Array<{ partnerSpecies: string; isUnique: boolean }>>();
-  for (const r of targetRecipes) {
-    const listA = midToPartnerC.get(r.parentA) ?? [];
-    listA.push({ partnerSpecies: r.parentB, isUnique: r.isUniqueCombo });
-    midToPartnerC.set(r.parentA, listA);
+  // Pre-collapse Step 2 partner C options per (midSpecies, candC.mask) by Pareto dominance
+  const midToBestCByMask = new Map<
+    string,
+    Map<number, { candC: PrunedParentCandidate; isUnique: boolean }>
+  >();
 
+  const registerMidPartner = (midSp: string, partnerCSp: string, isUnique: boolean) => {
+    if (!reachability.directBreedable.has(midSp)) return;
+    const poolC = bySpecies.get(partnerCSp);
+    if (!poolC || poolC.length === 0) return;
+
+    let maskMap = midToBestCByMask.get(midSp);
+    if (!maskMap) {
+      maskMap = new Map();
+      midToBestCByMask.set(midSp, maskMap);
+    }
+
+    for (const candC of poolC) {
+      const existing = maskMap.get(candC.mask);
+      if (
+        !existing ||
+        candC.junkCount < existing.candC.junkCount ||
+        (candC.junkCount === existing.candC.junkCount &&
+          candC.purityScore > existing.candC.purityScore)
+      ) {
+        maskMap.set(candC.mask, { candC, isUnique });
+      }
+    }
+  };
+
+  for (const r of targetRecipes) {
+    registerMidPartner(r.parentA, r.parentB, r.isUniqueCombo);
     if (r.parentB !== r.parentA) {
-      const listB = midToPartnerC.get(r.parentB) ?? [];
-      listB.push({ partnerSpecies: r.parentA, isUnique: r.isUniqueCombo });
-      midToPartnerC.set(r.parentB, listB);
+      registerMidPartner(r.parentB, r.parentA, r.isUniqueCombo);
     }
   }
 
-  let best2Step: { steps: BreedingStep[]; cost: number; needsReverser: boolean } | null = null;
+  let best2Step: {
+    steps: BreedingStep[];
+    cost: number;
+    rankScore: number;
+    achievedMask: number;
+    achievedTraits: string[];
+    needsReverser: boolean;
+  } | null = null;
 
-  // When breedRequiredTraits is empty (e.g. better_species where all 4 traits are Surgery-solvable),
-  // seed Step 1 from the cleanest owned parent per species instead of an empty traitCarriers list!
-  const step1Seeds: PrunedParentCandidate[] =
-    fullMask > 0
-      ? traitCarriers
-      : Array.from(bySpecies.values())
-          .map((list) => [...list].sort((a, b) => b.purityScore - a.purityScore)[0])
-          .filter((c): c is PrunedParentCandidate => Boolean(c))
-          .slice(0, 60);
+  for (const [midSpecies, bestCByMask] of midToBestCByMask.entries()) {
+    const rawStep1Recipes = reachability.validDirectPairsByChild.get(midSpecies);
+    if (!rawStep1Recipes || rawStep1Recipes.length === 0) continue;
 
-  // Iterate over owned seed parents as Parent A of Step 1
-  for (const carrierA of step1Seeds) {
-    const step1Recipes = graph.recipesByParent.get(carrierA.speciesId);
-    if (!step1Recipes) continue;
+    // On huge saves, prioritize Step 1 recipes where both or one parent carries target traits (<150ms budget)
+    let step1Recipes = rawStep1Recipes;
+    if (rawStep1Recipes.length > 28) {
+      const bothCarriers: BreedingRecipe[] = [];
+      const oneCarrier: BreedingRecipe[] = [];
+      const cleanOnly: BreedingRecipe[] = [];
+      for (const r1 of rawStep1Recipes) {
+        const hasA = speciesWithCarriers.has(r1.parentA);
+        const hasB = speciesWithCarriers.has(r1.parentB);
+        if (hasA && hasB) bothCarriers.push(r1);
+        else if (hasA || hasB) oneCarrier.push(r1);
+        else cleanOnly.push(r1);
+      }
+      step1Recipes = [...bothCarriers, ...oneCarrier].slice(0, 22).concat(cleanOnly.slice(0, 6));
+    }
+
+    const bestCList = Array.from(bestCByMask.values());
 
     for (const r1 of step1Recipes) {
-      const midSpecies = r1.child;
-      const step2Options = midToPartnerC.get(midSpecies);
-      if (!step2Options) continue;
+      const poolA = bySpecies.get(r1.parentA);
+      const poolB = bySpecies.get(r1.parentB);
+      if (!poolA || !poolB) continue;
 
-      const partnerBSpecies = r1.parentA === carrierA.speciesId ? r1.parentB : r1.parentA;
-      const poolB = bySpecies.get(partnerBSpecies);
-      if (!poolB || poolB.length === 0) continue;
+      for (const a of poolA) {
+        for (const b of poolB) {
+          if (a.pal.instanceId === b.pal.instanceId) continue;
 
-      // Pick cleanest B for Step 1 (preferring opposite gender + remaining traits)
-      for (const candB of poolB.slice(0, 3)) {
-        if (candB.pal.instanceId === carrierA.pal.instanceId) continue;
-        const midMask = carrierA.mask | candB.mask;
-        if (fullMask > 0 && midMask === 0) continue;
+          const g1 = checkGenderPair(a.pal, b.pal);
+          if (searchOpts.strictGender && g1 === 'same_gender_needs_reverser') {
+            continue;
+          }
 
-        const g1 = checkGenderPair(carrierA.pal, candB.pal);
-        const g1Penalty = g1 === 'valid' ? 0 : surgery.enabled ? 14 : 90;
+          const midMask = a.mask | b.mask;
+          const g1Penalty =
+            g1 === 'valid'
+              ? 0
+              : g1 === 'same_gender_needs_reverser'
+                ? surgery.enabled
+                  ? 14
+                  : 90
+                : 10;
 
-        for (const opt2 of step2Options) {
-          const poolC = bySpecies.get(opt2.partnerSpecies);
-          if (!poolC) continue;
+          for (const optC of bestCList) {
+            const achievedMask = midMask | optC.candC.mask;
+            if (!searchOpts.bestEffort && achievedMask !== fullMask) continue;
 
-          for (const candC of poolC.slice(0, 3)) {
-            if ((midMask | candC.mask) !== fullMask) continue;
-
-            const junkTotal = carrierA.junkCount + candB.junkCount + candC.junkCount;
+            const junkTotal = a.junkCount + b.junkCount + optC.candC.junkCount;
             const cost = 55 + junkTotal * 10 + g1Penalty;
+            const rankScore = maskWeight(achievedMask, searchOpts.traitWeights) * 3 - cost;
 
-            if (!best2Step || cost < best2Step.cost) {
+            if (
+              !best2Step ||
+              rankScore > best2Step.rankScore ||
+              (rankScore === best2Step.rankScore && cost < best2Step.cost)
+            ) {
               const midSp = resolveSpecies(midSpecies);
-              const midNeededTraits = breedRequiredTraits.filter((_, i) => (midMask & (1 << i)) !== 0);
+              // Avoid asking Step 1 for Nocturnal when Step 2's Partner C already brings exact Vampire
+              const candCCanonicals = new Set(optC.candC.pal.passives.map(canonicalPassiveId));
+              let step1Mask = midMask;
+              for (let i = 0; i < breedRequiredTraits.length; i++) {
+                if ((step1Mask & (1 << i)) === 0) continue;
+                const req = canonicalPassiveId(breedRequiredTraits[i]!);
+                if (resolvePassive(req).isNocturnal && candCCanonicals.has(req)) {
+                  const abHasExact =
+                    a.pal.passives.some((p) => canonicalPassiveId(p) === req) ||
+                    b.pal.passives.some((p) => canonicalPassiveId(p) === req);
+                  if (!abHasExact) {
+                    step1Mask &= ~(1 << i);
+                  }
+                }
+              }
+              const midNeededTraits = resolveConcreteTraitsFromPals(
+                breedRequiredTraits,
+                step1Mask,
+                [a.pal, b.pal],
+              );
+              const finalNeededTraits = resolveConcreteTraitsFromPals(
+                breedRequiredTraits,
+                achievedMask,
+                [a.pal, b.pal, optC.candC.pal],
+              );
 
               best2Step = {
                 cost,
+                rankScore,
+                achievedMask,
+                achievedTraits: finalNeededTraits,
                 needsReverser: g1 === 'same_gender_needs_reverser',
                 steps: [
                   {
                     stepNumber: 1,
-                    parentA: carrierA.pal,
-                    parentB: candB.pal,
+                    parentA: a.pal,
+                    parentB: b.pal,
                     resultSpeciesId: midSpecies,
                     resultSpeciesName: midSp.name,
                     targetTraitsOnChild: midNeededTraits,
                     genderCheck: g1,
-                    junkTraitCount: carrierA.junkCount + candB.junkCount,
+                    junkTraitCount: a.junkCount + b.junkCount,
                     isUniqueCombo: r1.isUniqueCombo,
                   },
                   {
@@ -468,13 +872,13 @@ function findBestBreedingPath(
                       speciesName: midSp.name,
                       neededTraits: midNeededTraits,
                     },
-                    parentB: candC.pal,
+                    parentB: optC.candC.pal,
                     resultSpeciesId: targetSpeciesId,
                     resultSpeciesName: targetSp.name,
-                    targetTraitsOnChild: breedRequiredTraits,
+                    targetTraitsOnChild: finalNeededTraits,
                     genderCheck: 'valid', // User selects opposite gender of candC from Step 1 eggs
-                    junkTraitCount: candC.junkCount,
-                    isUniqueCombo: opt2.isUnique,
+                    junkTraitCount: optC.candC.junkCount,
+                    isUniqueCombo: optC.isUnique,
                   },
                 ],
               };
@@ -485,13 +889,20 @@ function findBestBreedingPath(
     }
   }
 
-  if (best1Step && (!best2Step || best1Step.cost <= best2Step.cost)) {
+  if (
+    best1Step &&
+    (!best2Step ||
+      best1Step.rankScore > best2Step.rankScore ||
+      (best1Step.rankScore === best2Step.rankScore && best1Step.cost <= best2Step.cost))
+  ) {
     return {
       steps: [best1Step.step],
       routeKind: '1step',
       difficulty: best1Step.cost,
       missingTraits: [],
       needsReverser: best1Step.needsReverser,
+      achievedMask: best1Step.achievedMask,
+      achievedTraits: best1Step.achievedTraits,
     };
   }
 
@@ -502,6 +913,8 @@ function findBestBreedingPath(
       difficulty: best2Step.cost,
       missingTraits: [],
       needsReverser: best2Step.needsReverser,
+      achievedMask: best2Step.achievedMask,
+      achievedTraits: best2Step.achievedTraits,
     };
   }
 
@@ -511,6 +924,8 @@ function findBestBreedingPath(
     difficulty: 999,
     missingTraits: [],
     needsReverser: false,
+    achievedMask: 0,
+    achievedTraits: [],
   };
 }
 
@@ -528,6 +943,7 @@ export function computeEasyUpgrades(
   const ownedSpeciesCounts = new Map<string, number>();
   const ownedCanonicalTraits = new Set<string>();
   const prunedIndexCache = new Map<string, ReturnType<typeof buildPrunedParentIndex>>();
+
   for (const p of ownedPals) {
     const spId = resolveSpecies(p.speciesId).id;
     ownedSpeciesCounts.set(spId, (ownedSpeciesCounts.get(spId) ?? 0) + 1);
@@ -535,6 +951,10 @@ export function computeEasyUpgrades(
       ownedCanonicalTraits.add(canonicalPassiveId(rawPid));
     }
   }
+
+  const isAchievableNow = options.goalProfile === 'achievable_now';
+  const strictGender = isAchievableNow && !options.surgery.enabled;
+  const reachability = buildReachabilityIndex(ownedPals, strictGender);
 
   // Pass 1: Fixed-quota base worker slots
   for (const base of baseResults) {
@@ -555,6 +975,7 @@ export function computeEasyUpgrades(
         ownedPals,
         ownedSpeciesCounts,
         ownedCanonicalTraits,
+        reachability,
         prunedIndexCache,
         options,
       );
@@ -601,6 +1022,7 @@ export function computeEasyUpgrades(
         ownedPals,
         ownedSpeciesCounts,
         ownedCanonicalTraits,
+        reachability,
         prunedIndexCache,
         options,
       );
@@ -624,6 +1046,24 @@ export function computeEasyUpgrades(
   return opportunities.slice(0, options.maxResults ?? 20);
 }
 
+function evaluateCandidatePal(
+  pal: ParsedPal,
+  profileRole: BaseRoleType,
+  activeWorkSet: WorkType[] | undefined,
+  nightMode247: boolean,
+  customDesiredTraits: string[] | undefined,
+): ReturnType<typeof evaluatePalForRole> {
+  return activeWorkSet && activeWorkSet.length >= 2
+    ? evaluatePalForWorkSet(pal, activeWorkSet, {
+        nightMode247,
+        customDesiredTraits,
+      })
+    : evaluatePalForRole(pal, profileRole, {
+        nightMode247,
+        customDesiredTraits,
+      });
+}
+
 function buildUpgradeForSlot(
   baseId: string,
   baseName: string,
@@ -635,9 +1075,12 @@ function buildUpgradeForSlot(
   ownedPals: ParsedPal[],
   ownedSpeciesCounts: Map<string, number>,
   ownedCanonicalTraits: ReadonlySet<string>,
+  reachability: ReachabilityIndex,
   prunedIndexCache: Map<string, ReturnType<typeof buildPrunedParentIndex>>,
   options: EasyUpgradeOptions,
 ): EasyUpgradeOpportunity | null {
+  const isAchievableNow = options.goalProfile === 'achievable_now';
+  const strictGender = isAchievableNow && !options.surgery.enabled;
   const currentSp = resolveSpecies(worker.speciesId);
   const activeWorkSet =
     slot.requiredWorkTypes && slot.requiredWorkTypes.length > 0 ? slot.requiredWorkTypes : undefined;
@@ -655,6 +1098,7 @@ function buildUpgradeForSlot(
           slot.role,
           ownedSpeciesCounts,
           ownedCanonicalTraits,
+          reachability,
           effectiveOptions,
           activeWorkSet,
         );
@@ -665,134 +1109,234 @@ function buildUpgradeForSlot(
       : slot.role;
 
   let bestOpp: EasyUpgradeOpportunity | null = null;
+  const workerCanonicalPassives = new Set(worker.passives.map(canonicalPassiveId));
+  const workerNocturnalId =
+    worker.passives.map(canonicalPassiveId).find((cid) => cid === 'Vampire') ??
+    worker.passives.map(canonicalPassiveId).find((cid) => resolvePassive(cid).isNocturnal) ??
+    null;
+  const workerHasNocturnal = Boolean(workerNocturnalId);
+  const appliedBooksDetail = formatAppliedBooksDetail(worker);
+
+  const buildInstantSurgeryOpp = (
+    targetSp: ReturnType<typeof resolveSpecies>,
+    instantTargetTraits: string[],
+    surgeryTraitsToApply: string[],
+  ): EasyUpgradeOpportunity | null => {
+    const missingSurgeryOnly = surgeryTraitsToApply.filter((tid) => {
+      const tDef = resolvePassive(tid);
+      if (workerCanonicalPassives.has(tDef.id)) return false;
+      if (tDef.isNocturnal && workerHasNocturnal) return false;
+      return true;
+    });
+    if (missingSurgeryOnly.length === 0) return null;
+
+    // Preserve the exact nocturnal variant the worker already owns (never claim 'Vampire' if worker holds 'Nocturnal', or vice versa)
+    const missingSurgerySet = new Set(missingSurgeryOnly.map(canonicalPassiveId));
+    const honestInstantTargetTraits = Array.from(
+      new Set(
+        instantTargetTraits.map((rawTid) => {
+          const cid = canonicalPassiveId(rawTid);
+          if (
+            resolvePassive(cid).isNocturnal &&
+            !missingSurgerySet.has(cid) &&
+            workerNocturnalId
+          ) {
+            return workerNocturnalId;
+          }
+          return cid;
+        }),
+      ),
+    );
+
+    // Instant surgery operates directly on the existing Pal -> preserves ★ stars AND Applied Books!
+    const projectedPal: ParsedPal = { ...worker, passives: honestInstantTargetTraits };
+    const projectedBd = evaluateCandidatePal(
+      projectedPal,
+      profileRole,
+      activeWorkSet,
+      options.nightMode247,
+      effectiveCustomTraits,
+    );
+    const roiGainPct =
+      workerScore.totalScore > 0
+        ? Math.round(((projectedBd.totalScore - workerScore.totalScore) / workerScore.totalScore) * 100)
+        : projectedBd.efficiencyPct;
+    if (roiGainPct < 5) return null;
+
+    const suitComp = buildSuitabilityComparison(worker, projectedPal, slot.role, activeWorkSet);
+
+    return {
+      id: `${baseId}:${worker.instanceId}:${targetSp.id}:${options.mode}`,
+      mode: options.mode,
+      baseId,
+      baseName,
+      role: slot.role,
+      roleLabel: slot.roleLabel,
+      currentPal: worker,
+      currentScore: workerScore,
+      targetSpeciesId: targetSp.id,
+      targetSpeciesName: targetSp.name,
+      targetTraits: honestInstantTargetTraits,
+      projectedScore: projectedBd.totalScore,
+      roiGainPct,
+      routeType: 'instant_surgery',
+      surgeryTraitsToApply: missingSurgeryOnly,
+      breedRequiredTraits: [],
+      missingFromCollectionTraits: [],
+      steps: [],
+      estimatedDifficultyScore: 0,
+      hasAppliedBooksWarning: false,
+      appliedBooksDetail,
+      canTransferCondenseStars: false,
+      needsPalReverser: false,
+      ...suitComp,
+    };
+  };
 
   for (const targetSpeciesId of candidateTargetSpecies) {
     const targetSp = resolveSpecies(targetSpeciesId);
-    const targetTraits =
-      options.goalProfile === 'achievable_now'
-        ? getAchievableTargetTraits(
-            profileRole,
-            targetSp.isDark,
-            options.nightMode247,
-            ownedCanonicalTraits,
-            options.surgery,
-            effectiveCustomTraits,
-          )
-        : getEffectiveTargetTraits(
-            profileRole,
-            targetSp.isDark,
-            options.nightMode247,
-            effectiveCustomTraits,
-          );
+    const desiredTargetTraits = isAchievableNow
+      ? getAchievableTargetTraits(
+          profileRole,
+          targetSp.isDark,
+          options.nightMode247,
+          ownedCanonicalTraits,
+          options.surgery,
+          effectiveCustomTraits,
+        )
+      : getEffectiveTargetTraits(
+          profileRole,
+          targetSp.isDark,
+          options.nightMode247,
+          effectiveCustomTraits,
+        );
 
-    // Evaluate projected worker (same species preserves ★ condense stars via condensing old into new!)
     const isSameSpecies = targetSp.id === currentSp.id;
-    if (isSameSpecies && targetTraits.length === 0) continue;
-    const synthTarget: ParsedPal = {
-      ...worker,
-      speciesId: targetSp.id,
-      condenseRank: isSameSpecies ? worker.condenseRank : 0,
-      appliedBooks: isSameSpecies ? {} : {}, // New bred Pal doesn't carry old applied books unless Surgery is used
-      passives: targetTraits,
-    };
+    if (isSameSpecies && desiredTargetTraits.length === 0) continue;
 
-    // Split traits into Surgery-solvable vs Breed-required
+    // Split desired traits into Surgery-solvable vs Breed-required
     const surgeryTraitsToApply: string[] = [];
     const breedRequiredTraits: string[] = [];
 
-    for (const tid of targetTraits) {
-      const canUseSurgery = isSurgeryImplantAvailable(tid, options.surgery);
-      if (canUseSurgery) {
+    for (const tid of desiredTargetTraits) {
+      if (isSurgeryImplantAvailable(tid, options.surgery)) {
         surgeryTraitsToApply.push(tid);
       } else {
         breedRequiredTraits.push(tid);
       }
     }
 
-    // Check if the CURRENT Pal already holds all breed-required traits (e.g. already has Remarkable Craftsmanship)
-    const workerCanonicalPassives = new Set(worker.passives.map(canonicalPassiveId));
-    const workerAlreadyHasBreedTraits = breedRequiredTraits.every((tid) => {
-      const def = resolvePassive(tid);
-      return (
-        workerCanonicalPassives.has(def.id) ||
-        (def.isNocturnal && worker.passives.some((p) => resolvePassive(p).isNocturnal))
-      );
-    });
+    const workerBreedMask = getTraitBitmask(worker, breedRequiredTraits).mask;
+    const workerOwnedBreedTraits = resolveConcreteTraitsFromPals(
+      breedRequiredTraits,
+      workerBreedMask,
+      [worker],
+    );
+    const workerAlreadyHasAllBreedTraits =
+      popcount(workerBreedMask) === breedRequiredTraits.length;
 
-    const isInstantSurgery = isSameSpecies && options.surgery.enabled && workerAlreadyHasBreedTraits;
+    // Fast path: existing worker already has all required breed-only traits -> 0-egg Instant Surgery!
+    if (isSameSpecies && options.surgery.enabled && workerAlreadyHasAllBreedTraits) {
+      const instantOpp = buildInstantSurgeryOpp(targetSp, desiredTargetTraits, surgeryTraitsToApply);
+      if (instantOpp && (!bestOpp || instantOpp.roiGainPct > bestOpp.roiGainPct)) {
+        bestOpp = instantOpp;
+      }
+      continue;
+    }
 
-    // If instant surgery, old Applied Books ARE preserved because we operate directly on the existing Pal!
-    const projectedPalForEval: ParsedPal = isInstantSurgery
-      ? { ...worker, passives: targetTraits }
-      : synthTarget;
+    // Need breeding for either target species OR breed-required traits
+    const traitWeights = computeTraitWeights(breedRequiredTraits, profileRole, options.nightMode247);
+    const searchResult = findBestBreedingPath(
+      targetSp.id,
+      breedRequiredTraits,
+      ownedPals,
+      options.surgery,
+      reachability,
+      prunedIndexCache,
+      {
+        bestEffort: isAchievableNow,
+        strictGender,
+        traitWeights,
+      },
+    );
 
-    const projectedBd =
-      activeWorkSet && activeWorkSet.length >= 2
-        ? evaluatePalForWorkSet(projectedPalForEval, activeWorkSet, {
-            nightMode247: options.nightMode247,
-            customDesiredTraits: effectiveCustomTraits,
-          })
-        : evaluatePalForRole(projectedPalForEval, profileRole, {
-            nightMode247: options.nightMode247,
-            customDesiredTraits: effectiveCustomTraits,
-          });
+    // Use the EXACT concrete traits carried by the selected parents whenever an executable route exists
+    // (fixes data-honesty bug where Nocturnal parents previously displayed Vampiric in targetTraits!)
+    const achievedBreedTraits =
+      searchResult.routeKind !== 'missing'
+        ? searchResult.achievedTraits
+        : breedRequiredTraits;
+
+    // Sanity guard (Haalbaar Nu + same_species + Surgery ON): if breeding adds NO new breed traits beyond
+    // what the current worker already holds, convert directly to 0-egg Instant Surgery instead of wasting eggs!
+    if (
+      isAchievableNow &&
+      isSameSpecies &&
+      options.surgery.enabled &&
+      surgeryTraitsToApply.length > 0 &&
+      (searchResult.routeKind === 'missing' ||
+        achievedBreedTraits.every((tid) => {
+          const def = resolvePassive(tid);
+          return (
+            workerOwnedBreedTraits.includes(def.id) ||
+            (def.isNocturnal && workerHasNocturnal)
+          );
+        }))
+    ) {
+      const instantTargetTraits = Array.from(
+        new Set([...workerOwnedBreedTraits, ...surgeryTraitsToApply]),
+      ).slice(0, 4);
+      const instantOpp = buildInstantSurgeryOpp(targetSp, instantTargetTraits, surgeryTraitsToApply);
+      if (instantOpp && (!bestOpp || instantOpp.roiGainPct > bestOpp.roiGainPct)) {
+        bestOpp = instantOpp;
+      }
+      continue;
+    }
+
+    // In `Haalbaar Nu`: NEVER emit unexecutable `missing_trait` dead-end cards!
+    if (isAchievableNow && searchResult.routeKind === 'missing') {
+      continue;
+    }
+
+    const actualTargetTraits =
+      searchResult.routeKind !== 'missing'
+        ? Array.from(new Set([...achievedBreedTraits, ...surgeryTraitsToApply])).slice(0, 4)
+        : desiredTargetTraits;
+
+    // In `same_species`, don't suggest breeding a 0-trait clone when no positive traits are gained
+    if (isSameSpecies && actualTargetTraits.length === 0) continue;
+
+    // Evaluate honest projected worker (same species preserves ★ condense stars; new egg loses Applied Books)
+    const projectedPal: ParsedPal = {
+      ...worker,
+      speciesId: targetSp.id,
+      condenseRank: isSameSpecies ? worker.condenseRank : 0,
+      appliedBooks: {},
+      passives: actualTargetTraits,
+    };
+
+    const projectedBd = evaluateCandidatePal(
+      projectedPal,
+      profileRole,
+      activeWorkSet,
+      options.nightMode247,
+      effectiveCustomTraits,
+    );
 
     const roiGainPct =
       workerScore.totalScore > 0
         ? Math.round(((projectedBd.totalScore - workerScore.totalScore) / workerScore.totalScore) * 100)
         : projectedBd.efficiencyPct;
 
-    if (roiGainPct < 5) continue;
-
-    const appliedBooksDetail = formatAppliedBooksDetail(worker);
-    const hasAppliedBooksWarning = !isInstantSurgery && Boolean(appliedBooksDetail);
-
-    if (isInstantSurgery) {
-      const workerHasNocturnal = worker.passives.some((p) => resolvePassive(p).isNocturnal);
-      const missingSurgeryOnly = surgeryTraitsToApply.filter((tid) => {
-        const tDef = resolvePassive(tid);
-        if (workerCanonicalPassives.has(tDef.id)) return false;
-        if (tDef.isNocturnal && workerHasNocturnal) return false;
-        return true;
-      });
-      if (missingSurgeryOnly.length === 0) continue;
-      const opp: EasyUpgradeOpportunity = {
-        id: `${baseId}:${worker.instanceId}:${targetSp.id}:${options.mode}`,
-        mode: options.mode,
-        baseId,
-        baseName,
-        role: slot.role,
-        roleLabel: slot.roleLabel,
-        currentPal: worker,
-        currentScore: workerScore,
-        targetSpeciesId: targetSp.id,
-        targetSpeciesName: targetSp.name,
-        targetTraits,
-        projectedScore: projectedBd.totalScore,
-        roiGainPct,
-        routeType: 'instant_surgery',
-        surgeryTraitsToApply: missingSurgeryOnly,
-        breedRequiredTraits: [],
-        missingFromCollectionTraits: [],
-        steps: [],
-        estimatedDifficultyScore: 0,
-        hasAppliedBooksWarning: false,
-        appliedBooksDetail,
-        canTransferCondenseStars: false,
-        needsPalReverser: false,
-      };
-      if (!bestOpp || opp.roiGainPct > bestOpp.roiGainPct) bestOpp = opp;
-      continue;
-    }
-
-    // Need breeding for either target species OR breed-required Rainbow traits
-    const searchResult = findBestBreedingPath(
-      targetSp.id,
-      breedRequiredTraits,
-      ownedPals,
-      options.surgery,
-      prunedIndexCache,
-    );
+    // Pure species jumps without new passives require >= +10% real output gain; trait upgrades require >= +5%
+    const hasTraitGain = actualTargetTraits.some((tid) => {
+      const def = resolvePassive(tid);
+      if (workerCanonicalPassives.has(def.id)) return false;
+      if (def.isNocturnal && workerHasNocturnal) return false;
+      return true;
+    });
+    const minRoiThreshold = !isSameSpecies && !hasTraitGain ? 10 : 5;
+    if (roiGainPct < minRoiThreshold) continue;
 
     let routeType: UpgradeRouteType;
     if (searchResult.routeKind === 'missing') {
@@ -811,6 +1355,8 @@ function buildUpgradeForSlot(
           ? `Geen directe 1- of 2-staps oudercombinatie in je huidige Palbox voor ${targetSp.name}. Vang 1 exemplaar van ${targetSp.name} om 1-staps upgrades vrij te spelen.`
           : undefined;
 
+    const suitComp = buildSuitabilityComparison(worker, projectedPal, slot.role, activeWorkSet);
+
     const opp: EasyUpgradeOpportunity = {
       id: `${baseId}:${worker.instanceId}:${targetSp.id}:${options.mode}`,
       mode: options.mode,
@@ -822,20 +1368,21 @@ function buildUpgradeForSlot(
       currentScore: workerScore,
       targetSpeciesId: targetSp.id,
       targetSpeciesName: targetSp.name,
-      targetTraits,
+      targetTraits: actualTargetTraits,
       projectedScore: projectedBd.totalScore,
       roiGainPct,
       routeType,
       surgeryTraitsToApply,
-      breedRequiredTraits,
+      breedRequiredTraits: achievedBreedTraits,
       missingFromCollectionTraits: searchResult.missingTraits,
       steps: searchResult.steps,
       estimatedDifficultyScore: searchResult.difficulty,
-      hasAppliedBooksWarning,
+      hasAppliedBooksWarning: Boolean(appliedBooksDetail),
       appliedBooksDetail,
       canTransferCondenseStars: isSameSpecies && worker.condenseRank > 0,
       needsPalReverser: searchResult.needsReverser,
       missingTraitTip,
+      ...suitComp,
     };
 
     const oppUtility = opp.roiGainPct - opp.estimatedDifficultyScore * 0.35;

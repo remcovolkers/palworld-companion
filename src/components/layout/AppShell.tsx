@@ -174,13 +174,15 @@ export const AppShell: React.FC<AppShellProps> = ({
               title="24/7 Server Nacht-modus: Dark-types & Nocturnal krijgen volledige 24/7 uptime"
               className={`min-h-10 sm:min-h-9 px-2 sm:px-2.5 py-1 rounded-md border text-xs font-mono-tabular inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                 nightMode247
-                  ? 'border-[#2FBF71]/55 bg-[#2FBF71]/16 text-[#72E8A7]'
-                  : 'border-white/20 bg-white/6 text-white/75 hover:text-white'
+                  ? 'border-[#2FBF71]/60 bg-[#2FBF71]/18 text-[#72E8A7]'
+                  : 'border-dashed border-white/25 bg-black/15 text-white/65 hover:text-white hover:bg-white/10'
               }`}
             >
               <span
-                className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                  nightMode247 ? 'bg-[#2FBF71]' : 'bg-white/35'
+                className={`h-2 w-2 rounded-full shrink-0 ${
+                  nightMode247
+                    ? 'bg-[#2FBF71]'
+                    : 'border border-white/55 bg-transparent'
                 }`}
                 aria-hidden="true"
               />
@@ -197,10 +199,18 @@ export const AppShell: React.FC<AppShellProps> = ({
               title="Pal Surgery Table: scheidt directe implant-fixes (0 eieren) van Rainbow breeding"
               className={`min-h-10 sm:min-h-9 px-2 sm:px-2.5 py-1 rounded-md border text-xs font-mono-tabular inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                 surgery.enabled
-                  ? 'border-[#2FBF71]/55 bg-[#2FBF71]/16 text-[#72E8A7]'
-                  : 'border-white/20 bg-white/6 text-white/75 hover:text-white'
+                  ? 'border-[#2FBF71]/60 bg-[#2FBF71]/18 text-[#72E8A7]'
+                  : 'border-dashed border-white/25 bg-black/15 text-white/65 hover:text-white hover:bg-white/10'
               }`}
             >
+              <span
+                className={`h-2 w-2 rounded-full shrink-0 ${
+                  surgery.enabled
+                    ? 'bg-[#2FBF71]'
+                    : 'border border-white/55 bg-transparent'
+                }`}
+                aria-hidden="true"
+              />
               <Wrench className="h-3.5 w-3.5 shrink-0" />
               <span className="sm:hidden font-semibold">Surg</span>
               <span className="hidden sm:inline font-semibold">Surgery</span>

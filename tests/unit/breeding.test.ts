@@ -598,5 +598,493 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
     expect(incinRev).toBeDefined();
     expect(incinRev!.targetSpeciesId).toBe(incinBetter!.targetSpeciesId);
     expect(incinRev!.targetTraits).toEqual(incinBetter!.targetTraits);
+    // Multi-skill suitability comparison must mark both required roles as primary and populate jump label
+    const primaryTargets = (incinBetter!.targetSuitabilities ?? []).filter((s) => s.isPrimaryRole);
+    expect(primaryTargets.map((s) => s.workType).sort()).toEqual(['kindling', 'mining']);
+    expect(incinBetter!.suitabilityJumpLabel).toContain('Mining');
+    expect(incinBetter!.suitabilityJumpLabel).toContain('Kindling');
+  });
+
+  it('excludes unreachable Lv 80 endgame Pals and dead-end missing_trait cards in achievable_now with Surgery OFF on an early-game Palbox', () => {
+    const earlyPals: ParsedPal[] = [
+      {
+        instanceId: 'e-flambelle',
+        speciesId: 'LavaGirl', // Kindling Lv 1
+        gender: 'Female',
+        level: 17,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: ['CraftSpeed_down1'], // Shabby
+        appliedBooks: {},
+        location: { type: 'base', baseId: 'b2', baseName: 'Base 2', slot: 2, label: 'Base 2 · S.02' },
+      },
+      {
+        instanceId: 'e-tanzee',
+        speciesId: 'Monkey', // Planting Lv 1
+        gender: 'Male',
+        level: 15,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: [],
+        appliedBooks: {},
+        location: { type: 'base', baseId: 'b2', baseName: 'Base 2', slot: 3, label: 'Base 2 · S.03' },
+      },
+      {
+        instanceId: 'e-celaray',
+        speciesId: 'FlyingManta', // Watering Lv 1
+        gender: 'Female',
+        level: 14,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: [],
+        appliedBooks: {},
+        location: { type: 'base', baseId: 'b2', baseName: 'Base 2', slot: 4, label: 'Base 2 · S.04' },
+      },
+      // Scattered passives across early-game Pals (NO single pair holds all 4 simultaneously!)
+      {
+        instanceId: 'e-fox',
+        speciesId: 'Kitsunebi',
+        gender: 'Male',
+        level: 14,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: ['CraftSpeed_up2'], // Artisan
+        appliedBooks: {},
+        location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+      },
+      {
+        instanceId: 'e-dino',
+        speciesId: 'FlowerDinosaur',
+        gender: 'Female',
+        level: 19,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: ['CraftSpeed_up1'], // Serious
+        appliedBooks: {},
+        location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' },
+      },
+      {
+        instanceId: 'e-nitewing',
+        speciesId: 'HawkBird',
+        gender: 'Male',
+        level: 18,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: ['Rare'], // Lucky
+        appliedBooks: {},
+        location: { type: 'palbox', page: 1, slot: 3, label: 'P.1 · S.03' },
+      },
+      {
+        instanceId: 'e-daedream',
+        speciesId: 'NightFox',
+        gender: 'Female',
+        level: 16,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: ['Nocturnal'],
+        appliedBooks: {},
+        location: { type: 'palbox', page: 1, slot: 4, label: 'P.1 · S.04' },
+      },
+      {
+        instanceId: 'e-eikthyrdeer',
+        speciesId: 'Deer',
+        gender: 'Male',
+        level: 18,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: [],
+        appliedBooks: {},
+        location: { type: 'palbox', page: 1, slot: 5, label: 'P.1 · S.05' },
+      },
+      {
+        instanceId: 'e-penking',
+        speciesId: 'Penguin',
+        gender: 'Female',
+        level: 15,
+        isAlpha: false,
+        isLucky: false,
+        condenseRank: 0,
+        workSpeedSoulRank: 0,
+        passives: [],
+        appliedBooks: {},
+        location: { type: 'palbox', page: 1, slot: 6, label: 'P.1 · S.06' },
+      },
+    ];
+
+    const earlyBase = createBaseFromTemplate('custom', 1, 'cfg-b2', 'b2');
+    const opt = optimizeMultiBase([earlyBase], earlyPals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    const upgrades = computeEasyUpgrades(opt.bases, earlyPals, {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+    });
+
+    expect(upgrades.length).toBeGreaterThan(0);
+    // 1. ZERO unexecutable dead-end cards in Haalbaar Nu
+    expect(upgrades.every((u) => u.routeType !== 'missing_trait')).toBe(true);
+    // 2. ZERO unreachable Lv 80 endgame Pals (Renjishi / Solenne / Ophydia / Jormuntide / Astegon)
+    const unreachableNames = new Set(['Renjishi', 'Solenne', 'Ophydia', 'Jormuntide', 'Astegon']);
+    expect(upgrades.every((u) => !unreachableNames.has(u.targetSpeciesName))).toBe(true);
+    // 3. ZERO same-gender Pal Reverser requirements when Surgery Table is OFF
+    expect(upgrades.every((u) => !u.needsPalReverser)).toBe(true);
+    for (const u of upgrades) {
+      expect(u.steps.length).toBeGreaterThanOrEqual(1);
+      for (const s of u.steps) {
+        expect(s.genderCheck).not.toBe('same_gender_needs_reverser');
+      }
+      // 4. Suitability comparison populated for both current worker and target build
+      expect((u.currentSuitabilities ?? []).length).toBeGreaterThan(0);
+      expect((u.targetSuitabilities ?? []).length).toBeGreaterThan(0);
+    }
+
+    // Flambelle (Kindling Lv 1) must get a real reachable Kindling upgrade with visible Lv jump
+    const flambelleOpp = upgrades.find((u) => u.currentPal.instanceId === 'e-flambelle');
+    expect(flambelleOpp).toBeDefined();
+    expect(flambelleOpp!.suitabilityJumpLabel).toMatch(/Kindling Lv 1 → Lv [2-9]/);
+  });
+
+  it('enforces strict opposite-gender pairing in achievable_now when Surgery is OFF (no gender starvation and no same-gender leaks)', () => {
+    const flambelle: ParsedPal = {
+      instanceId: 'g-flam',
+      speciesId: 'LavaGirl',
+      gender: 'Male',
+      level: 15,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-g', baseName: 'Base G', slot: 1, label: 'Base G · S.01' },
+    };
+
+    // Case A: All owned Pals are Male -> 0 valid breeding pairs when Surgery is OFF!
+    const allMales: ParsedPal[] = [
+      flambelle,
+      { ...flambelle, instanceId: 'g-m1', speciesId: 'FlowerDinosaur', gender: 'Male', passives: ['CraftSpeed_up2'], location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' } },
+      { ...flambelle, instanceId: 'g-m2', speciesId: 'NegativeOctopus_Neutral', gender: 'Male', passives: ['CraftSpeed_up1'], location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' } },
+    ];
+    const baseG = createBaseFromTemplate('custom', 1, 'cfg-g', 'b-g');
+    const optMales = optimizeMultiBase([baseG], allMales, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const maleOnlyUpgrades = computeEasyUpgrades(optMales.bases, allMales, {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+    });
+    expect(maleOnlyUpgrades).toHaveLength(0);
+
+    // Case B: Add 1 Female among multiple cleaner Males -> solver must NOT starve on top-3 Males and must pick the valid opposite-gender pair
+    const withOneFemale: ParsedPal[] = [
+      ...allMales,
+      { ...flambelle, instanceId: 'g-m3', speciesId: 'FlowerDinosaur', gender: 'Male', passives: [], location: { type: 'palbox', page: 1, slot: 3, label: 'P.1 · S.03' } },
+      { ...flambelle, instanceId: 'g-m4', speciesId: 'FlowerDinosaur', gender: 'Male', passives: [], location: { type: 'palbox', page: 1, slot: 4, label: 'P.1 · S.04' } },
+      { ...flambelle, instanceId: 'g-f1', speciesId: 'FlowerDinosaur', gender: 'Female', passives: ['CraftSpeed_up2'], location: { type: 'palbox', page: 1, slot: 5, label: 'P.1 · S.05' } },
+    ];
+    const optMixed = optimizeMultiBase([baseG], withOneFemale, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const mixedUpgrades = computeEasyUpgrades(optMixed.bases, withOneFemale, {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+    });
+    expect(mixedUpgrades.length).toBeGreaterThan(0);
+    expect(mixedUpgrades.every((u) => !u.needsPalReverser)).toBe(true);
+    expect(mixedUpgrades[0]!.steps[0]!.genderCheck).toBe('valid');
+  });
+
+  it('weights Artisan over Conceited in best-effort mode and still surfaces pure species jumps when Palbox has 0 work traits', () => {
+    const flambelle: ParsedPal = {
+      instanceId: 'w-flam',
+      speciesId: 'LavaGirl',
+      gender: 'Female',
+      level: 15,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-w', baseName: 'Base W', slot: 1, label: 'Base W · S.01' },
+    };
+
+    // Pure 0-trait Palbox: FlowerDinosaur (2100) + NegativeOctopus_Neutral (2540) -> FlameBuffalo (Arsox, Kindling Lv 3)
+    const zeroTraitPool: ParsedPal[] = [
+      flambelle,
+      { ...flambelle, instanceId: 'w-dino', speciesId: 'FlowerDinosaur', gender: 'Male', passives: [], location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' } },
+      { ...flambelle, instanceId: 'w-partner', speciesId: 'NegativeOctopus_Neutral', gender: 'Female', passives: [], location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' } },
+    ];
+    const baseW = createBaseFromTemplate('custom', 1, 'cfg-w', 'b-w');
+    const optZero = optimizeMultiBase([baseW], zeroTraitPool, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const zeroUpgrades = computeEasyUpgrades(optZero.bases, zeroTraitPool, {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+    });
+    const zeroFlam = zeroUpgrades.find((u) => u.currentPal.instanceId === 'w-flam');
+    expect(zeroFlam).toBeDefined();
+    expect(zeroFlam!.targetTraits).toEqual([]);
+    expect(zeroFlam!.roiGainPct).toBeGreaterThanOrEqual(10);
+    expect(zeroFlam!.routeType).not.toBe('missing_trait');
+    expect(zeroFlam!.suitabilityJumpLabel).toContain('Kindling Lv 1 → Lv 3');
+
+    // Trait weighting: same parent species available with Artisan (+50%) vs Conceited (+10%) -> Artisan MUST win
+    const weightedPool: ParsedPal[] = [
+      flambelle,
+      { ...flambelle, instanceId: 'w-dino-conc', speciesId: 'FlowerDinosaur', gender: 'Male', passives: ['PAL_Conceited'], location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' } },
+      { ...flambelle, instanceId: 'w-dino-art', speciesId: 'FlowerDinosaur', gender: 'Male', passives: ['CraftSpeed_up2'], location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' } },
+      { ...flambelle, instanceId: 'w-partner', speciesId: 'NegativeOctopus_Neutral', gender: 'Female', passives: [], location: { type: 'palbox', page: 1, slot: 3, label: 'P.1 · S.03' } },
+    ];
+    const optWeighted = optimizeMultiBase([baseW], weightedPool, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const weightedUpgrades = computeEasyUpgrades(optWeighted.bases, weightedPool, {
+      mode: 'better_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+    });
+    const weightedFlam = weightedUpgrades.find((u) => u.currentPal.instanceId === 'w-flam');
+    expect(weightedFlam).toBeDefined();
+    expect(weightedFlam!.targetTraits).toContain('CraftSpeed_up2');
+    expect(weightedFlam!.targetTraits).not.toContain('PAL_Conceited');
+  });
+
+  it('converts same_species + Surgery ON to 0-egg instant_surgery preserving Applied Books when breed-only trait cannot be bred onto worker', () => {
+    const soloWorker: ParsedPal = {
+      instanceId: 'solo-dig',
+      speciesId: 'DrillGame', // Mining Lv 3 + 1 Book = Lv 4
+      gender: 'Male',
+      level: 38,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 2,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: { mining: 1 },
+      location: { type: 'base', baseId: 'b-s', baseName: 'Solo Base', slot: 1, label: 'Solo Base · S.01' },
+    };
+    // Another Pal owns Remarkable Craftsmanship, but there is NO 1- or 2-step recipe producing DrillGame from just these 2 Pals
+    const unbreedableDonor: ParsedPal = {
+      ...soloWorker,
+      instanceId: 'solo-donor',
+      speciesId: 'IceHorse', // Self-only Legendary with Remarkable Craftsmanship
+      gender: 'Female',
+      passives: ['CraftSpeed_up3'],
+      appliedBooks: {},
+      location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+    };
+    const baseS = createBaseFromTemplate('mining', 1, 'cfg-s', 'b-s');
+    baseS.roles = [{ id: 'r-mine', role: 'mining', label: 'Mining', count: 1, pinnedPalIds: {} }];
+
+    const opt = optimizeMultiBase([baseS], [soloWorker, unbreedableDonor], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const upgrades = computeEasyUpgrades(opt.bases, [soloWorker, unbreedableDonor], {
+      mode: 'same_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+    });
+
+    const digOpp = upgrades.find((u) => u.currentPal.instanceId === 'solo-dig');
+    expect(digOpp).toBeDefined();
+    expect(digOpp!.routeType).toBe('instant_surgery');
+    expect(digOpp!.steps).toHaveLength(0);
+    expect(digOpp!.hasAppliedBooksWarning).toBe(false);
+    // Must NOT falsely claim unachievable Remarkable Craftsmanship
+    expect(digOpp!.targetTraits).not.toContain('CraftSpeed_up3');
+    // Preserved Applied Books (Digtoise Mining Lv 4 + 1 Book = Lv 5) reflected in targetSuitabilities!
+    const targetMining = (digOpp!.targetSuitabilities ?? []).find((s) => s.workType === 'mining');
+    expect(targetMining?.effectiveLevel).toBe(5);
+  });
+
+  it('distinguishes Geen fokroute (missingFromCollectionTraits empty) from Trait ontbreekt in endgame_bis mode', () => {
+    const basePal: ParsedPal = {
+      instanceId: 'eg-flam',
+      speciesId: 'LavaGirl',
+      gender: 'Female',
+      level: 15,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-eg', baseName: 'EG Base', slot: 1, label: 'EG Base · S.01' },
+    };
+    // Player owns ALL 4 endgame work traits on a single Lamball, so traits are NOT missing,
+    // yet Lv 80 Renjishi is unreachable in 1-2 steps from just LavaGirl + SheepBall!
+    const traitHolder: ParsedPal = {
+      ...basePal,
+      instanceId: 'eg-sheep',
+      speciesId: 'SheepBall',
+      gender: 'Male',
+      passives: ['CraftSpeed_up3', 'CraftSpeed_up2', 'PAL_CorporateSlave', 'Vampire'],
+      location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+    };
+    const baseEg = createBaseFromTemplate('custom', 1, 'cfg-eg', 'b-eg');
+    const opt = optimizeMultiBase([baseEg], [basePal, traitHolder], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const endgameBetter = computeEasyUpgrades(opt.bases, [basePal, traitHolder], {
+      mode: 'better_species',
+      goalProfile: 'endgame_bis',
+      nightMode247: true,
+      surgery: { enabled: false, unlockedVendorImplants: [] },
+    });
+
+    const flamEg = endgameBetter.find((u) => u.currentPal.instanceId === 'eg-flam');
+    expect(flamEg).toBeDefined();
+    expect(flamEg!.routeType).toBe('missing_trait');
+    // All traits exist in collection -> missingFromCollectionTraits MUST be empty so UI renders "Geen fokroute"
+    expect(flamEg!.missingFromCollectionTraits).toHaveLength(0);
+  });
+
+  it('never claims Vampiric when selected breeding parents or instant-surgery worker only carry Nocturnal (strict trait provenance invariant)', () => {
+    // 1. Real Demo Save reproduction (Tombat -> Aegidron in Haalbaar Nu with Surgery OFF):
+    //    Vampire exists elsewhere in the Palbox, while chosen parents carry Nocturnal — MUST display Nocturnal, NEVER Vampire!
+    const demo = createDemoSaveSnapshot();
+    const bases = [
+      createBaseFromTemplate('main_production', 1, 'b-main', 'save-base-main-01'),
+      createBaseFromTemplate('mining', 2, 'b-mining', 'save-base-mining-02'),
+      createBaseFromTemplate('farm_breed_ranch', 3, 'b-farm', 'save-base-farm-03'),
+    ];
+    const opt = optimizeMultiBase(bases, demo.pals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    for (const goalProfile of ['achievable_now', 'endgame_bis'] as const) {
+      const upgrades = computeEasyUpgrades(opt.bases, demo.pals, {
+        mode: 'better_species',
+        goalProfile,
+        nightMode247: true,
+        surgery: { enabled: false, unlockedVendorImplants: [] },
+      });
+
+      for (const opp of upgrades) {
+        if (opp.routeType === 'missing_trait' || opp.routeType === 'instant_surgery') continue;
+
+        const parentPoolTraits = new Set<string>();
+        for (const step of opp.steps) {
+          const stepParentTraits = new Set<string>();
+          if ('syntheticFromStep' in step.parentA) {
+            step.parentA.neededTraits.forEach((t) => stepParentTraits.add(t));
+          } else {
+            step.parentA.passives.forEach((p) => {
+              stepParentTraits.add(p);
+              parentPoolTraits.add(p);
+            });
+          }
+          step.parentB.passives.forEach((p) => {
+            stepParentTraits.add(p);
+            parentPoolTraits.add(p);
+          });
+
+          // Every target trait on a step's child MUST actually exist on Parent A or Parent B of that step!
+          for (const childTrait of step.targetTraitsOnChild) {
+            expect(
+              stepParentTraits.has(childTrait),
+              `[${goalProfile}] ${opp.targetSpeciesName} step ${step.stepNumber} claims "${childTrait}" not carried by parents (${Array.from(stepParentTraits).join(', ')})`,
+            ).toBe(true);
+          }
+        }
+
+        // Every non-surgery target trait on opp.targetTraits MUST exist on an actual parent in the breeding steps!
+        const surgerySet = new Set(opp.surgeryTraitsToApply);
+        for (const tid of opp.targetTraits) {
+          if (surgerySet.has(tid)) continue;
+          expect(
+            parentPoolTraits.has(tid),
+            `[${goalProfile}] ${opp.targetSpeciesName} targetTraits claims "${tid}" absent from parents`,
+          ).toBe(true);
+        }
+      }
+    }
+
+    // 2. Instant Surgery provenance: worker carries 'Nocturnal' while another Palbox Pal carries 'Vampire' ->
+    //    instant_surgery MUST keep 'Nocturnal' (never claim impossible 'Vampire' via Surgery!)
+    const nocturnalWorker: ParsedPal = {
+      instanceId: 'noc-dig',
+      speciesId: 'DrillGame',
+      gender: 'Male',
+      level: 35,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 1,
+      workSpeedSoulRank: 0,
+      passives: ['Nocturnal'],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-noc', baseName: 'Noc Base', slot: 1, label: 'Noc Base · S.01' },
+    };
+    const vampireDonor: ParsedPal = {
+      ...nocturnalWorker,
+      instanceId: 'vamp-donor',
+      speciesId: 'IceHorse',
+      gender: 'Female',
+      passives: ['Vampire'],
+      location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+    };
+    const nocBase = createBaseFromTemplate('mining', 1, 'cfg-noc', 'b-noc');
+    nocBase.roles = [{ id: 'r-m', role: 'mining', label: 'Mining', count: 1, pinnedPalIds: {} }];
+    const nocOpt = optimizeMultiBase([nocBase], [nocturnalWorker, vampireDonor], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const nocUpgrades = computeEasyUpgrades(nocOpt.bases, [nocturnalWorker, vampireDonor], {
+      mode: 'same_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+    });
+    const nocOpp = nocUpgrades.find((u) => u.currentPal.instanceId === 'noc-dig');
+    expect(nocOpp).toBeDefined();
+    expect(nocOpp!.routeType).toBe('instant_surgery');
+    expect(nocOpp!.targetTraits).toContain('Nocturnal');
+    expect(nocOpp!.targetTraits).not.toContain('Vampire');
   });
 });

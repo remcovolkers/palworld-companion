@@ -1045,4 +1045,223 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     await assertNoHorizontalOverflow(page, `${testInfo.project.name}:free-req-after-apply`);
     expect(consoleErrors).toEqual([]);
   });
+
+  test('11. Easy Upgrade Haalbaar Nu Reachability (Surgery OFF) & Visible Work Suitabilities + Passives (Desktop + Mobile)', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await bootDemoSave(page);
+
+    // Navigate to Easy Upgrade Lab
+    await navigateTo(page, 'upgrade_lab', isMobile);
+    const labView = page.getByTestId('easy-upgrade-lab-view');
+    await expect(labView).toBeVisible();
+
+    // Switch to "Haalbaar Nu" + "Upgrade naar betere soort" + "Pal Surgery Table: UIT"
+    await page.getByTestId('goal-profile-achievable').click();
+    await expect(page.getByTestId('goal-profile-achievable')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('upgrade-mode-better').click();
+    await expect(page.getByTestId('upgrade-mode-better')).toHaveAttribute('aria-selected', 'true');
+
+    const surgeryToggle = page.getByTestId('lab-surgery-toggle');
+    if ((await surgeryToggle.getAttribute('aria-pressed')) === 'true') {
+      await surgeryToggle.click();
+    }
+    await expect(surgeryToggle).toHaveAttribute('aria-pressed', 'false');
+
+    // P1: On mobile 390px, the accordion filter button MUST show the active base filter (never duplicate "Surgery UIT")
+    if (isMobile) {
+      const mobileFiltersBtn = page.getByTestId('mobile-lab-filters-toggle');
+      await expect(mobileFiltersBtn).toBeVisible();
+      await expect(mobileFiltersBtn).toContainText('Alle bases (');
+      await expect(mobileFiltersBtn).not.toContainText('Surgery UIT');
+    }
+
+    // Left-hand ROI list MUST show 100% executable routes only (ZERO Trait ontbreekt / Geen fokroute!)
+    const roiList = page.getByTestId('upgrade-roi-list');
+    await expect(roiList).toBeVisible();
+    const rows = roiList.locator('[data-testid^="upgrade-row-"]');
+    const rowCount = await rows.count();
+    expect(rowCount).toBeGreaterThan(0);
+
+    await expect(roiList).not.toContainText('Trait ontbreekt');
+    await expect(roiList).not.toContainText('Geen fokroute');
+    // Every visible card in Haalbaar Nu with Surgery OFF must be a real 1-Step or 2-Step Breed route
+    for (let i = 0; i < Math.min(rowCount, 6); i++) {
+      await expect(rows.nth(i)).toContainText(/1-Step Breed|2-Step Breed/);
+    }
+
+    // At least one species-upgrade row shows visible Work Suitability jump (e.g. "Mining Lv X → Lv Y")
+    const jumpCardBadge = roiList.getByTestId('card-suitability-jump').first();
+    await expect(jumpCardBadge).toBeVisible();
+    await expect(jumpCardBadge).toContainText(/Lv \d+ → Lv \d+/);
+
+    await assertAllImagesLoaded(page);
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:easy-upgrade-haalbaar-list`);
+
+    // Select a row with a clear Work Suitability jump so Inspector shows the Lv X -> Lv Y badge
+    const rowWithJump = rows.filter({ has: page.getByTestId('card-suitability-jump') }).first();
+    if (isMobile) {
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/mobile-9a-easy-upgrade-list.png`,
+        fullPage: false,
+      });
+      await rowWithJump.click();
+    } else {
+      await rowWithJump.click();
+    }
+
+    const inspector = isMobile
+      ? page.getByTestId('mobile-upgrade-inspector')
+      : page.getByTestId('easy-upgrade-inspector');
+    await expect(inspector).toBeVisible();
+
+    // Both HUIDIGE WORKER and DOEL BUILD display Werkskills AND Passives (never false "24/7 Ready" or Surgery Finish copy when Surgery OFF)
+    const curSuit = inspector.getByTestId('inspector-current-suitabilities');
+    const tgtSuit = inspector.getByTestId('inspector-target-suitabilities');
+    await expect(curSuit).toBeVisible();
+    await expect(curSuit).toContainText('Werkskills');
+    await expect(curSuit).toContainText(/Lv \d+/);
+    await expect(tgtSuit).toBeVisible();
+    await expect(tgtSuit).toContainText('Werkskills');
+    await expect(tgtSuit).toContainText(/Lv \d+ → Lv \d+/);
+
+    await expect(inspector.getByTestId('inspector-current-worker')).toContainText('Passives');
+    await expect(inspector.getByTestId('inspector-target-build')).toContainText('Doel Passives');
+    await expect(inspector.getByTestId('inspector-target-build')).not.toContainText('24/7 Ready');
+    await expect(inspector).not.toContainText('schoon voor Surgery Finish');
+    await expect(inspector).not.toContainText('Pal Reverser');
+
+    // P0 Data-Honesty E2E Assert: every passive in DOEL PASSIVES & "Zoek nakomeling met:" MUST exist on the shown parents
+    // (never claim "Vampiric" when parents only carry "Nocturnal"!)
+    const traitProvenance = await inspector.evaluate((root) => {
+      const normalize = (t: string) => t.replace(/^[◆▲▼•\s]+/, '').trim();
+      const parentPills = Array.from(
+        root.querySelectorAll('[data-testid="breeding-parent-card"] span'),
+      )
+        .map((el) => normalize(el.textContent ?? ''))
+        .filter(Boolean);
+      const goalEl = root.querySelector('[data-testid="breeding-step-goal-1"]');
+      const goalPills = goalEl
+        ? Array.from(goalEl.querySelectorAll('span'))
+            .map((el) => normalize(el.textContent ?? ''))
+            .filter((t) => t && !t.startsWith('Zoek nakomeling'))
+        : [];
+      const targetPassivesEl = root.querySelector('[data-testid="inspector-target-passives"]');
+      const targetText = targetPassivesEl?.textContent ?? '';
+      const parentText = Array.from(root.querySelectorAll('[data-testid="breeding-parent-card"]'))
+        .map((el) => el.textContent ?? '')
+        .join(' ');
+      return {
+        parentHasVampiric: parentText.includes('Vampiric'),
+        targetHasVampiric: targetText.includes('Vampiric'),
+        goalHasVampiric: (goalEl?.textContent ?? '').includes('Vampiric'),
+        missingGoalTraits: goalPills.filter(
+          (g) => !g.includes('(') && !parentPills.some((p) => p === g),
+        ),
+      };
+    });
+    if (!traitProvenance.parentHasVampiric) {
+      expect(traitProvenance.targetHasVampiric, 'DOEL PASSIVES falsely claimed Vampiric without Vampiric parent').toBe(false);
+      expect(traitProvenance.goalHasVampiric, 'Step 1 goal falsely claimed Vampiric without Vampiric parent').toBe(false);
+    }
+    expect(traitProvenance.missingGoalTraits, 'Step 1 target traits missing from parents').toEqual([]);
+
+    // P1 Mobile Above-the-Fold Assert: compact mobile Inspector header keeps Step 1 visible inside 844px viewport
+    if (isMobile) {
+      const step1Box = await inspector.getByTestId('breeding-step-1').boundingBox();
+      expect(step1Box).not.toBeNull();
+      expect(step1Box!.y, 'Step 1 pushed below mobile 844px fold').toBeLessThan(760);
+    }
+
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:easy-upgrade-inspector-dark`);
+
+    if (isMobile) {
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/mobile-9b-easy-upgrade-inspector.png`,
+        fullPage: false,
+      });
+      await page.getByTestId('close-mobile-inspector').click();
+      await expect(inspector).toHaveCount(0);
+    } else {
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/desktop-9a-easy-upgrade-haalbaar-dark.png`,
+        fullPage: false,
+      });
+
+      // Verify Light Mode visual clarity & WCAG AA (>= 4.5:1) contrast on suitability jump badge
+      await page.getByTestId('hamburger-menu-trigger').click();
+      await page.getByTestId('theme-option-light').click();
+      await page.keyboard.press('Escape');
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/desktop-9b-easy-upgrade-haalbaar-light.png`,
+        fullPage: false,
+      });
+
+      const jumpContrast = await page.evaluate(() => {
+        function parseRgba(str: string): [number, number, number, number] {
+          const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+          if (!m) return [255, 255, 255, 1];
+          return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] !== undefined ? Number(m[4]) : 1];
+        }
+        function composite(fg: [number, number, number, number], bg: [number, number, number]): [number, number, number] {
+          const a = fg[3];
+          return [
+            Math.round(fg[0] * a + bg[0] * (1 - a)),
+            Math.round(fg[1] * a + bg[1] * (1 - a)),
+            Math.round(fg[2] * a + bg[2] * (1 - a)),
+          ];
+        }
+        function effectiveBg(el: Element): [number, number, number] {
+          const layers: Array<[number, number, number, number]> = [];
+          let cur: Element | null = el;
+          while (cur) {
+            const bg = parseRgba(getComputedStyle(cur).backgroundColor);
+            if (bg[3] > 0) layers.push(bg);
+            if (bg[3] >= 0.999) break;
+            cur = cur.parentElement;
+          }
+          let rgb: [number, number, number] = [255, 255, 255];
+          for (let i = layers.length - 1; i >= 0; i--) {
+            rgb = composite(layers[i]!, rgb);
+          }
+          return rgb;
+        }
+        function lum(rgb: [number, number, number]): number {
+          return [0.2126, 0.7152, 0.0722].reduce((s, w, i) => {
+            const v = rgb[i]! / 255;
+            return s + w * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+          }, 0);
+        }
+        function ratio(el: Element | null): number {
+          if (!el) return 0;
+          const fgRaw = parseRgba(getComputedStyle(el).color);
+          const bg = effectiveBg(el);
+          const fg = composite(fgRaw, bg);
+          const l1 = lum(fg);
+          const l2 = lum(bg);
+          return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
+        }
+        const jumpEl = document.querySelector('[data-testid^="target-suit-jump-"]');
+        const cardJump = document.querySelector('[data-testid="card-suitability-jump"]');
+        return { inspectorJump: ratio(jumpEl), cardJump: ratio(cardJump) };
+      });
+      expect(jumpContrast.inspectorJump, 'Inspector suitability jump Light contrast < 4.5:1').toBeGreaterThanOrEqual(4.5);
+      expect(jumpContrast.cardJump, 'List card suitability jump Light contrast < 4.5:1').toBeGreaterThanOrEqual(4.5);
+
+      await page.getByTestId('hamburger-menu-trigger').click();
+      await page.getByTestId('theme-option-dark').click();
+      await page.keyboard.press('Escape');
+    }
+
+    // Switch cleanly to Endgame BiS and verify zero overflow / zero console errors
+    await page.getByTestId('goal-profile-endgame').click();
+    await expect(page.getByTestId('goal-profile-endgame')).toHaveAttribute('aria-pressed', 'true');
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:easy-upgrade-endgame`);
+    expect(consoleErrors).toEqual([]);
+  });
 });

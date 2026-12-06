@@ -345,6 +345,13 @@ export type UpgradeRouteType =
   | 'breed_2step_pure'         // 2-step cross-species breed
   | 'missing_trait';           // Required breed-only trait not owned anywhere in save
 
+export interface UpgradeSuitabilityEntry {
+  workType: WorkType;
+  effectiveLevel: number;
+  prevLevel?: number; // Populated on targetSuitabilities for Lv X → Lv Y comparison
+  isPrimaryRole: boolean;
+}
+
 export interface EasyUpgradeOpportunity {
   id: string;
   mode: 'same_species' | 'better_species';
@@ -370,6 +377,9 @@ export interface EasyUpgradeOpportunity {
   canTransferCondenseStars: boolean; // True when same species and condenseRank > 0
   needsPalReverser: boolean;
   missingTraitTip?: string;
+  suitabilityJumpLabel?: string; // e.g. 'Kindling Lv 1 → Lv 3'
+  currentSuitabilities?: UpgradeSuitabilityEntry[];
+  targetSuitabilities?: UpgradeSuitabilityEntry[];
 }
 
 export interface ParserProgressEvent {
