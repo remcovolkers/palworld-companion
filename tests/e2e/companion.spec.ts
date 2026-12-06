@@ -802,16 +802,19 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
       expect(barClipped, 'Mobile free-manage bar label truncated/clipped on 390px').toBe(false);
     }
 
-    // P1-2: verify 24/7 / Overdag indicators stay right-aligned on FreeWorkerCards (never drop to left-aligned 2nd line)
+    // P1-2 / P2-3: verify visible 24/7 / Overdag indicators stay right-aligned on FreeWorkerCards on BOTH Desktop & Mobile
     const uptimeMisaligned = await freeSection.evaluate((sec) => {
       const cards = Array.from(sec.querySelectorAll('[data-testid^="free-worker-card-"]'));
       const bad: string[] = [];
       for (const card of cards) {
-        const ind = card.querySelector('[data-testid="uptime-indicator-247"], [data-testid="uptime-indicator-daytime"]');
-        if (!ind) continue;
+        const candidates = Array.from(
+          card.querySelectorAll('[data-testid="uptime-indicator-247"], [data-testid="uptime-indicator-daytime"]'),
+        );
+        const visibleInd = candidates.find((el) => el.getBoundingClientRect().width > 0);
+        if (!visibleInd) continue;
         const cRect = card.getBoundingClientRect();
-        const iRect = ind.getBoundingClientRect();
-        // Indicator must stay in the right half of the card (right edge within 24px of card right edge)
+        const iRect = visibleInd.getBoundingClientRect();
+        // Visible indicator must stay cleanly right-aligned within 28px of card right edge
         if (cRect.right - iRect.right > 28) {
           bad.push(`${card.getAttribute('data-testid')}: gap=${Math.round(cRect.right - iRect.right)}px`);
         }
@@ -850,6 +853,196 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
       fullPage: false,
     });
 
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('10. Clickable Per-Pal Skill Requirements in Vrij Beheer -> Targeted VERVANG DOOR Swaps, Multi-Skill AND & Live Queue (Desktop + Mobile)', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await bootDemoSave(page);
+
+    // Clear roles on Mining Outpost -> Vrij beheer with 14 active Pals
+    await page.getByTestId('open-base-settings').click();
+    const settingsModal = page.getByTestId('base-settings-modal');
+    await expect(settingsModal).toBeVisible();
+    await settingsModal.getByTestId('clear-base-roles-btn').click();
+    await settingsModal.getByTestId('base-settings-done-btn').click();
+    await expect(settingsModal).toHaveCount(0);
+
+    // Pick Tombat's FreeWorkerCard (has Mining + Gathering + Transporting)
+    const tombatCardInitial = page
+      .locator('[data-testid^="free-worker-card-"]')
+      .filter({ hasText: 'Tombat' })
+      .first();
+    await expect(tombatCardInitial).toBeVisible();
+    const tombatCardTestId = await tombatCardInitial.getAttribute('data-testid');
+    const tombatCard = page.getByTestId(tombatCardTestId!);
+    await tombatCard.scrollIntoViewIfNeeded();
+
+    // 1. Click "Mining" skill chip -> marks Mining required & triggers targeted VERVANG DOOR swap + Live Action Queue
+    const miningChip = tombatCard.locator('[data-testid$="-mining"]');
+    await expect(miningChip).toHaveAttribute('aria-pressed', 'false');
+    await miningChip.click();
+    await expect(miningChip).toHaveAttribute('aria-pressed', 'true');
+
+    const swapPanel = tombatCard.getByTestId('free-swap-replace-panel');
+    await expect(swapPanel).toBeVisible();
+    await expect(swapPanel).toContainText('Vervang door');
+    await expect(swapPanel).toContainText('Astegon');
+    await expect(tombatCard.locator('[data-testid^="free-upgrade-btn-"]')).toHaveCount(0);
+
+    // Priority strip & queue reflect the targeted free swap
+    await expect(page.getByTestId('base-priority-strip')).toContainText('Vrij · 1 swap');
+    if (isMobile) {
+      await expect(page.getByTestId('mobile-free-bar-label')).toContainText('Vrij · 1 Swap Ready');
+    } else {
+      await expect(page.getByTestId('live-action-queue')).toContainText('Gerichte swaps');
+      await expect(page.getByTestId('live-action-queue').locator('[data-testid^="swap-card-"]')).toHaveCount(1);
+    }
+
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:free-req-swap`);
+
+    // P1-2: × Wis button has visible bordered button silhouette & comfortable touch target (>=36px on mobile)
+    const tombatClearBtn = tombatCard.locator('[data-testid^="clear-req-"]');
+    await expect(tombatClearBtn).toBeVisible();
+    await expect(tombatClearBtn).toContainText('Wis');
+    const clearBox = await tombatClearBtn.boundingBox();
+    expect(clearBox).not.toBeNull();
+    if (isMobile) {
+      expect(clearBox!.height).toBeGreaterThanOrEqual(35);
+      // P2-3: on 390px mobile, skill chips get full card width so Mining & Gathering sit side-by-side on row 1!
+      const mBox = await miningChip.boundingBox();
+      const gBox = await tombatCard.locator('[data-testid$="-gathering"]').boundingBox();
+      expect(mBox).not.toBeNull();
+      expect(gBox).not.toBeNull();
+      expect(Math.abs(mBox!.y - gBox!.y)).toBeLessThan(6);
+    }
+
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/${testInfo.project.name}-8a-free-skill-req-swap.png`,
+      fullPage: false,
+    });
+
+    // P2-4: Light Mode WCAG AA (>=4.5:1) contrast verification + screenshot on Desktop
+    if (!isMobile) {
+      await page.getByTestId('hamburger-menu-trigger').click();
+      await page.getByTestId('theme-option-light').click();
+      await page.keyboard.press('Escape');
+      await tombatCard.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: `${SCREENSHOT_DIR}/desktop-8b-free-skill-req-swap-light.png`,
+        fullPage: false,
+      });
+
+      const lightContrasts = await page.evaluate((cardTid) => {
+        function parseRgba(str: string): [number, number, number, number] {
+          const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+          if (!m) return [255, 255, 255, 1];
+          return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] !== undefined ? Number(m[4]) : 1];
+        }
+        function composite(fg: [number, number, number, number], bg: [number, number, number]): [number, number, number] {
+          const a = fg[3];
+          return [
+            Math.round(fg[0] * a + bg[0] * (1 - a)),
+            Math.round(fg[1] * a + bg[1] * (1 - a)),
+            Math.round(fg[2] * a + bg[2] * (1 - a)),
+          ];
+        }
+        function effectiveBg(el: Element): [number, number, number] {
+          const layers: Array<[number, number, number, number]> = [];
+          let cur: Element | null = el;
+          while (cur) {
+            const bg = parseRgba(getComputedStyle(cur).backgroundColor);
+            if (bg[3] > 0) layers.push(bg);
+            if (bg[3] >= 0.999) break;
+            cur = cur.parentElement;
+          }
+          let rgb: [number, number, number] = [255, 255, 255];
+          for (let i = layers.length - 1; i >= 0; i--) {
+            rgb = composite(layers[i]!, rgb);
+          }
+          return rgb;
+        }
+        function lum(rgb: [number, number, number]): number {
+          return [0.2126, 0.7152, 0.0722].reduce((s, w, i) => {
+            const v = rgb[i]! / 255;
+            return s + w * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+          }, 0);
+        }
+        function ratio(el: Element | null): number {
+          if (!el) return 0;
+          const fgRaw = parseRgba(getComputedStyle(el).color);
+          const bg = effectiveBg(el);
+          const fg = composite(fgRaw, bg);
+          const l1 = lum(fg);
+          const l2 = lum(bg);
+          return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
+        }
+        const card = document.querySelector(`[data-testid="${cardTid}"]`);
+        const selectedChip = card?.querySelector('[data-testid$="-mining"]') ?? null;
+        const clearBtn = card?.querySelector('[data-testid^="clear-req-"]') ?? null;
+        const claimedPill = document.querySelector('[data-testid="claimed-by-base-pill"]');
+        return {
+          selectedChip: ratio(selectedChip),
+          clearBtn: ratio(clearBtn),
+          claimedPill: ratio(claimedPill),
+        };
+      }, tombatCardTestId!);
+
+      expect(lightContrasts.selectedChip, 'Selected ✓ chip Light contrast < 4.5:1').toBeGreaterThanOrEqual(4.5);
+      expect(lightContrasts.clearBtn, '× Wis button Light contrast < 4.5:1').toBeGreaterThanOrEqual(4.5);
+      expect(lightContrasts.claimedPill, 'Gevraagd op pill Light contrast < 4.5:1').toBeGreaterThanOrEqual(4.5);
+
+      await page.getByTestId('hamburger-menu-trigger').click();
+      await page.getByTestId('theme-option-dark').click();
+      await page.keyboard.press('Escape');
+    }
+
+    // 2. Click a 2nd skill ("Gathering") -> strict multi-skill AND drops Astegon (no Gathering!)
+    const gatheringChip = tombatCard.locator('[data-testid$="-gathering"]');
+    await gatheringChip.click();
+    await expect(gatheringChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(tombatCard.getByTestId('free-swap-replace-panel')).not.toContainText('Astegon');
+
+    // Unclick Gathering -> Astegon Mining swap returns; click Lock ("Blijft hier") -> dismisses swap
+    await gatheringChip.click();
+    await expect(tombatCard.getByTestId('free-swap-replace-panel')).toContainText('Astegon');
+    const protectBtn = tombatCard.locator('[data-testid^="protect-free-pal-"]');
+    await protectBtn.click();
+    await expect(tombatCard.getByTestId('free-swap-replace-panel')).toHaveCount(0);
+    await expect(tombatCard).toContainText('Blijft hier');
+
+    // Unlock -> swap returns -> apply via Live Action Queue -> flips card to "Swap uitgevoerd ✓"
+    await protectBtn.click();
+    await expect(tombatCard.getByTestId('free-swap-replace-panel')).toBeVisible();
+    if (isMobile) {
+      await page.getByTestId('mobile-queue-trigger').click();
+    }
+    const queueRoot = isMobile ? page.getByTestId('mobile-queue-drawer') : page.getByTestId('live-action-queue');
+    await queueRoot.locator('[data-testid^="swap-card-"]').first().click();
+    await queueRoot.getByTestId('apply-selected-swaps').click();
+    if (isMobile) {
+      await page.keyboard.press('Escape');
+    }
+    await expect(tombatCard).toContainText('Swap uitgevoerd ✓');
+
+    // 3. Test "Wis" on another free worker clears selected requirements cleanly
+    const blazamutCard = page
+      .locator('[data-testid^="free-worker-card-"]')
+      .filter({ hasText: 'Blazamut' })
+      .first();
+    await blazamutCard.locator('[data-testid$="-kindling"]').click();
+    const clearBtn = blazamutCard.locator('[data-testid^="clear-req-"]');
+    await expect(clearBtn).toBeVisible();
+    await clearBtn.click();
+    await expect(clearBtn).toHaveCount(0);
+
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:free-req-after-apply`);
     expect(consoleErrors).toEqual([]);
   });
 });

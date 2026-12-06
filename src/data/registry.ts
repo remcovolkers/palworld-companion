@@ -139,6 +139,35 @@ export function getRanchCondenseMultiplier(condenseRank: number): number {
   return WORK_SCALING.ranchCondenseMultiplier[String(clamped)] ?? 1.0;
 }
 
+/**
+ * Palworld Ranch compatibility rule:
+ * Replacing a Rancher (e.g. Mozzarina -> Milk) with a different-drop Rancher (e.g. Depresso -> Venom Gland)
+ * is NOT an upgrade — it's a totally different resource!
+ * A candidate species is compatible ONLY if it is the same species OR produces ALL ranch drops
+ * that the current species produces (e.g. Lamball [Wool] -> Melpaca [Wool], Dumud [Oil] -> Dumud Gild [Oil, Gold]).
+ */
+export function areRanchDropsCompatible(
+  currentSpeciesId: string,
+  candidateSpeciesId: string,
+): boolean {
+  const curSp = resolveSpecies(currentSpeciesId);
+  const candSp = resolveSpecies(candidateSpeciesId);
+  if (curSp.id.toLowerCase() === candSp.id.toLowerCase()) return true;
+
+  const curDrops = curSp.ranchDrops ?? [];
+  const candDrops = candSp.ranchDrops ?? [];
+  if (curDrops.length === 0 || candDrops.length === 0) return false;
+
+  const candSet = new Set(candDrops.map((d) => d.toLowerCase()));
+  return curDrops.every((drop) => candSet.has(drop.toLowerCase()));
+}
+
+export function getRanchDropLabel(speciesId: string): string | undefined {
+  const drops = resolveSpecies(speciesId).ranchDrops;
+  if (!drops || drops.length === 0) return undefined;
+  return drops.join(' / ');
+}
+
 export const WORK_TYPE_LABELS: Record<WorkType, string> = {
   kindling: 'Kindling',
   watering: 'Watering',
@@ -152,4 +181,19 @@ export const WORK_TYPE_LABELS: Record<WorkType, string> = {
   cooling: 'Cooling',
   transporting: 'Transporting',
   farming: 'Ranching',
+};
+
+export const WORK_TYPE_SHORT_LABELS: Record<WorkType, string> = {
+  kindling: 'Kindling',
+  watering: 'Watering',
+  planting: 'Planting',
+  generating_electricity: 'Electric',
+  handiwork: 'Handiwork',
+  gathering: 'Gathering',
+  lumbering: 'Lumbering',
+  mining: 'Mining',
+  medicine_production: 'Medicine',
+  cooling: 'Cooling',
+  transporting: 'Transport',
+  farming: 'Ranch',
 };

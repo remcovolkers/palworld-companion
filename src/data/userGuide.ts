@@ -139,7 +139,8 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
         whenToUse:
           'Gebruik 🔒 als je een favoriete worker bewust wilt laten staan, en gebruik de Lege Custom Base of "Rollen leegmaken" in Base & Traits zodra je een eigen combinatie (zoals eigen voedselproductie + gewenste traits) wilt samenstellen.',
         tips: [
-          'Laat je op een echte save-base de rollen leeg (of stel je maar een deel in, bijv. alleen 4× Eigen food productie)? Dan blijven alle overige actieve Pals gewoon zichtbaar onder "Vrij beheer / Zonder vast quota", inclusief Easy Upgrade en 🔒 om ze op die base vast te houden.',
+          'Laat je op een echte save-base de rollen leeg (of stel je maar een deel in, bijv. alleen 4× Eigen food productie)? Dan blijven alle overige actieve Pals zichtbaar onder "Vrij beheer / Zonder vast quota". Klik daar direct 1 of meerdere werkskills (bijv. Mining + Kindling) aan als vereiste voor gerichte swaps én multi-skill Easy Upgrades.',
+          'Voor Ranching worden uitsluitend upgrades voorgesteld met dezelfde Ranch-drop (bijv. Lamball → Melpaca voor Wool, of Dumud → Dumud Gild voor Oil — nooit Depresso voor een Mozzarina).',
           'Transporting (Move Speed), Cooling (24/7 & Sustain), Breeding en SAN Aura behouden automatisch hun eigen slimme rol-profiel, tenzij je ze per rol aanpast.',
         ],
       },

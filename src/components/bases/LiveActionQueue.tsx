@@ -112,14 +112,16 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
               : 'p-3.5 space-y-2.5 flex-1 data-[state=inactive]:hidden'
           }
         >
-          {baseResult.configuredSlotCount === 0 && baseResult.freeActiveWorkers.length > 0 ? (
+          {baseResult.configuredSlotCount === 0 &&
+          baseResult.freeActiveWorkers.length > 0 &&
+          baseResult.swaps.length === 0 ? (
             <div className="py-8 px-4 text-center space-y-2.5" data-testid="queue-free-manage-state">
               <Users className="h-8 w-8 mx-auto text-[var(--sem-paldium)]" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">
                 Vrij beheer actief ({baseResult.freeActiveWorkers.length} Pals)
               </div>
               <p className="text-xs text-[var(--text-secondary)] max-w-[270px] mx-auto leading-relaxed">
-                Zonder vast rol-quota worden er geen swaps afgedwongen. Check &quot;Easy Upgrades&quot; voor trait-groei op je actieve Pals, of voeg optioneel vaste rollen toe.
+                Klik werkskills op je actieve Pals aan als vereiste voor gerichte swaps, check &quot;Easy Upgrades&quot;, of voeg optioneel vaste rollen toe.
               </p>
               {onOpenBaseSettings && (
                 <button
@@ -132,7 +134,7 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                 </button>
               )}
             </div>
-          ) : baseResult.configuredSlotCount === 0 ? (
+          ) : baseResult.configuredSlotCount === 0 && baseResult.swaps.length === 0 ? (
             <div className="py-8 px-4 text-center space-y-2.5" data-testid="queue-empty-base-state">
               <Sliders className="h-8 w-8 mx-auto text-[var(--sem-paldium)]" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">
@@ -273,14 +275,25 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                 }
               >
                 <div className="flex items-center justify-between text-xs font-mono-tabular">
-                  <span className="text-[var(--text-secondary)]">Roster Fit</span>
-                  <span className="font-semibold">
-                    <span className="text-[var(--text-secondary)]">{liveEfficiencyPct}%</span>
-                    <span className="mx-1.5 text-[var(--text-muted)]">→</span>
-                    <span style={{ color: 'var(--sem-optimal)' }}>
-                      {baseResult.projectedEfficiencyPct}%
-                    </span>
-                  </span>
+                  {baseResult.configuredSlotCount === 0 ? (
+                    <>
+                      <span className="text-[var(--text-secondary)]">Gerichte swaps</span>
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        {completedSwaps.length}/{baseResult.swaps.length} uitgevoerd
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[var(--text-secondary)]">Roster Fit</span>
+                      <span className="font-semibold">
+                        <span className="text-[var(--text-secondary)]">{liveEfficiencyPct}%</span>
+                        <span className="mx-1.5 text-[var(--text-muted)]">→</span>
+                        <span style={{ color: 'var(--sem-optimal)' }}>
+                          {baseResult.projectedEfficiencyPct}%
+                        </span>
+                      </span>
+                    </>
+                  )}
                 </div>
 
                 <button

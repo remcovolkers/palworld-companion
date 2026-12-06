@@ -471,4 +471,132 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
     expect(freeOpp!.targetTraits).toContain('PAL_Sanity_Down_2');
     expect(freeOpp!.targetTraits).toContain('PAL_FullStomach_Down_2');
   });
+
+  it('respects multi-skill AND filter (Mining + Kindling) and same-drop Ranch compatibility in better_species Easy Upgrade', () => {
+    const incineram: ParsedPal = {
+      instanceId: 'incin-upgrade',
+      speciesId: 'Baphomet',
+      gender: 'Male',
+      level: 30,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'save-hyb', baseName: 'Hybrid Base', slot: 1, label: 'Hybrid Base · S.01' },
+    };
+    const mozzarina: ParsedPal = {
+      ...incineram,
+      instanceId: 'mozz-upgrade',
+      speciesId: 'CowPal',
+      location: { type: 'base', baseId: 'save-hyb', baseName: 'Hybrid Base', slot: 2, label: 'Hybrid Base · S.02' },
+    };
+    const lamball: ParsedPal = {
+      ...incineram,
+      instanceId: 'lamb-upgrade',
+      speciesId: 'SheepBall',
+      location: { type: 'base', baseId: 'save-hyb', baseName: 'Hybrid Base', slot: 3, label: 'Hybrid Base · S.03' },
+    };
+    // Add a couple of extra Pals so cross-breeding combos exist
+    const extraPals: ParsedPal[] = [
+      incineram,
+      mozzarina,
+      lamball,
+      {
+        ...incineram,
+        instanceId: 'extra-1',
+        speciesId: 'VolcanicMonster',
+        gender: 'Female',
+        passives: ['CraftSpeed_up2'],
+        location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+      },
+      {
+        ...incineram,
+        instanceId: 'extra-2',
+        speciesId: 'NegativeKoala',
+        gender: 'Female',
+        passives: ['CraftSpeed_up3'],
+        location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' },
+      },
+      {
+        ...incineram,
+        instanceId: 'extra-3',
+        speciesId: 'Alpaca',
+        gender: 'Female',
+        location: { type: 'palbox', page: 1, slot: 3, label: 'P.1 · S.03' },
+      },
+    ];
+
+    const hybridBase = createBaseFromTemplate('custom', 1, 'cfg-hyb', 'save-hyb');
+    hybridBase.freeWorkerRequirements = {
+      'incin-upgrade': ['mining', 'kindling'],
+      'mozz-upgrade': ['farming'],
+      'lamb-upgrade': ['farming'],
+    };
+
+    const opt = optimizeMultiBase([hybridBase], extraPals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+
+    const betterUpgrades = computeEasyUpgrades(opt.bases, extraPals, {
+      mode: 'better_species',
+      goalProfile: 'endgame_bis',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+    });
+
+    // 1. Incineram (Mining + Kindling) MUST only upgrade to a species that has BOTH Mining AND Kindling (never Astegon!)
+    const incinBetter = betterUpgrades.find((u) => u.currentPal.instanceId === 'incin-upgrade');
+    expect(incinBetter).toBeDefined();
+    expect(incinBetter!.targetSpeciesId).not.toBe('BlackMetalDragon');
+    const targetSp = ALL_SPECIES.find((s) => s.id === incinBetter!.targetSpeciesId)!;
+    expect(targetSp.workSuitabilities.mining ?? 0).toBeGreaterThan(0);
+    expect(targetSp.workSuitabilities.kindling ?? 0).toBeGreaterThan(0);
+
+    // 2. Mozzarina (Milk) MUST NOT be offered Depresso (Venom Gland) or any other non-Milk species!
+    const mozzBetter = betterUpgrades.find((u) => u.currentPal.instanceId === 'mozz-upgrade');
+    expect(mozzBetter).toBeUndefined();
+
+    // 3. Lamball (Wool Lv 1) CAN upgrade to Melpaca or Cremis (Wool Lv 2)!
+    const lambBetter = betterUpgrades.find((u) => u.currentPal.instanceId === 'lamb-upgrade');
+    expect(lambBetter).toBeDefined();
+    expect(['Alpaca', 'WoolFox']).toContain(lambBetter!.targetSpeciesId);
+
+    // 4. Even WITHOUT clicked requirements (inferredRole === 'farming'), Mozzarina must STILL never receive Depresso!
+    const unclickedBase = createBaseFromTemplate('custom', 1, 'cfg-hyb-raw', 'save-hyb');
+    const unclickedOpt = optimizeMultiBase([unclickedBase], extraPals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const unclickedBetter = computeEasyUpgrades(unclickedOpt.bases, extraPals, {
+      mode: 'better_species',
+      goalProfile: 'endgame_bis',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+    });
+    expect(unclickedBetter.find((u) => u.currentPal.instanceId === 'mozz-upgrade')).toBeUndefined();
+
+    // 5. Reversed requirement click order ['kindling', 'mining'] yields identical targetSpeciesId & traits
+    const reversedBase = createBaseFromTemplate('custom', 1, 'cfg-hyb-rev', 'save-hyb');
+    reversedBase.freeWorkerRequirements = { 'incin-upgrade': ['kindling', 'mining'] };
+    const revOpt = optimizeMultiBase([reversedBase], extraPals, {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const revUpgrades = computeEasyUpgrades(revOpt.bases, extraPals, {
+      mode: 'better_species',
+      goalProfile: 'endgame_bis',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+    });
+    const incinRev = revUpgrades.find((u) => u.currentPal.instanceId === 'incin-upgrade');
+    expect(incinRev).toBeDefined();
+    expect(incinRev!.targetSpeciesId).toBe(incinBetter!.targetSpeciesId);
+    expect(incinRev!.targetTraits).toEqual(incinBetter!.targetTraits);
+  });
 });

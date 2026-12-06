@@ -194,6 +194,21 @@ export function resolveDesiredTraitsForSlot(
   return undefined;
 }
 
+/**
+ * Resolves base-wide desired traits for a multi-skill requirement set on a free worker:
+ * - If ALL required skills are specialist-exempt (e.g. only Transporting or Cooling), preserves role defaults.
+ * - As soon as at least one production/farming skill is included, applies `base.defaultWorkTraits` if set.
+ */
+export function resolveDesiredTraitsForWorkSet(
+  base: Pick<BaseConfig, 'defaultWorkTraits'>,
+  workTypes: BaseRoleType[],
+): string[] | undefined {
+  if (!base.defaultWorkTraits || base.defaultWorkTraits.length === 0) return undefined;
+  if (workTypes.length === 0) return undefined;
+  const hasProductionRole = workTypes.some((wt) => usesBaseDefaultWorkTraits(wt));
+  return hasProductionRole ? base.defaultWorkTraits : undefined;
+}
+
 export function getEffectiveRoleTraitSource(
   base: Pick<BaseConfig, 'defaultWorkTraits'>,
   roleCfg: Pick<BaseRoleSlotConfig, 'role' | 'customTraits'>,

@@ -1,12 +1,19 @@
 import {
   ALL_SPECIES,
+  areRanchDropsCompatible,
   canonicalPassiveId,
   isSurgeryImplantAvailable,
   resolvePassive,
   resolveSpecies,
   WORK_TYPE_LABELS,
 } from '../data/registry';
-import { evaluatePalForRole, getAchievableTargetTraits, getEffectiveTargetTraits } from './workScore';
+import {
+  evaluatePalForRole,
+  evaluatePalForWorkSet,
+  getAchievableTargetTraits,
+  getEffectiveTargetTraits,
+  pickPrimaryProfileWorkType,
+} from './workScore';
 import { getBreedingGraph } from './breedingMath';
 import type {
   AssignedSlotResult,
@@ -159,20 +166,40 @@ function pickBetterTargetSpecies(
   ownedSpeciesCounts: Map<string, number>,
   ownedCanonicalTraits: ReadonlySet<string>,
   options: EasyUpgradeOptions,
+  requiredWorkTypes?: WorkType[],
 ): string[] {
-  if (role === 'ranch_specific' || role === 'breeding_pen' || role === 'aura_support') {
+  const activeWorkSet = requiredWorkTypes && requiredWorkTypes.length > 0 ? requiredWorkTypes : null;
+  if (!activeWorkSet && (role === 'ranch_specific' || role === 'breeding_pen' || role === 'aura_support')) {
     return [resolveSpecies(currentPal.speciesId).id];
   }
 
   const graph = getBreedingGraph();
   const currentSp = resolveSpecies(currentPal.speciesId);
+  const requiresSameRanchDrop =
+    role === 'farming' ||
+    role === 'ranch_specific' ||
+    Boolean(activeWorkSet?.includes('farming'));
   const scored: Array<{ id: string; score: number; directBreedable: boolean }> = [];
 
   for (const sp of ALL_SPECIES) {
     if (sp.id === currentSp.id) continue;
     if (sp.isUnknownFallback) continue;
-    const baseLvl = role === 'farming' ? sp.workSuitabilities.farming ?? 0 : sp.workSuitabilities[role] ?? 0;
-    if (baseLvl <= 0) continue;
+
+    if (activeWorkSet) {
+      // Strict multi-skill AND filter (e.g. Mining + Kindling -> Blazamut/Reptyro, NEVER Astegon)
+      if (!activeWorkSet.every((wt) => (sp.workSuitabilities[wt] ?? 0) > 0)) continue;
+    } else {
+      const baseLvl =
+        role === 'farming'
+          ? sp.workSuitabilities.farming ?? 0
+          : sp.workSuitabilities[role as WorkType] ?? 0;
+      if (baseLvl <= 0) continue;
+    }
+
+    // Ranch drop compatibility rule: never upgrade a Rancher to a species with different drops (e.g. Mozzarina -> Depresso)
+    if (requiresSameRanchDrop && !areRanchDropsCompatible(currentSp.id, sp.id)) {
+      continue;
+    }
 
     // Skip species that ONLY breed via X + X if the player owns fewer than 2 of them
     const recipes = graph.recipesByChild.get(sp.id) ?? [];
@@ -188,18 +215,23 @@ function pickBetterTargetSpecies(
         (r.parentA !== r.parentB || (ownedSpeciesCounts.get(r.parentA) ?? 0) >= 2),
     );
 
+    const evalRole: BaseRoleType =
+      activeWorkSet && activeWorkSet.length > 0
+        ? pickPrimaryProfileWorkType(activeWorkSet)
+        : role;
+
     // Synthesize an ideal 0-star version (only same-species preserves condense stars) with target traits
     const idealTraits =
       options.goalProfile === 'achievable_now'
         ? getAchievableTargetTraits(
-            role,
+            evalRole,
             sp.isDark,
             options.nightMode247,
             ownedCanonicalTraits,
             options.surgery,
             options.customDesiredTraits,
           )
-        : getEffectiveTargetTraits(role, sp.isDark, options.nightMode247, options.customDesiredTraits);
+        : getEffectiveTargetTraits(evalRole, sp.isDark, options.nightMode247, options.customDesiredTraits);
     const synthPal: ParsedPal = {
       instanceId: `synth-${sp.id}`,
       speciesId: sp.id,
@@ -213,10 +245,16 @@ function pickBetterTargetSpecies(
       appliedBooks: {},
       location: { type: 'unknown', label: '' },
     };
-    const bd = evaluatePalForRole(synthPal, role, {
-      nightMode247: options.nightMode247,
-      customDesiredTraits: options.customDesiredTraits,
-    });
+    const bd =
+      activeWorkSet && activeWorkSet.length >= 2
+        ? evaluatePalForWorkSet(synthPal, activeWorkSet, {
+            nightMode247: options.nightMode247,
+            customDesiredTraits: options.customDesiredTraits,
+          })
+        : evaluatePalForRole(synthPal, evalRole, {
+            nightMode247: options.nightMode247,
+            customDesiredTraits: options.customDesiredTraits,
+          });
     scored.push({ id: sp.id, score: bd.totalScore, directBreedable });
   }
 
@@ -544,13 +582,19 @@ export function computeEasyUpgrades(
               ? 'Breeding'
               : WORK_TYPE_LABELS[fw.inferredRole as WorkType] ?? fw.inferredRole;
 
+      const hasCustomReqs = fw.requiredWorkTypes && fw.requiredWorkTypes.length > 0;
+      const roleLabel = hasCustomReqs
+        ? `${fw.requiredWorkTypes.map((wt) => WORK_TYPE_LABELS[wt]).join(' + ')} · Vereist`
+        : `${roleShort} · Vrij actief`;
+
       const opp = buildUpgradeForSlot(
         base.baseId,
         base.baseName,
         {
           role: fw.inferredRole,
-          roleLabel: `${roleShort} · Vrij actief`,
+          roleLabel,
           desiredTraits: fw.desiredTraits,
+          requiredWorkTypes: hasCustomReqs ? fw.requiredWorkTypes : undefined,
         },
         fw.pal,
         fw.inferredScore,
@@ -583,7 +627,9 @@ export function computeEasyUpgrades(
 function buildUpgradeForSlot(
   baseId: string,
   baseName: string,
-  slot: Pick<AssignedSlotResult, 'role' | 'roleLabel' | 'desiredTraits'>,
+  slot: Pick<AssignedSlotResult, 'role' | 'roleLabel' | 'desiredTraits'> & {
+    requiredWorkTypes?: WorkType[];
+  },
   worker: ParsedPal,
   workerScore: ReturnType<typeof evaluatePalForRole>,
   ownedPals: ParsedPal[],
@@ -593,6 +639,8 @@ function buildUpgradeForSlot(
   options: EasyUpgradeOptions,
 ): EasyUpgradeOpportunity | null {
   const currentSp = resolveSpecies(worker.speciesId);
+  const activeWorkSet =
+    slot.requiredWorkTypes && slot.requiredWorkTypes.length > 0 ? slot.requiredWorkTypes : undefined;
   const effectiveCustomTraits = slot.desiredTraits ?? options.customDesiredTraits;
   const effectiveOptions: EasyUpgradeOptions =
     effectiveCustomTraits === options.customDesiredTraits
@@ -608,7 +656,13 @@ function buildUpgradeForSlot(
           ownedSpeciesCounts,
           ownedCanonicalTraits,
           effectiveOptions,
+          activeWorkSet,
         );
+
+  const profileRole: BaseRoleType =
+    activeWorkSet && activeWorkSet.length > 0
+      ? pickPrimaryProfileWorkType(activeWorkSet)
+      : slot.role;
 
   let bestOpp: EasyUpgradeOpportunity | null = null;
 
@@ -617,7 +671,7 @@ function buildUpgradeForSlot(
     const targetTraits =
       options.goalProfile === 'achievable_now'
         ? getAchievableTargetTraits(
-            slot.role,
+            profileRole,
             targetSp.isDark,
             options.nightMode247,
             ownedCanonicalTraits,
@@ -625,7 +679,7 @@ function buildUpgradeForSlot(
             effectiveCustomTraits,
           )
         : getEffectiveTargetTraits(
-            slot.role,
+            profileRole,
             targetSp.isDark,
             options.nightMode247,
             effectiveCustomTraits,
@@ -672,10 +726,16 @@ function buildUpgradeForSlot(
       ? { ...worker, passives: targetTraits }
       : synthTarget;
 
-    const projectedBd = evaluatePalForRole(projectedPalForEval, slot.role, {
-      nightMode247: options.nightMode247,
-      customDesiredTraits: effectiveCustomTraits,
-    });
+    const projectedBd =
+      activeWorkSet && activeWorkSet.length >= 2
+        ? evaluatePalForWorkSet(projectedPalForEval, activeWorkSet, {
+            nightMode247: options.nightMode247,
+            customDesiredTraits: effectiveCustomTraits,
+          })
+        : evaluatePalForRole(projectedPalForEval, profileRole, {
+            nightMode247: options.nightMode247,
+            customDesiredTraits: effectiveCustomTraits,
+          });
 
     const roiGainPct =
       workerScore.totalScore > 0

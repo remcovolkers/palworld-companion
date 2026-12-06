@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
+  Check,
   Lock,
   MapPin,
   Moon,
@@ -19,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { resolveSpecies, WORK_TYPE_LABELS } from '../../data/registry';
+import { resolveSpecies, WORK_TYPE_LABELS, WORK_TYPE_SHORT_LABELS } from '../../data/registry';
 import { getRoleProfileDescription } from '../../data/baseTemplates';
 import { formatRoiGain } from '../../utils/formatters';
 import { EfficiencyRing } from '../common/EfficiencyRing';
@@ -68,6 +69,8 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
   const applyBaseModule = useAppStore((s) => s.applyBaseModule);
   const togglePinPal = useAppStore((s) => s.togglePinPal);
   const toggleProtectedPal = useAppStore((s) => s.toggleProtectedPal);
+  const toggleFreeWorkerRequirement = useAppStore((s) => s.toggleFreeWorkerRequirement);
+  const clearFreeWorkerRequirements = useAppStore((s) => s.clearFreeWorkerRequirements);
   const openUpgradeForPal = useAppStore((s) => s.openUpgradeForPal);
   const appliedSwapIds = useAppStore((s) => s.appliedSwapIds);
   const mobileQueueOpen = useAppStore((s) => s.mobileQueueOpen);
@@ -264,13 +267,23 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                     <span className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                       Leeg
                     </span>
+                  ) : isFreeManageBase && pendingCount > 0 ? (
+                    <span
+                      className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded"
+                      style={{
+                        backgroundColor: 'var(--sem-action-soft)',
+                        color: 'var(--sem-action)',
+                      }}
+                    >
+                      Vrij · {pendingCount} swap{pendingCount === 1 ? '' : 's'}
+                    </span>
                   ) : isFreeManageBase ? (
                     <span
                       className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded border"
                       style={{
                         backgroundColor: 'var(--sem-paldium-soft)',
                         borderColor: 'var(--sem-paldium-border)',
-                        color: 'var(--sem-paldium)',
+                        color: 'var(--sem-paldium-text)',
                       }}
                     >
                       Vrij · {freeCount} actief
@@ -456,7 +469,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                   type="button"
                   data-testid="empty-base-add-food-btn"
                   onClick={() => applyBaseModule(activeBaseConfig.id, 'self_food')}
-                  className="min-h-11 px-3.5 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] hover:brightness-110 font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-11 px-3.5 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium-text)] hover:brightness-110 font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <UtensilsCrossed className="h-4 w-4" /> + Eigen food productie (4 slots)
                 </button>
@@ -503,7 +516,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                     type="button"
                     data-testid="free-banner-add-food-btn"
                     onClick={() => applyBaseModule(activeBaseConfig.id, 'self_food')}
-                    className="min-h-9 px-2.5 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] hover:brightness-110 font-semibold text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    className="min-h-9 px-2.5 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium-text)] hover:brightness-110 font-semibold text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
                     <UtensilsCrossed className="h-3.5 w-3.5 shrink-0" /> + Eigen food productie
                   </button>
@@ -544,12 +557,12 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                         Actieve Pals op deze base ({activeBaseResult.freeActiveWorkers.length})
                       </h2>
                       <p className="text-xs text-[var(--text-secondary)]">
-                        Zonder vast rol-quota · klik op{' '}
+                        Klik werkskills aan als vereiste voor gerichte swaps &amp; upgrades · klik op{' '}
                         <Lock
                           className="inline h-3 w-3 align-text-bottom mx-0.5 text-[var(--text-primary)]"
                           aria-hidden="true"
                         />{' '}
-                        om een Pal op deze base te houden
+                        om te behouden
                       </p>
                     </div>
                   </div>
@@ -560,6 +573,13 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                     <FreeWorkerCard
                       key={fw.pal.instanceId}
                       worker={fw}
+                      isSwapApplied={Boolean(fw.swapId && appliedSet.has(fw.swapId))}
+                      onToggleRequirement={(palId, wt) =>
+                        toggleFreeWorkerRequirement(activeBaseConfig.id, palId, wt)
+                      }
+                      onClearRequirements={(palId) =>
+                        clearFreeWorkerRequirements(activeBaseConfig.id, palId)
+                      }
                       onToggleProtect={(palId) => toggleProtectedPal(palId)}
                       onUpgrade={(palId) => openUpgradeForPal(palId)}
                       onNavigateToBase={(baseId) => {
@@ -614,7 +634,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                       onClick={() => setRoleFilter('__free__')}
                       className={`min-h-9 px-3 rounded-md text-xs font-mono-tabular font-medium whitespace-nowrap border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                         effectiveRoleFilter === '__free__'
-                          ? 'border-[var(--sem-paldium)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] font-semibold'
+                          ? 'border-[var(--sem-paldium)] bg-[var(--sem-paldium-active-bg)] text-[var(--sem-paldium-text)] font-semibold'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
@@ -698,12 +718,12 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                             Overige actieve Pals · Zonder vast quota ({activeBaseResult.freeActiveWorkers.length})
                           </h2>
                           <p className="text-xs text-[var(--text-secondary)]">
-                            Actief op deze base naast je vaste rollen · klik op{' '}
+                            Klik werkskills aan als vereiste voor gerichte swaps &amp; upgrades · klik op{' '}
                             <Lock
                               className="inline h-3 w-3 align-text-bottom mx-0.5 text-[var(--text-primary)]"
                               aria-hidden="true"
                             />{' '}
-                            om een Pal op deze base te houden
+                            om te behouden
                           </p>
                         </div>
                       </div>
@@ -714,6 +734,13 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
                         <FreeWorkerCard
                           key={fw.pal.instanceId}
                           worker={fw}
+                          isSwapApplied={Boolean(fw.swapId && appliedSet.has(fw.swapId))}
+                          onToggleRequirement={(palId, wt) =>
+                            toggleFreeWorkerRequirement(activeBaseConfig.id, palId, wt)
+                          }
+                          onClearRequirements={(palId) =>
+                            clearFreeWorkerRequirements(activeBaseConfig.id, palId)
+                          }
                           onToggleProtect={(palId) => toggleProtectedPal(palId)}
                           onUpgrade={(palId) => openUpgradeForPal(palId)}
                           onNavigateToBase={(baseId) => {
@@ -778,10 +805,19 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
             }}
           >
             <div className="flex items-center gap-2 font-mono-tabular text-xs font-semibold min-w-0">
-              <span className="h-2.5 w-2.5 rounded-full shrink-0 bg-[var(--sem-paldium)]" />
+              <span
+                className="h-2.5 w-2.5 rounded-full shrink-0"
+                style={{
+                  backgroundColor:
+                    pendingSwapsCount > 0 ? 'var(--sem-action)' : 'var(--sem-paldium)',
+                }}
+              />
               <span data-testid="mobile-free-bar-label" className="truncate">
-                Vrij · {activeBaseResult.freeActiveWorkers.length} actief
-                {baseUpgrades.length > 0 ? ` · ${baseUpgrades.length} Upgrades` : ''}
+                {pendingSwapsCount > 0
+                  ? `Vrij · ${pendingSwapsCount} Swap${pendingSwapsCount === 1 ? '' : 's'} Ready`
+                  : `Vrij · ${activeBaseResult.freeActiveWorkers.length} actief${
+                      baseUpgrades.length > 0 ? ` · ${baseUpgrades.length} Upgrades` : ''
+                    }`}
               </span>
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 rounded bg-white/12 whitespace-nowrap shrink-0">
@@ -1370,6 +1406,9 @@ const WorkerSlotCard: React.FC<WorkerSlotCardProps> = ({
 
 interface FreeWorkerCardProps {
   worker: FreeBaseWorker;
+  isSwapApplied: boolean;
+  onToggleRequirement: (palInstanceId: string, workType: WorkType) => void;
+  onClearRequirements: (palInstanceId: string) => void;
   onToggleProtect: (palInstanceId: string) => void;
   onUpgrade: (palInstanceId: string) => void;
   onNavigateToBase: (baseId: string) => void;
@@ -1377,36 +1416,82 @@ interface FreeWorkerCardProps {
 
 const FreeWorkerCard: React.FC<FreeWorkerCardProps> = ({
   worker,
+  isSwapApplied,
+  onToggleRequirement,
+  onClearRequirements,
   onToggleProtect,
   onUpgrade,
   onNavigateToBase,
 }) => {
-  const { pal, inferredRole, inferredScore, topSuitabilities, isProtected, claimedByBaseId, claimedByBaseName } =
-    worker;
-  const sp = resolveSpecies(pal.speciesId);
-  const hasBooks = Object.values(pal.appliedBooks).some((v) => (v ?? 0) > 0);
+  const {
+    pal,
+    inferredRole,
+    inferredScore,
+    allSuitabilities,
+    requiredWorkTypes,
+    isProtected,
+    claimedByBaseId,
+    claimedByBaseName,
+    recommendedReplacement,
+    recommendedScore,
+    swapGainLabel,
+    swapReasonLine,
+  } = worker;
+
+  const isPendingReplace = Boolean(recommendedReplacement && !isSwapApplied);
+  const showAppliedReplacement = Boolean(recommendedReplacement && recommendedScore && isSwapApplied);
+
+  const displayPal = showAppliedReplacement ? recommendedReplacement! : pal;
+  const displayScore = showAppliedReplacement ? recommendedScore! : inferredScore;
+  const sp = resolveSpecies(displayPal.speciesId);
+  const hasBooks = Object.values(displayPal.appliedBooks).some((v) => (v ?? 0) > 0);
   const slotTag =
     pal.location.type === 'base' && pal.location.slot
       ? `S.${String(pal.location.slot).padStart(2, '0')}`
       : null;
 
+  const reqSet = new Set<WorkType>(requiredWorkTypes);
+  const displaySuitabilities = showAppliedReplacement
+    ? Object.entries(sp.workSuitabilities)
+        .filter(([, lv]) => typeof lv === 'number' && lv > 0)
+        .map(([wt, lv]) => ({
+          workType: wt as WorkType,
+          effectiveLevel:
+            (lv as number) +
+            (displayPal.condenseRank >= 4 ? 1 : 0) +
+            (displayPal.appliedBooks[wt as WorkType] ?? 0),
+        }))
+        .sort((a, b) => b.effectiveLevel - a.effectiveLevel)
+    : allSuitabilities;
+
+  const replacementSp = recommendedReplacement ? resolveSpecies(recommendedReplacement.speciesId) : null;
+
   return (
     <div
       data-testid={`free-worker-card-${pal.instanceId}`}
-      className="h-full rounded-lg border p-3.5 flex flex-col gap-2.5"
+      className={`h-full rounded-lg border p-3.5 flex flex-col gap-2.5 ${
+        isPendingReplace ? 'border-l-[3px]' : ''
+      }`}
       style={{
-        backgroundColor: 'var(--bg-worker-card)',
-        borderColor: isProtected ? 'var(--sem-paldium-border)' : 'var(--border-subtle)',
+        backgroundColor: isPendingReplace ? 'var(--bg-worker-swap)' : 'var(--bg-worker-card)',
+        borderColor: showAppliedReplacement
+          ? 'var(--sem-optimal-border)'
+          : isPendingReplace
+            ? 'var(--sem-action-border)'
+            : isProtected || requiredWorkTypes.length > 0
+              ? 'var(--sem-paldium-border)'
+              : 'var(--border-subtle)',
+        ...(isPendingReplace ? { borderLeftColor: 'var(--sem-action)' } : {}),
       }}
     >
       {/* Layer 1: Avatar + Name + Elements + Active Slot + Lock Protect */}
       <div className="flex items-start justify-between gap-2.5">
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
           <PalAvatar
-            speciesId={pal.speciesId}
+            speciesId={displayPal.speciesId}
             size="md"
-            isAlpha={pal.isAlpha}
-            isLucky={pal.isLucky}
+            isAlpha={displayPal.isAlpha}
+            isLucky={displayPal.isLucky}
           />
 
           <div className="min-w-0 flex-1">
@@ -1414,22 +1499,22 @@ const FreeWorkerCard: React.FC<FreeWorkerCardProps> = ({
               <span className="font-display font-semibold text-sm text-[var(--text-primary)] truncate">
                 {sp.name}
               </span>
-              {pal.nickname && (
+              {displayPal.nickname && (
                 <span className="text-xs text-[var(--text-muted)] truncate">
-                  &ldquo;{pal.nickname}&rdquo;
+                  &ldquo;{displayPal.nickname}&rdquo;
                 </span>
               )}
-              {pal.condenseRank > 0 && (
+              {displayPal.condenseRank > 0 && (
                 <span
                   className="font-mono-tabular text-xs font-bold"
                   style={{ color: 'var(--sem-gold)' }}
-                  title={`Condense Rank ${pal.condenseRank} sterren`}
+                  title={`Condense Rank ${displayPal.condenseRank} sterren`}
                 >
-                  ★{pal.condenseRank}
+                  ★{displayPal.condenseRank}
                 </span>
               )}
               <span className="text-xs text-[var(--text-muted)]">
-                {pal.gender === 'Male' ? '♂' : pal.gender === 'Female' ? '♀' : ''}
+                {displayPal.gender === 'Male' ? '♂' : displayPal.gender === 'Female' ? '♀' : ''}
               </span>
               <div className="inline-flex items-center gap-0.5">
                 {sp.elements.slice(0, 2).map((el) => (
@@ -1451,16 +1536,29 @@ const FreeWorkerCard: React.FC<FreeWorkerCardProps> = ({
               )}
             </div>
 
-            <div className="mt-0.5 flex items-center gap-1.5 flex-wrap text-[11px] font-mono-tabular text-[var(--text-muted)]">
-              <span>
-                Actief op base{slotTag ? ` · ${slotTag}` : ''} · Lv.{pal.level}
-              </span>
-              {isProtected && (
+            {/* Desktop (>=sm): inline meta line beside avatar to preserve compact 2-col height */}
+            <div className="hidden sm:flex mt-0.5 items-center gap-1.5 flex-wrap text-[11px] font-mono-tabular text-[var(--text-muted)]">
+              {showAppliedReplacement ? (
                 <span
-                  className="px-1.5 py-0.2 rounded font-semibold"
+                  className="px-1.5 py-0.5 rounded font-semibold"
+                  style={{
+                    backgroundColor: 'var(--sem-optimal-soft)',
+                    color: 'var(--sem-optimal)',
+                  }}
+                >
+                  Swap uitgevoerd ✓
+                </span>
+              ) : (
+                <span>
+                  Actief op base{slotTag ? ` · ${slotTag}` : ''} · Lv.{displayPal.level}
+                </span>
+              )}
+              {isProtected && !showAppliedReplacement && (
+                <span
+                  className="px-1.5 py-0.5 rounded font-semibold"
                   style={{
                     backgroundColor: 'var(--sem-paldium-soft)',
-                    color: 'var(--sem-paldium)',
+                    color: 'var(--sem-paldium-text)',
                   }}
                 >
                   Blijft hier
@@ -1470,34 +1568,93 @@ const FreeWorkerCard: React.FC<FreeWorkerCardProps> = ({
           </div>
         </div>
 
-        {/* Protect Lock: keeps this free worker on this base (blocks other bases from recruiting it) */}
-        <button
-          type="button"
-          data-testid={`protect-free-pal-${pal.instanceId}`}
-          aria-pressed={isProtected}
-          onClick={() => onToggleProtect(pal.instanceId)}
-          aria-label={
-            isProtected
-              ? `Geef ${sp.name} weer vrij voor andere bases`
-              : `Houd ${sp.name} op deze base (niet uitlenen aan andere bases)`
-          }
-          title={
-            isProtected
-              ? 'Beschermd op deze base — klik om weer vrij te geven'
-              : `Houd ${sp.name} op deze base (niet uitlenen aan andere bases)`
-          }
-          className={`min-h-10 min-w-10 sm:min-h-9 sm:min-w-9 rounded-md border inline-flex items-center justify-center shrink-0 cursor-pointer ${
-            isProtected
-              ? 'border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)]'
-              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          {isProtected ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
-        </button>
+        {/* Protect Lock: keeps this free worker on this base (blocks swaps & cross-base recruitment) */}
+        {!showAppliedReplacement && (
+          <button
+            type="button"
+            data-testid={`protect-free-pal-${pal.instanceId}`}
+            aria-pressed={isProtected}
+            onClick={() => onToggleProtect(pal.instanceId)}
+            aria-label={
+              isProtected
+                ? `Geef ${sp.name} weer vrij voor swaps en andere bases`
+                : isPendingReplace
+                  ? `Houd ${sp.name} op deze base (niet vervangen)`
+                  : `Houd ${sp.name} op deze base (niet uitlenen aan andere bases)`
+            }
+            title={
+              isProtected
+                ? 'Beschermd op deze base — klik om weer vrij te geven'
+                : isPendingReplace
+                  ? `Houd ${sp.name} op deze base (niet vervangen)`
+                  : `Houd ${sp.name} op deze base (niet uitlenen aan andere bases)`
+            }
+            className={`min-h-10 min-w-10 sm:min-h-9 sm:min-w-9 rounded-md border inline-flex items-center justify-center shrink-0 cursor-pointer ${
+              isProtected
+                ? 'border-[var(--sem-paldium)] bg-[var(--sem-paldium-active-bg)] text-[var(--sem-paldium-text)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {isProtected ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+          </button>
+        )}
+      </div>
+
+      {/* Mobile (<sm): full-width meta + right-aligned 24/7 / Overdag so skill chips below get 100% card width */}
+      <div className="sm:hidden flex items-center justify-between gap-2 text-[11px] font-mono-tabular">
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0 text-[var(--text-muted)]">
+          {showAppliedReplacement ? (
+            <span
+              className="px-1.5 py-0.5 rounded font-semibold"
+              style={{
+                backgroundColor: 'var(--sem-optimal-soft)',
+                color: 'var(--sem-optimal)',
+              }}
+            >
+              Swap uitgevoerd ✓
+            </span>
+          ) : (
+            <span className="truncate">
+              Actief op base{slotTag ? ` · ${slotTag}` : ''} · Lv.{displayPal.level}
+            </span>
+          )}
+          {isProtected && !showAppliedReplacement && (
+            <span
+              className="px-1.5 py-0.5 rounded font-semibold shrink-0"
+              style={{
+                backgroundColor: 'var(--sem-paldium-soft)',
+                color: 'var(--sem-paldium-text)',
+              }}
+            >
+              Blijft hier
+            </span>
+          )}
+        </div>
+
+        {displayScore.totalScore > 0 &&
+          (displayScore.is247 ? (
+            <span
+              data-testid="uptime-indicator-247"
+              className="inline-flex items-center gap-1 font-semibold text-[11px] shrink-0 whitespace-nowrap"
+              style={{ color: 'var(--sem-optimal)' }}
+            >
+              <Moon className="h-3 w-3" />
+              {displayScore.isDarkFree247 ? 'Dark 24/7' : '24/7'}
+            </span>
+          ) : (
+            <span
+              data-testid="uptime-indicator-daytime"
+              className="inline-flex items-center gap-1 font-medium text-[11px] text-[var(--text-secondary)] shrink-0 whitespace-nowrap"
+              title="Werkt alleen overdag (slaapt 's nachts)"
+            >
+              <Sun className="h-3 w-3" style={{ color: 'var(--sem-gold)' }} />
+              <span>Overdag</span>
+            </span>
+          ))}
       </div>
 
       {/* Optional Clickable Cross-Base Claim Badge */}
-      {claimedByBaseId && claimedByBaseName && (
+      {!isPendingReplace && !showAppliedReplacement && claimedByBaseId && claimedByBaseName && (
         <div className="flex items-center min-w-0">
           <button
             type="button"
@@ -1517,48 +1674,112 @@ const FreeWorkerCard: React.FC<FreeWorkerCardProps> = ({
         </div>
       )}
 
-      {/* Layer 2: Top 3 Effective Work Suitabilities (left wrap) + Fixed Right 24/7 / Overdag */}
+      {/* Layer 2: ALL Work Suitabilities as 1-Click Requirement Toggles + Desktop Fixed Right 24/7 / Overdag */}
       <div className="flex items-start justify-between gap-2 text-xs font-mono-tabular">
-        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-          {topSuitabilities.length > 0 ? (
-            topSuitabilities.map((s, idx) => (
-              <span
-                key={s.workType}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border whitespace-nowrap ${
-                  idx === 0
-                    ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] font-semibold text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
-                }`}
-                title={`${WORK_TYPE_LABELS[s.workType]} Lv ${s.effectiveLevel}`}
-              >
-                <WorkIcon role={s.workType} size={13} />
-                <span>
-                  {idx === 0 ? `${WORK_TYPE_LABELS[s.workType]} Lv ${s.effectiveLevel}` : `Lv ${s.effectiveLevel}`}
-                </span>
-              </span>
-            ))
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1 sm:flex-initial">
+          {displaySuitabilities.length > 0 ? (
+            displaySuitabilities.map((s) => {
+              const isReq = reqSet.has(s.workType);
+              const shortLbl = WORK_TYPE_SHORT_LABELS[s.workType] ?? WORK_TYPE_LABELS[s.workType];
+              if (showAppliedReplacement) {
+                return (
+                  <span
+                    key={s.workType}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border whitespace-nowrap ${
+                      isReq
+                        ? 'border-[var(--sem-paldium)] bg-[var(--sem-paldium-active-bg)] text-[var(--sem-paldium-text)] font-semibold'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {isReq && (
+                      <span
+                        className="h-3.5 w-3.5 rounded-[3px] inline-flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: 'var(--sem-paldium)', color: 'var(--bg-surface)' }}
+                        aria-hidden="true"
+                      >
+                        <Check className="h-2.5 w-2.5 stroke-[3.25]" />
+                      </span>
+                    )}
+                    <WorkIcon role={s.workType} size={13} />
+                    <span>
+                      {shortLbl} Lv {s.effectiveLevel}
+                    </span>
+                  </span>
+                );
+              }
+              return (
+                <button
+                  key={s.workType}
+                  type="button"
+                  data-testid={`req-skill-${pal.instanceId}-${s.workType}`}
+                  aria-pressed={isReq}
+                  onClick={() => onToggleRequirement(pal.instanceId, s.workType)}
+                  title={
+                    isReq
+                      ? `${WORK_TYPE_LABELS[s.workType]} vereist — klik om los te laten`
+                      : `Klik om ${WORK_TYPE_LABELS[s.workType]} als vereiste te markeren`
+                  }
+                  className={`group min-h-9 sm:min-h-8 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border whitespace-nowrap transition-colors cursor-pointer ${
+                    isReq
+                      ? 'border-[var(--sem-paldium)] bg-[var(--sem-paldium-active-bg)] text-[var(--sem-paldium-text)] ring-1 ring-[var(--sem-paldium-border)] font-semibold'
+                      : 'border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-solid hover:border-[var(--sem-paldium)] hover:bg-[var(--bg-surface-hover)]'
+                  }`}
+                >
+                  {isReq ? (
+                    <span
+                      className="h-3.5 w-3.5 rounded-[3px] inline-flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: 'var(--sem-paldium)', color: 'var(--bg-surface)' }}
+                      aria-hidden="true"
+                    >
+                      <Check className="h-2.5 w-2.5 stroke-[3.25]" />
+                    </span>
+                  ) : (
+                    <Plus
+                      className="h-3 w-3 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--sem-paldium)] transition-colors"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <WorkIcon role={s.workType} size={13} />
+                  <span>
+                    {shortLbl} Lv {s.effectiveLevel}
+                  </span>
+                </button>
+              );
+            })
           ) : (
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)] font-semibold text-[var(--text-primary)]">
               <WorkIcon role={inferredRole} size={13} />
-              <span>{inferredScore.badges[0] ?? 'Base Support'}</span>
+              <span>{displayScore.badges[0] ?? 'Base Support'}</span>
             </span>
+          )}
+          {!showAppliedReplacement && requiredWorkTypes.length > 0 && (
+            <button
+              type="button"
+              data-testid={`clear-req-${pal.instanceId}`}
+              onClick={() => onClearRequirements(pal.instanceId)}
+              className="min-h-9 sm:min-h-8 px-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--sem-action-coral)] hover:bg-[var(--sem-negative-soft)] text-[11px] font-medium inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
+              title="Wis geselecteerde skill-vereisten voor deze Pal"
+            >
+              <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Wis</span>
+            </button>
           )}
         </div>
 
-        {inferredScore.totalScore > 0 &&
-          (inferredScore.is247 ? (
+        {displayScore.totalScore > 0 &&
+          (displayScore.is247 ? (
             <span
               data-testid="uptime-indicator-247"
-              className="inline-flex items-center gap-1 font-semibold text-[11px] shrink-0 pt-0.5 whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1 font-semibold text-[11px] shrink-0 pt-1 whitespace-nowrap"
               style={{ color: 'var(--sem-optimal)' }}
             >
               <Moon className="h-3 w-3" />
-              {inferredScore.isDarkFree247 ? 'Dark 24/7' : '24/7'}
+              {displayScore.isDarkFree247 ? 'Dark 24/7' : '24/7'}
             </span>
           ) : (
             <span
               data-testid="uptime-indicator-daytime"
-              className="inline-flex items-center gap-1 font-medium text-[11px] text-[var(--text-secondary)] shrink-0 pt-0.5 whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1 font-medium text-[11px] text-[var(--text-secondary)] shrink-0 pt-1 whitespace-nowrap"
               title="Werkt alleen overdag (slaapt 's nachts)"
             >
               <Sun className="h-3 w-3" style={{ color: 'var(--sem-gold)' }} />
@@ -1569,24 +1790,97 @@ const FreeWorkerCard: React.FC<FreeWorkerCardProps> = ({
 
       {/* Layer 3: Metric Breakdown + Passives */}
       <div className="text-xs font-mono-tabular text-[var(--text-secondary)]">
-        {formatCardMetricLine(inferredScore.metricDetail ?? inferredScore.whySummary)}
+        {formatCardMetricLine(displayScore.metricDetail ?? displayScore.whySummary)}
       </div>
 
       <div className="flex flex-wrap gap-1 min-w-0">
-        {pal.passives.length === 0 ? (
+        {displayPal.passives.length === 0 ? (
           <span className="text-[11px] text-[var(--text-muted)] italic">Geen passives</span>
         ) : (
-          pal.passives.map((pid, i) => <TraitPill key={`${pid}-${i}`} passiveId={pid} compact />)
+          displayPal.passives.map((pid, i) => <TraitPill key={`${pid}-${i}`} passiveId={pid} compact />)
         )}
       </div>
 
-      {/* Layer 4: Easy Upgrade CTA */}
-      {inferredScore.totalScore > 0 && inferredScore.missingTraits.length > 0 && (
+      {/* Layer 4: Targeted "VERVANG DOOR" Swap Inset OR Easy Upgrade CTA */}
+      {isPendingReplace && recommendedReplacement && replacementSp ? (
+        <div
+          data-testid="free-swap-replace-panel"
+          className="mt-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 space-y-1.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="font-mono-tabular text-[11px] font-semibold uppercase tracking-wide"
+              style={{ color: 'var(--sem-action)' }}
+            >
+              Vervang door
+            </span>
+            {swapGainLabel && (
+              <span
+                className="font-mono-tabular text-[11px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap"
+                style={{
+                  backgroundColor: 'var(--sem-optimal-soft)',
+                  color: 'var(--sem-optimal)',
+                }}
+              >
+                {swapGainLabel}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-x-2 gap-y-1.5 flex-wrap min-w-0">
+            <div className="flex items-center gap-2 min-w-0 max-w-full">
+              <PalAvatar
+                speciesId={recommendedReplacement.speciesId}
+                size="xs"
+                isAlpha={recommendedReplacement.isAlpha}
+                isLucky={recommendedReplacement.isLucky}
+              />
+              <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
+                <span className="font-display font-semibold text-xs text-[var(--text-primary)] truncate">
+                  {replacementSp.name}
+                </span>
+                {recommendedReplacement.condenseRank > 0 && (
+                  <span
+                    className="font-mono-tabular text-[11px] font-bold shrink-0"
+                    style={{ color: 'var(--sem-gold)' }}
+                  >
+                    ★{recommendedReplacement.condenseRank}
+                  </span>
+                )}
+                <span className="font-mono-tabular text-[11px] text-[var(--text-muted)] shrink-0">
+                  Lv.{recommendedReplacement.level}
+                </span>
+              </div>
+            </div>
+            {recommendedReplacement.location.label && (
+              <div className="min-w-0 max-w-full">
+                <CoordPill label={recommendedReplacement.location.label} size="sm" />
+              </div>
+            )}
+          </div>
+
+          {swapReasonLine && (
+            <div className="text-[11px] font-mono-tabular text-[var(--text-secondary)] leading-snug">
+              {swapReasonLine}
+            </div>
+          )}
+
+          {hasBooks && (
+            <div
+              className="text-[11px] font-medium flex items-center gap-1 pt-0.5"
+              style={{ color: 'var(--sem-action)' }}
+            >
+              <AlertTriangle className="h-3 w-3 shrink-0" />
+              <span>Huidige Pal heeft Applied Books — opletten bij vervangen</span>
+            </div>
+          )}
+        </div>
+      ) : displayScore.totalScore > 0 && displayScore.missingTraits.length > 0 ? (
         <div className="mt-auto pt-2 border-t border-[var(--border-subtle)] flex justify-end">
           <button
             type="button"
-            data-testid={`free-upgrade-btn-${pal.instanceId}`}
-            onClick={() => onUpgrade(pal.instanceId)}
+            data-testid={`free-upgrade-btn-${displayPal.instanceId}`}
+            onClick={() => onUpgrade(displayPal.instanceId)}
             className="min-h-8 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
             style={{
               backgroundColor: 'var(--sem-action-soft)',
@@ -1598,7 +1892,7 @@ const FreeWorkerCard: React.FC<FreeWorkerCardProps> = ({
             <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 };

@@ -8,7 +8,7 @@ import {
   type BaseModuleKey,
 } from '../data/baseTemplates';
 import { createDemoSaveSnapshot } from '../data/demoSave';
-import { canonicalPassiveId } from '../data/registry';
+import { canonicalPassiveId, WORK_TYPE_LABELS } from '../data/registry';
 import {
   isPlaceholderBaseName,
   sanitizeBaseCampName,
@@ -22,6 +22,7 @@ import type {
   SaveSnapshot,
   SurgeryConfig,
   UpgradeGoalPreference,
+  WorkType,
 } from '../types/palworld';
 
 export type ActiveTab = 'bases' | 'upgrade_lab' | 'palbox' | 'save_sync';
@@ -77,6 +78,8 @@ export interface AppState {
   updateBaseDefaultWorkTraits: (id: string, traits: string[] | undefined) => void;
   applyBaseModule: (id: string, moduleKey: BaseModuleKey) => void;
   clearBaseRoles: (id: string) => void;
+  toggleFreeWorkerRequirement: (baseId: string, palInstanceId: string, workType: WorkType) => void;
+  clearFreeWorkerRequirements: (baseId: string, palInstanceId: string) => void;
   moveBasePriority: (id: string, direction: 'up' | 'down') => void;
   updateRoleCount: (baseId: string, roleConfigId: string, count: number) => void;
   updateRoleCustomTraits: (baseId: string, roleConfigId: string, traits: string[] | undefined) => void;
@@ -157,6 +160,44 @@ function buildDefaultBasesForSnapshot(snapshot: SaveSnapshot): BaseConfig[] {
  */
 const DEFAULT_AURA_SUPPORT_SPECIES = ['MushroomDragon_Dark', 'MushroomDragon'];
 
+const VALID_WORK_TYPES = new Set<string>(Object.keys(WORK_TYPE_LABELS));
+
+function sanitizeFreeWorkerRequirements(
+  raw: unknown,
+): Record<string, WorkType[]> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, WorkType[]> = {};
+  let count = 0;
+  for (const [palId, list] of Object.entries(raw as Record<string, unknown>)) {
+    if (!palId || !Array.isArray(list)) continue;
+    const cleaned: WorkType[] = [];
+    const seen = new Set<string>();
+    for (const wt of list) {
+      if (typeof wt === 'string' && VALID_WORK_TYPES.has(wt) && !seen.has(wt)) {
+        seen.add(wt);
+        cleaned.push(wt as WorkType);
+      }
+    }
+    if (cleaned.length > 0) {
+      out[palId] = cleaned;
+      count += 1;
+    }
+  }
+  return count > 0 ? out : undefined;
+}
+
+function recordOfArraysEqual(
+  a: Record<string, WorkType[]> | undefined,
+  b: Record<string, WorkType[]> | undefined,
+): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((k) => arrayShallowEqual(a[k], b[k]));
+}
+
 function sanitizeTraitList(raw: unknown): string[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const cleaned: string[] = [];
@@ -219,6 +260,7 @@ export function sanitizePersistedBases(
 
     const nextMapCoords = b.mapCoords ?? linked?.mapCoords;
     const sanitizedDefaultWorkTraits = sanitizeTraitList(b.defaultWorkTraits);
+    const sanitizedFreeReqs = sanitizeFreeWorkerRequirements(b.freeWorkerRequirements);
     let rolesChanged = false;
     const sanitizedRoles = b.roles.map((r) => {
       const cleanedCustom = sanitizeTraitList(r.customTraits);
@@ -232,6 +274,7 @@ export function sanitizePersistedBases(
     // Auto-upgrade untouched legacy pre-v2 placeholder bases that still carried hardcoded 15 slots
     const hasAnyUserPinsOrCustomTraits =
       Boolean(sanitizedDefaultWorkTraits) ||
+      Boolean(sanitizedFreeReqs) ||
       sanitizedRoles.some(
         (r) => Object.keys(r.pinnedPalIds).length > 0 || Boolean(r.customTraits),
       );
@@ -254,18 +297,21 @@ export function sanitizePersistedBases(
     }
 
     const traitsChanged = !arrayShallowEqual(sanitizedDefaultWorkTraits, b.defaultWorkTraits);
+    const freeReqsChanged = !recordOfArraysEqual(sanitizedFreeReqs, b.freeWorkerRequirements);
     if (
       nextName !== b.name ||
       nextMapCoords !== b.mapCoords ||
       (linked && b.needsCapacitySync) ||
       traitsChanged ||
-      rolesChanged
+      rolesChanged ||
+      freeReqsChanged
     ) {
       return {
         ...b,
         name: nextName,
         mapCoords: nextMapCoords,
         defaultWorkTraits: sanitizedDefaultWorkTraits,
+        freeWorkerRequirements: sanitizedFreeReqs,
         roles: rolesChanged ? sanitizedRoles : b.roles,
         needsCapacitySync: linked ? undefined : b.needsCapacitySync,
       };
@@ -502,6 +548,42 @@ export const useAppStore = create<AppState>()(
       clearBaseRoles: (id) =>
         set((state) => ({
           bases: state.bases.map((b) => (b.id === id ? { ...b, roles: [] } : b)),
+        })),
+
+      toggleFreeWorkerRequirement: (baseId, palInstanceId, workType) =>
+        set((state) => ({
+          bases: state.bases.map((b) => {
+            if (b.id !== baseId) return b;
+            const prevMap = b.freeWorkerRequirements ?? {};
+            const prevList = prevMap[palInstanceId] ?? [];
+            const exists = prevList.includes(workType);
+            const nextList = exists
+              ? prevList.filter((w) => w !== workType)
+              : [...prevList, workType];
+            const nextMap: Record<string, WorkType[]> = { ...prevMap };
+            if (nextList.length > 0) {
+              nextMap[palInstanceId] = nextList;
+            } else {
+              delete nextMap[palInstanceId];
+            }
+            return {
+              ...b,
+              freeWorkerRequirements: Object.keys(nextMap).length > 0 ? nextMap : undefined,
+            };
+          }),
+        })),
+
+      clearFreeWorkerRequirements: (baseId, palInstanceId) =>
+        set((state) => ({
+          bases: state.bases.map((b) => {
+            if (b.id !== baseId || !b.freeWorkerRequirements?.[palInstanceId]) return b;
+            const nextMap = { ...b.freeWorkerRequirements };
+            delete nextMap[palInstanceId];
+            return {
+              ...b,
+              freeWorkerRequirements: Object.keys(nextMap).length > 0 ? nextMap : undefined,
+            };
+          }),
         })),
 
       moveBasePriority: (id, direction) =>

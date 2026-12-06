@@ -203,6 +203,7 @@ export interface BaseConfig {
   priority: number;          // 1 = highest priority in global allocation
   roles: BaseRoleSlotConfig[];
   defaultWorkTraits?: string[]; // Optional base-wide desired traits for work/production roles
+  freeWorkerRequirements?: Record<string, WorkType[]>; // Per-Pal required WorkTypes in Vrij beheer (keyed by palInstanceId)
   needsCapacitySync?: boolean; // Transient flag from v1->v2 migration for legacy placeholder bases
 }
 
@@ -270,10 +271,19 @@ export interface FreeBaseWorker {
   inferredRole: BaseRoleType;
   inferredScore: ScoreBreakdown;
   desiredTraits?: string[];
+  allSuitabilities: Array<{ workType: WorkType; effectiveLevel: number }>;
   topSuitabilities: Array<{ workType: WorkType; effectiveLevel: number }>;
+  requiredWorkTypes: WorkType[]; // User-selected required WorkTypes for targeted swaps & upgrades
   isProtected: boolean;
   claimedByBaseId?: string;
   claimedByBaseName?: string;
+  // Optional direct swap suggestion when requiredWorkTypes.length > 0 and a stronger compatible Pal is free
+  recommendedReplacement?: ParsedPal;
+  recommendedScore?: ScoreBreakdown;
+  swapId?: string;
+  swapGainPct?: number;
+  swapGainLabel?: string;
+  swapReasonLine?: string;
 }
 
 export interface BaseOptimizationResult {

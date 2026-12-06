@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildSwapReasonLine, inferPrimaryRoleForPal, optimizeMultiBase } from '../../src/engines/baseOptimizer';
-import { evaluatePalForRole } from '../../src/engines/workScore';
+import {
+  buildMultiSkillSwapReasonLine,
+  buildSwapReasonLine,
+  inferPrimaryRoleForPal,
+  optimizeMultiBase,
+} from '../../src/engines/baseOptimizer';
+import { evaluatePalForRole, evaluatePalForWorkSet } from '../../src/engines/workScore';
+import { ALL_SPECIES, areRanchDropsCompatible } from '../../src/data/registry';
 import {
   createBaseFromTemplate,
   createScaledBaseForSaveCamp,
@@ -653,5 +659,339 @@ describe('Global Multi-Base Allocator (baseOptimizer.ts)', () => {
     expect(protectedOpt.bases[0]!.freeActiveWorkers[0]!.isProtected).toBe(true);
     expect(protectedOpt.bases[0]!.freeActiveWorkers[0]!.claimedByBaseId).toBeUndefined();
     expect(protectedOpt.bases[1]!.assignedCount).toBe(0);
+  });
+
+  it('supports clickable multi-skill requirements in Vrij beheer with strict AND matching, anti-self-cannibalization, conflict-free swaps & protection', () => {
+    const incineram1: ParsedPal = {
+      instanceId: 'incin-1',
+      speciesId: 'Baphomet', // Incineram: Handiwork 2, Transport 2, Mining 1, Kindling 1
+      gender: 'Male',
+      level: 25,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'save-hybrid', baseName: 'Hybrid Base', slot: 1, label: 'Hybrid Base · S.01' },
+    };
+    const incineram2: ParsedPal = {
+      ...incineram1,
+      instanceId: 'incin-2',
+      location: { type: 'base', baseId: 'save-hybrid', baseName: 'Hybrid Base', slot: 2, label: 'Hybrid Base · S.02' },
+    };
+    // Neighbor Pal on the SAME base -> must NEVER be recommended as replacement (anti-self-cannibalization!)
+    const neighborBlazamut: ParsedPal = {
+      ...incineram1,
+      instanceId: 'neighbor-blaza',
+      speciesId: 'KingBahamut', // Blazamut: Mining 4, Kindling 3
+      level: 45,
+      location: { type: 'base', baseId: 'save-hybrid', baseName: 'Hybrid Base', slot: 3, label: 'Hybrid Base · S.03' },
+    };
+    // Palbox Astegon: Mining 4 ONLY (no Kindling!) -> eligible for Incineram #2 (Mining only), NEVER Incineram #1 (Mining + Kindling)
+    const palboxAstegon: ParsedPal = {
+      ...incineram1,
+      instanceId: 'box-astegon',
+      speciesId: 'BlackMetalDragon',
+      level: 45,
+      location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+    };
+    // Palbox Reptyro: Mining 3 + Kindling 3 -> eligible for Incineram #1 (Mining + Kindling)!
+    const palboxReptyro: ParsedPal = {
+      ...incineram1,
+      instanceId: 'box-reptyro',
+      speciesId: 'VolcanicMonster',
+      level: 40,
+      location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' },
+    };
+
+    // Multi-skill scoring order-independence & strict AND check
+    const mk = evaluatePalForWorkSet(palboxReptyro, ['mining', 'kindling'], { nightMode247: true });
+    const km = evaluatePalForWorkSet(palboxReptyro, ['kindling', 'mining'], { nightMode247: true });
+    expect(mk.totalScore).toBe(km.totalScore);
+    expect(mk.totalScore).toBeGreaterThan(0);
+    // Astegon lacks Kindling -> MUST score 0 on ['mining', 'kindling']
+    expect(evaluatePalForWorkSet(palboxAstegon, ['mining', 'kindling'], { nightMode247: true }).totalScore).toBe(0);
+
+    const hybridBase = createBaseFromTemplate('custom', 1, 'cfg-hybrid', 'save-hybrid');
+    hybridBase.freeWorkerRequirements = {
+      'incin-1': ['mining', 'kindling'],
+      'incin-2': ['mining'],
+    };
+
+    const opt = optimizeMultiBase(
+      [hybridBase],
+      [incineram1, incineram2, neighborBlazamut, palboxAstegon, palboxReptyro],
+      { nightMode247: true, excludePartyPals: true, protectedPalIds: new Set() },
+    );
+
+    const res = opt.bases[0]!;
+    const fw1 = res.freeActiveWorkers.find((w) => w.pal.instanceId === 'incin-1')!;
+    const fw2 = res.freeActiveWorkers.find((w) => w.pal.instanceId === 'incin-2')!;
+    // All 4 work suitabilities of Incineram must be exposed (not truncated to 3)
+    expect(fw1.allSuitabilities.length).toBeGreaterThanOrEqual(4);
+    expect(fw1.recommendedReplacement?.instanceId).toBe('box-reptyro'); // NOT neighbor-blaza, NOT box-astegon!
+    expect(fw1.swapReasonLine).toContain('Mining');
+    expect(fw1.swapReasonLine).toContain('Kindling');
+    expect(fw2.recommendedReplacement?.instanceId).toBe('box-astegon');
+    expect(res.swaps).toHaveLength(2);
+
+    // Conflict-free test: 2 free Incinerams both requiring ONLY Mining with 1 Palbox Astegon -> Astegon assigned at most once
+    hybridBase.freeWorkerRequirements = { 'incin-1': ['mining'], 'incin-2': ['mining'] };
+    const conflictOpt = optimizeMultiBase(
+      [hybridBase],
+      [incineram1, incineram2, palboxAstegon],
+      { nightMode247: true, excludePartyPals: true, protectedPalIds: new Set() },
+    );
+    const chosenIds = conflictOpt.bases[0]!.freeActiveWorkers
+      .map((w) => w.recommendedReplacement?.instanceId)
+      .filter(Boolean);
+    expect(chosenIds).toEqual(['box-astegon']);
+
+    // Protecting incin-1 blocks its replacement swap
+    const protOpt = optimizeMultiBase(
+      [hybridBase],
+      [incineram1, palboxAstegon],
+      { nightMode247: true, excludePartyPals: true, protectedPalIds: new Set(['incin-1']) },
+    );
+    expect(protOpt.bases[0]!.freeActiveWorkers[0]!.recommendedReplacement).toBeUndefined();
+    expect(protOpt.bases[0]!.swaps).toHaveLength(0);
+
+    // Store toggle/clear + sanitizePersistedBases round-trip
+    const store = useAppStore.getState();
+    const cid = store.addBaseFromTemplate('custom');
+    store.toggleFreeWorkerRequirement(cid, 'incin-1', 'mining');
+    store.toggleFreeWorkerRequirement(cid, 'incin-1', 'kindling');
+    expect(useAppStore.getState().bases.find((b) => b.id === cid)!.freeWorkerRequirements).toEqual({
+      'incin-1': ['mining', 'kindling'],
+    });
+    store.clearFreeWorkerRequirements(cid, 'incin-1');
+    expect(useAppStore.getState().bases.find((b) => b.id === cid)!.freeWorkerRequirements).toBeUndefined();
+    store.removeBase(cid);
+  });
+
+  it('enforces Palworld Ranch drop compatibility: never replaces Mozzarina (Milk) with Depresso (Venom Gland), while upgrading same-drop Wool ranchers (Lamball -> Melpaca)', () => {
+    // Data completeness invariant: every farming Pal in pals.json has verified ranchDrops
+    const missingDrops = ALL_SPECIES.filter(
+      (sp) => (sp.workSuitabilities.farming ?? 0) > 0 && (!sp.ranchDrops || sp.ranchDrops.length === 0),
+    );
+    expect(missingDrops).toEqual([]);
+
+    // Compatibility matrix checks
+    expect(areRanchDropsCompatible('CowPal', 'NegativeKoala')).toBe(false); // Milk vs Venom Gland
+    expect(areRanchDropsCompatible('CowPal', 'CowPal')).toBe(true);
+    expect(areRanchDropsCompatible('SheepBall', 'Alpaca')).toBe(true); // Wool -> Wool
+    expect(areRanchDropsCompatible('SheepBall', 'WoolFox')).toBe(true); // Wool -> Wool
+    expect(areRanchDropsCompatible('LazyCatfish', 'LazyCatfish_Gold')).toBe(true); // Oil -> Oil + Gold
+    expect(areRanchDropsCompatible('LazyCatfish_Gold', 'LazyCatfish')).toBe(false); // Never lose Gold Coin
+    expect(areRanchDropsCompatible('CuteFox', 'Bastet')).toBe(false); // Vixy must not lose Spheres/Arrows to Mau
+    expect(areRanchDropsCompatible('DarkCrow', 'CandleGhost')).toBe(true); // Bone -> Bone
+
+    const mozzarina: ParsedPal = {
+      instanceId: 'base-mozz',
+      speciesId: 'CowPal',
+      gender: 'Female',
+      level: 20,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'save-ranch', baseName: 'Ranch Base', slot: 1, label: 'Ranch Base · S.01' },
+    };
+    const depresso: ParsedPal = {
+      ...mozzarina,
+      instanceId: 'box-depresso',
+      speciesId: 'NegativeKoala',
+      condenseRank: 4, // Even a ★4 Dark Depresso must NEVER replace Mozzarina!
+      passives: ['CraftSpeed_up3', 'CraftSpeed_up2'],
+      location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+    };
+    const lamball: ParsedPal = {
+      ...mozzarina,
+      instanceId: 'base-lamball',
+      speciesId: 'SheepBall',
+      location: { type: 'base', baseId: 'save-ranch', baseName: 'Ranch Base', slot: 2, label: 'Ranch Base · S.02' },
+    };
+    const melpaca: ParsedPal = {
+      ...mozzarina,
+      instanceId: 'box-melpaca',
+      speciesId: 'Alpaca', // Farming Lv 2 Wool > Lamball Farming Lv 1 Wool
+      location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' },
+    };
+
+    // 1. Vrij beheer with `farming` required on Mozzarina & Lamball
+    const freeRanch = createBaseFromTemplate('custom', 1, 'cfg-free-ranch', 'save-ranch');
+    freeRanch.freeWorkerRequirements = {
+      'base-mozz': ['farming'],
+      'base-lamball': ['farming'],
+    };
+    const freeOpt = optimizeMultiBase(
+      [freeRanch],
+      [mozzarina, depresso, lamball, melpaca],
+      { nightMode247: true, excludePartyPals: true, protectedPalIds: new Set() },
+    );
+    const fwMozz = freeOpt.bases[0]!.freeActiveWorkers.find((w) => w.pal.instanceId === 'base-mozz')!;
+    const fwLamb = freeOpt.bases[0]!.freeActiveWorkers.find((w) => w.pal.instanceId === 'base-lamball')!;
+    expect(fwMozz.recommendedReplacement).toBeUndefined(); // Depresso rejected!
+    expect(fwLamb.recommendedReplacement?.instanceId).toBe('box-melpaca'); // Same-drop Wool upgrade accepted!
+
+    // 2. Fixed generic `farming` slot on a save-linked base must ALSO never swap Mozzarina -> Depresso
+    const fixedRanch = createBaseFromTemplate('custom', 1, 'cfg-fixed-ranch', 'save-ranch');
+    fixedRanch.roles = [{ id: 'r-farm-gen', role: 'farming', label: 'Ranching · General', count: 1, pinnedPalIds: {} }];
+    const fixedOpt = optimizeMultiBase(
+      [fixedRanch],
+      [mozzarina, depresso],
+      { nightMode247: true, excludePartyPals: true, protectedPalIds: new Set() },
+    );
+    expect(fixedOpt.bases[0]!.swaps).toHaveLength(0);
+    expect(fixedOpt.bases[0]!.slots[0]!.recommendedPal?.instanceId).toBe('base-mozz');
+
+    // 3. Critical cross-base regression: if Priority #1 base already claimed `base-mozz`, Priority #2's generic
+    //    `farming` slot must NEITHER double-assign `base-mozz` NOR fall back to incompatible `box-depresso`!
+    const prio1Milk = createBaseFromTemplate('custom', 1, 'cfg-prio1-milk', 'save-other');
+    prio1Milk.roles = [
+      {
+        id: 'r-milk-1',
+        role: 'ranch_specific',
+        label: 'Ranching · Milk',
+        count: 1,
+        requiredSpeciesIds: ['CowPal'],
+        pinnedPalIds: {},
+      },
+    ];
+    const prio2Generic = createBaseFromTemplate('custom', 2, 'cfg-prio2-gen', 'save-ranch');
+    prio2Generic.roles = [{ id: 'r-farm-2', role: 'farming', label: 'Ranching · General', count: 1, pinnedPalIds: {} }];
+    const crossOpt = optimizeMultiBase(
+      [prio1Milk, prio2Generic],
+      [mozzarina, depresso],
+      { nightMode247: true, excludePartyPals: true, protectedPalIds: new Set() },
+    );
+    expect(crossOpt.bases[0]!.slots[0]!.recommendedPal?.instanceId).toBe('base-mozz');
+    expect(crossOpt.bases[1]!.slots[0]!.recommendedPal).toBeNull(); // Zero double-assignment & zero Depresso!
+    expect(crossOpt.assignedPalIds['base-mozz']).toBe('cfg-prio1-milk');
+    expect(crossOpt.assignedPalIds['box-depresso']).toBeUndefined();
+  });
+
+  it('guarantees canonical order-independence for evaluatePalForWorkSet, prevents sub-4% candidate theft, and preserves freeWorkerRequirements on sanitize', () => {
+    // 1. Order-independence for ['transporting', 'cooling'] and ['farming', 'mining']
+    const vanwyrmCryst: ParsedPal = {
+      instanceId: 'vc-1',
+      speciesId: 'BirdDragon_Ice', // Vanwyrm Cryst: Cooling 2 + Transporting 3
+      gender: 'Male',
+      level: 35,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: ['CraftSpeed_up2', 'MoveSpeed_up_3'],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-ord', baseName: 'Ord', slot: 1, label: 'Ord · S.01' },
+    };
+    const tc = evaluatePalForWorkSet(vanwyrmCryst, ['transporting', 'cooling'], { nightMode247: true });
+    const ct = evaluatePalForWorkSet(vanwyrmCryst, ['cooling', 'transporting'], { nightMode247: true });
+    expect(tc.totalScore).toBeGreaterThan(0);
+    expect(tc.totalScore).toBe(ct.totalScore);
+    expect(tc.matchedTraits).toEqual(ct.matchedTraits);
+    expect(tc.missingTraits).toEqual(ct.missingTraits);
+    expect(tc.badges).toEqual(ct.badges);
+    // Neither transporting nor cooling scales on Work Speed -> must never emit misleading WS detail
+    expect(tc.metricDetail).toBeDefined();
+    expect(tc.metricDetail).not.toContain('WS');
+
+    const vcFast: ParsedPal = { ...vanwyrmCryst, instanceId: 'vc-2', passives: ['CraftSpeed_up3', 'MoveSpeed_up_3', 'MoveSpeed_up_2'] };
+    const tcReason = buildMultiSkillSwapReasonLine(
+      ['cooling', 'transporting'],
+      vanwyrmCryst,
+      vcFast,
+      ct,
+      evaluatePalForWorkSet(vcFast, ['cooling', 'transporting'], { nightMode247: true }),
+    );
+    expect(tcReason).not.toContain('WS');
+    expect(tcReason).toContain('Move Speed');
+
+    const dumud: ParsedPal = {
+      ...vanwyrmCryst,
+      instanceId: 'dumud-1',
+      speciesId: 'LazyCatfish', // Mining + Farming + Transporting
+      passives: ['CraftSpeed_up1'],
+    };
+    const fm = evaluatePalForWorkSet(dumud, ['farming', 'mining'], { nightMode247: true });
+    const mf = evaluatePalForWorkSet(dumud, ['mining', 'farming'], { nightMode247: true });
+    expect(fm.totalScore).toBe(mf.totalScore);
+    expect(fm.matchedTraits).toEqual(mf.matchedTraits);
+    expect(fm.missingTraits).toEqual(mf.missingTraits);
+    expect(fm.badges).toEqual(mf.badges);
+
+    // 2. Step 4 sub-threshold (<4%) candidate release: workerA only gains ~2% from palboxCand (non-swap),
+    //    while workerB gains >50% -> palboxCand MUST go to workerB (never starved by workerA!)
+    const workerA: ParsedPal = {
+      instanceId: 'w-a',
+      speciesId: 'DrillGame', // Mining Lv 3
+      gender: 'Male',
+      level: 40,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 4, // +12% Souls -> nearly identical to palboxCand (+15% Souls, ~2.7% diff < 4%)
+      passives: ['CraftSpeed_up2'],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'b-sub', baseName: 'Sub', slot: 1, label: 'Sub · S.01' },
+    };
+    const workerB: ParsedPal = {
+      ...workerA,
+      instanceId: 'w-b',
+      speciesId: 'Baphomet', // Mining Lv 1 -> massive gain from DrillGame!
+      workSpeedSoulRank: 0,
+      passives: [],
+      location: { type: 'base', baseId: 'b-sub', baseName: 'Sub', slot: 2, label: 'Sub · S.02' },
+    };
+    const palboxCand: ParsedPal = {
+      ...workerA,
+      instanceId: 'box-cand',
+      workSpeedSoulRank: 5, // +15% Souls (~1.8% higher than workerA -> <4% threshold!)
+      location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+    };
+    const subBase = createBaseFromTemplate('custom', 1, 'cfg-sub', 'b-sub');
+    subBase.freeWorkerRequirements = { 'w-a': ['mining'], 'w-b': ['mining'] };
+    const subOpt = optimizeMultiBase([subBase], [workerA, workerB, palboxCand], {
+      nightMode247: false,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    const fwA = subOpt.bases[0]!.freeActiveWorkers.find((w) => w.pal.instanceId === 'w-a')!;
+    const fwB = subOpt.bases[0]!.freeActiveWorkers.find((w) => w.pal.instanceId === 'w-b')!;
+    expect(fwA.recommendedReplacement).toBeUndefined();
+    expect(fwB.recommendedReplacement?.instanceId).toBe('box-cand');
+
+    // 3. sanitizePersistedBases must NOT legacy-auto-upgrade a base that holds user freeWorkerRequirements
+    const legacyBase = createBaseFromTemplate('custom', 1, 'cfg-leg', 'save-leg');
+    legacyBase.name = 'Base 1';
+    legacyBase.maxSlots = 15;
+    legacyBase.needsCapacitySync = true;
+    legacyBase.freeWorkerRequirements = { 'w-a': ['mining', 'kindling'] };
+    const sanitized = sanitizePersistedBases([legacyBase], {
+      version: 1,
+      sourceType: 'level_sav',
+      fileName: 'Level.sav',
+      importedAt: new Date().toISOString(),
+      isDedicatedServer: false,
+      players: [],
+      guilds: [],
+      bases: [
+        {
+          baseId: 'save-leg',
+          name: 'Base 1',
+          baseCampLevel: 10,
+          workerInstanceIds: [],
+          detectedBreedingPens: 0,
+        },
+      ],
+      pals: [],
+      warnings: [],
+    });
+    expect(sanitized[0]!.roles).toEqual([]);
+    expect(sanitized[0]!.freeWorkerRequirements).toEqual({ 'w-a': ['mining', 'kindling'] });
   });
 });

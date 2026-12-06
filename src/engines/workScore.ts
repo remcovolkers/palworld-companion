@@ -290,18 +290,24 @@ export function evaluatePalForRole(
     effectiveLevel = baseSuitability + condenseBonus + appliedBookBonus;
 
     const ranchMult = getRanchCondenseMultiplier(pal.condenseRank);
-    // Ranching drops scale massively with Condense Rank; Work Speed affects drop cycle slightly
-    totalScore = ranchMult * (0.7 + 0.3 * workSpeedMultiplier) * sustainMultiplier * uptimeFactor * 10;
-    theoreticalMaxScore = 4.0 * (0.7 + 0.3 * 2.55) * 1.15 * 1.0 * 10;
+    // Scale with both Condense ★ (primary drop count multiplier) and Farming Lv (e.g. Melpaca Lv 2 > Lamball Lv 1 for Wool)
+    const levelFactor = 0.65 + 0.35 * effectiveLevel;
+    const benchLevelFactor = 0.65 + 0.35 * Math.min(5, getRoleBenchmarkLevel('farming'));
+    totalScore = ranchMult * levelFactor * (0.7 + 0.3 * workSpeedMultiplier) * sustainMultiplier * uptimeFactor * 10;
+    theoreticalMaxScore = 4.0 * benchLevelFactor * (0.7 + 0.3 * 2.55) * 1.15 * 1.0 * 10;
 
-    badges.push(`Ranch ★${pal.condenseRank}`);
+    const dropLabel = species.ranchDrops && species.ranchDrops.length > 0 ? species.ranchDrops.join(' / ') : undefined;
+    badges.push(`Ranch Lv ${effectiveLevel}${pal.condenseRank > 0 ? ` ★${pal.condenseRank}` : ''}`);
     const pctWs = Math.round((workSpeedPassives + soulBonus) * 100);
     if (pctWs !== 0) {
       badges.push(`${pctWs > 0 ? '+' : ''}${pctWs}% WS`);
     }
     if (is247) badges.push(isDarkFree247 ? 'Dark 24/7' : '24/7');
-    whySummary = `Ranch ★${pal.condenseRank} (${ranchMult.toFixed(1)}× drops) · ${is247 ? '24/7 actief' : 'Alleen overdag'}`;
-    const ranchParts = [`${ranchMult.toFixed(1)}× drops`];
+    whySummary = `${dropLabel ? `${dropLabel} · ` : ''}Ranch Lv ${effectiveLevel} ★${pal.condenseRank} (${ranchMult.toFixed(1)}× drops) · ${is247 ? '24/7 actief' : 'Alleen overdag'}`;
+    const ranchParts = [
+      ...(dropLabel ? [dropLabel] : []),
+      `${ranchMult.toFixed(1)}× drops`,
+    ];
     if (pctWs !== 0) ranchParts.push(`${pctWs > 0 ? '+' : ''}${pctWs}% WS`);
     if (!is247) ranchParts.push('Alleen overdag');
     metricDetail = ranchParts.join(' · ');
@@ -443,6 +449,133 @@ export function evaluatePalForRole(
     badges,
     whySummary,
     metricDetail: metricDetail || whySummary,
+  };
+}
+
+export const WORK_TYPE_PRIORITY: Record<WorkType, number> = {
+  mining: 1,
+  kindling: 2,
+  watering: 3,
+  planting: 4,
+  generating_electricity: 5,
+  handiwork: 6,
+  medicine_production: 7,
+  cooling: 8,
+  farming: 9,
+  gathering: 10,
+  lumbering: 11,
+  transporting: 12,
+};
+
+/**
+ * Picks a canonical, order-independent profile WorkType for a multi-skill requirement set:
+ * sorts canonically by `WORK_TYPE_PRIORITY` and prefers any Work-Speed/Ranch production skill
+ * over specialist-exempt `cooling`/`transporting` so click order never changes trait profiles or scoring.
+ */
+export function pickPrimaryProfileWorkType(workTypes: WorkType[]): WorkType {
+  if (workTypes.length === 0) return 'handiwork';
+  const sorted = Array.from(new Set(workTypes)).sort(
+    (a, b) => (WORK_TYPE_PRIORITY[a] ?? 99) - (WORK_TYPE_PRIORITY[b] ?? 99),
+  );
+  return sorted.find((wt) => wt !== 'transporting' && wt !== 'cooling') ?? sorted[0]!;
+}
+
+/**
+ * Evaluates a Pal against a multi-skill AND requirement set (e.g. ['mining', 'kindling']).
+ * - For 1 workType: delegates directly to `evaluatePalForRole`.
+ * - For 2+ workTypes: strict AND condition (every required WorkType must have score > 0)
+ *   with order-independent normalized equal-weight scoring across different skill scales
+ *   (e.g. Mining + Transporting or Mining + Kindling).
+ */
+export function evaluatePalForWorkSet(
+  pal: ParsedPal,
+  workTypes: WorkType[],
+  options: WorkScoreOptions,
+): ScoreBreakdown {
+  const unique = Array.from(new Set(workTypes)).sort(
+    (a, b) => (WORK_TYPE_PRIORITY[a] ?? 99) - (WORK_TYPE_PRIORITY[b] ?? 99),
+  );
+  if (unique.length === 0) {
+    return evaluatePalForRole(pal, 'handiwork', options);
+  }
+  if (unique.length === 1) {
+    return evaluatePalForRole(pal, unique[0]!, options);
+  }
+
+  const species = resolveSpecies(pal.speciesId);
+  // Deterministic, order-independent profile role (e.g. mining before farming, cooling before transporting)
+  const profileRole: WorkType = pickPrimaryProfileWorkType(unique);
+
+  // Evaluate each required WorkType without per-sub-role customDesiredTraits multiplier (applied once below)
+  const subBreakdowns: Array<{ wt: WorkType; bd: ScoreBreakdown }> = [];
+  for (const wt of unique) {
+    const bd = evaluatePalForRole(pal, wt, {
+      nightMode247: options.nightMode247,
+      requiredSpeciesIds: options.requiredSpeciesIds,
+    });
+    if (bd.totalScore <= 0) {
+      return zeroScoreBreakdown(profileRole, species.isDark, options);
+    }
+    subBreakdowns.push({ wt, bd });
+  }
+
+  // Equal-weight normalized average across all required skills (0..100+ scale)
+  let normSum = 0;
+  for (const { bd } of subBreakdowns) {
+    normSum += bd.totalScore / Math.max(0.001, bd.theoreticalMaxScore);
+  }
+  let combinedScore = (normSum / subBreakdowns.length) * 100;
+
+  // Evaluate traits once against profileRole (keeps customDesiredTraits consistent and order-independent)
+  const profileBd = evaluatePalForRole(pal, profileRole, {
+    nightMode247: options.nightMode247,
+    customDesiredTraits: options.customDesiredTraits,
+    requiredSpeciesIds: options.requiredSpeciesIds,
+  });
+
+  if (options.customDesiredTraits && options.customDesiredTraits.length > 0) {
+    const totalTarget = profileBd.matchedTraits.length + profileBd.missingTraits.length;
+    if (totalTarget > 0) {
+      const matchRatio = profileBd.matchedTraits.length / totalTarget;
+      combinedScore *= 0.85 + 0.30 * matchRatio;
+    }
+  }
+
+  const efficiencyPct = Math.max(0, Math.min(100, Math.round(combinedScore)));
+  const levelParts = subBreakdowns.map(({ wt, bd }) => `${WORK_TYPE_LABELS[wt]} Lv ${bd.effectiveLevel}`);
+
+  const usesWorkSpeed = unique.some((wt) => wt !== 'transporting' && wt !== 'cooling');
+  const detailParts: string[] = [];
+  if (unique.includes('farming') && species.ranchDrops && species.ranchDrops.length > 0) {
+    detailParts.push(species.ranchDrops.join(' / '));
+  }
+  if (usesWorkSpeed) {
+    const pctWs = Math.round((profileBd.workSpeedMultiplier - 1) * 100);
+    detailParts.push(
+      pctWs === 0 ? 'Standaard speed (+0% WS)' : `${pctWs > 0 ? '+' : ''}${pctWs}% WS`,
+    );
+  }
+  if (unique.includes('transporting')) {
+    const pctSpd = Math.round((profileBd.moveSpeedMultiplier - 1) * 100);
+    if (pctSpd !== 0) {
+      detailParts.push(`${pctSpd > 0 ? '+' : ''}${pctSpd}% Move Speed`);
+    } else if (!usesWorkSpeed) {
+      detailParts.push('Standaard Move Speed');
+    }
+  }
+  if (unique.includes('cooling') && !usesWorkSpeed) {
+    detailParts.push(profileBd.is247 ? '24/7 koeling' : 'Koeling');
+  }
+  if (!profileBd.is247) detailParts.push('Alleen overdag');
+
+  return {
+    ...profileBd,
+    totalScore: Math.round(combinedScore * 100) / 100,
+    theoreticalMaxScore: 100,
+    efficiencyPct,
+    badges: levelParts,
+    whySummary: `${levelParts.join(' + ')} · ${detailParts.join(' · ')}`,
+    metricDetail: detailParts.join(' · '),
   };
 }
 

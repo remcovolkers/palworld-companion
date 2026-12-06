@@ -1,6 +1,6 @@
-import { evaluatePalForRole } from './workScore';
-import { resolveDesiredTraitsForSlot } from '../data/baseTemplates';
-import { resolveSpecies, WORK_TYPE_LABELS } from '../data/registry';
+import { evaluatePalForRole, evaluatePalForWorkSet, WORK_TYPE_PRIORITY } from './workScore';
+import { resolveDesiredTraitsForSlot, resolveDesiredTraitsForWorkSet } from '../data/baseTemplates';
+import { areRanchDropsCompatible, resolveSpecies, WORK_TYPE_LABELS } from '../data/registry';
 import { formatRoiGain } from '../utils/formatters';
 import type {
   AssignedSlotResult,
@@ -122,20 +122,7 @@ function solveMaxWeightMatching(weights: number[][]): number[] {
   return rowToCol;
 }
 
-const WORK_TIE_PRIORITY: Record<WorkType, number> = {
-  mining: 1,
-  kindling: 2,
-  watering: 3,
-  planting: 4,
-  generating_electricity: 5,
-  handiwork: 6,
-  medicine_production: 7,
-  cooling: 8,
-  farming: 9,
-  gathering: 10,
-  lumbering: 11,
-  transporting: 12,
-};
+const WORK_TIE_PRIORITY = WORK_TYPE_PRIORITY;
 
 /**
  * Infers a Pal's primary work role and top 3 effective suitabilities (incl. ★4 condense + Applied Books)
@@ -143,6 +130,7 @@ const WORK_TIE_PRIORITY: Record<WorkType, number> = {
  */
 export function inferPrimaryRoleForPal(pal: ParsedPal): {
   inferredRole: BaseRoleType;
+  allSuitabilities: Array<{ workType: WorkType; effectiveLevel: number }>;
   topSuitabilities: Array<{ workType: WorkType; effectiveLevel: number }>;
 } {
   const sp = resolveSpecies(pal.speciesId);
@@ -180,7 +168,7 @@ export function inferPrimaryRoleForPal(pal: ParsedPal): {
     inferredRole = 'handiwork';
   }
 
-  return { inferredRole, topSuitabilities };
+  return { inferredRole, allSuitabilities: entries, topSuitabilities };
 }
 
 /**
@@ -380,6 +368,71 @@ export function optimizeMultiBase(
       options.nightMode247,
     );
 
+    // Step 3A: Ranch drop compatibility pre-guard on generic `farming` slots of a save-linked base:
+    // Never suggest replacing a Rancher (e.g. Mozzarina -> Milk) with a different-drop Rancher (e.g. Depresso -> Venom Gland).
+    // First release ALL incompatible recommendations on this base so sibling farming slots can see released compatible Ranchers,
+    // and never double-assign a `cur` Pal already claimed by a higher-priority base or global pin!
+    if (base.linkedSaveBaseId) {
+      const incompatibleFarmingIndices: number[] = [];
+      for (let idx = 0; idx < expandedSlots.length; idx++) {
+        const exp = expandedSlots[idx]!;
+        const rec = slotAssignments.get(idx) ?? null;
+        const cur = currentMatchedToSlot.get(idx) ?? null;
+        if (
+          exp.roleConfig.role === 'farming' &&
+          (!exp.roleConfig.requiredSpeciesIds || exp.roleConfig.requiredSpeciesIds.length === 0) &&
+          cur &&
+          cur.score.totalScore > 0 &&
+          rec &&
+          !rec.isPinned &&
+          rec.pal.instanceId !== cur.pal.instanceId &&
+          !areRanchDropsCompatible(cur.pal.speciesId, rec.pal.speciesId)
+        ) {
+          usedPalIds.delete(rec.pal.instanceId);
+          if (assignedPalIds[rec.pal.instanceId] === base.id) {
+            delete assignedPalIds[rec.pal.instanceId];
+          }
+          slotAssignments.delete(idx);
+          incompatibleFarmingIndices.push(idx);
+        }
+      }
+
+      for (const idx of incompatibleFarmingIndices) {
+        const exp = expandedSlots[idx]!;
+        const cur = currentMatchedToSlot.get(idx)!;
+        const curClaimedElsewhere = usedPalIds.has(cur.pal.instanceId);
+        const desiredForFarming = resolveDesiredTraitsForSlot(base, exp.roleConfig);
+
+        let bestCompat: { pal: ParsedPal; score: ScoreBreakdown } | null = null;
+        for (const cand of eligiblePool) {
+          if (cand.instanceId === cur.pal.instanceId) continue;
+          if (usedPalIds.has(cand.instanceId)) continue;
+          if (!areRanchDropsCompatible(cur.pal.speciesId, cand.speciesId)) continue;
+          const spCand = resolveSpecies(cand.speciesId);
+          if ((spCand.workSuitabilities.farming ?? 0) <= 0) continue;
+          const bd = evaluatePalForRole(cand, 'farming', {
+            nightMode247: options.nightMode247,
+            customDesiredTraits: desiredForFarming,
+          });
+          const minRequiredScore = curClaimedElsewhere ? 0 : cur.score.totalScore * (1 + antiChurn);
+          if (bd.totalScore > minRequiredScore && (!bestCompat || bd.totalScore > bestCompat.score.totalScore)) {
+            bestCompat = { pal: cand, score: bd };
+          }
+        }
+
+        if (bestCompat) {
+          slotAssignments.set(idx, { pal: bestCompat.pal, score: bestCompat.score, isPinned: false });
+          usedPalIds.add(bestCompat.pal.instanceId);
+          assignedPalIds[bestCompat.pal.instanceId] = base.id;
+        } else if (!curClaimedElsewhere) {
+          slotAssignments.set(idx, { pal: cur.pal, score: cur.score, isPinned: false });
+          usedPalIds.add(cur.pal.instanceId);
+          assignedPalIds[cur.pal.instanceId] = base.id;
+        }
+        // If curClaimedElsewhere && !bestCompat: slot remains unassigned (rec = null) -> zero double-assignment and zero wrong-drop swap
+      }
+    }
+
     const slotResults: AssignedSlotResult[] = [];
     const swaps: SwapActionItem[] = [];
     let currentScoreSum = 0;
@@ -557,21 +610,191 @@ export function optimizeMultiBase(
           a.instanceId.localeCompare(b.instanceId),
       )
       .map((pal) => {
-        const { inferredRole, topSuitabilities } = inferPrimaryRoleForPal(pal);
-        const desiredTraits = resolveDesiredTraitsForSlot(base, { role: inferredRole });
-        const inferredScore = evaluatePalForRole(pal, inferredRole, {
-          nightMode247: options.nightMode247,
-          customDesiredTraits: desiredTraits,
-        });
+        const { inferredRole, allSuitabilities, topSuitabilities } = inferPrimaryRoleForPal(pal);
+        const ownedWorkSet = new Set<WorkType>(allSuitabilities.map((s) => s.workType));
+        const rawReqs = base.freeWorkerRequirements?.[pal.instanceId] ?? [];
+        const requiredWorkTypes = Array.from(
+          new Set(rawReqs.filter((wt): wt is WorkType => ownedWorkSet.has(wt))),
+        ).sort((a, b) => (WORK_TIE_PRIORITY[a] ?? 99) - (WORK_TIE_PRIORITY[b] ?? 99));
+
+        const activeRole: BaseRoleType =
+          requiredWorkTypes.length > 0 ? requiredWorkTypes[0]! : inferredRole;
+        const desiredTraits =
+          requiredWorkTypes.length > 0
+            ? resolveDesiredTraitsForWorkSet(base, requiredWorkTypes)
+            : resolveDesiredTraitsForSlot(base, { role: inferredRole });
+        const inferredScore =
+          requiredWorkTypes.length > 0
+            ? evaluatePalForWorkSet(pal, requiredWorkTypes, {
+                nightMode247: options.nightMode247,
+                customDesiredTraits: desiredTraits,
+              })
+            : evaluatePalForRole(pal, inferredRole, {
+                nightMode247: options.nightMode247,
+                customDesiredTraits: desiredTraits,
+              });
+
         return {
           pal,
-          inferredRole,
+          inferredRole: activeRole,
           inferredScore,
           desiredTraits,
+          allSuitabilities,
           topSuitabilities,
+          requiredWorkTypes,
           isProtected: options.protectedPalIds.has(pal.instanceId),
         };
       });
+
+    // Step 4: Targeted multi-skill swap matching for free active workers with user-selected requirements
+    // - Strict AND condition across all `requiredWorkTypes`
+    // - Same-drop compatibility whenever 'farming' is required (never replace Mozzarina with Depresso!)
+    // - Anti-self-cannibalization: never recruit another active Pal from THIS same base
+    // - Conflict-free Hungarian matching so 2 free workers never claim the same Palbox replacement
+    const reqWorkers = freeActiveWorkers.filter(
+      (fw) => fw.requiredWorkTypes.length > 0 && !fw.isProtected,
+    );
+    if (reqWorkers.length > 0) {
+      const externalCandidates = eligiblePool.filter(
+        (p) =>
+          !usedPalIds.has(p.instanceId) &&
+          !(p.location.type === 'base' && p.location.baseId === base.linkedSaveBaseId),
+      );
+      const reqSelfIds = new Set(reqWorkers.map((fw) => fw.pal.instanceId));
+      const reqCandidateScoreCache = new Map<number, Map<string, ScoreBreakdown>>();
+      const shortListIds = new Set<string>();
+
+      reqWorkers.forEach((fw, rowIdx) => {
+        shortListIds.add(fw.pal.instanceId);
+        const rowMap = new Map<string, ScoreBreakdown>();
+        rowMap.set(fw.pal.instanceId, fw.inferredScore);
+
+        const scoredExt: Array<{ id: string; score: number }> = [];
+        const requiresFarming = fw.requiredWorkTypes.includes('farming');
+
+        for (const cand of externalCandidates) {
+          const spCand = resolveSpecies(cand.speciesId);
+          if (!fw.requiredWorkTypes.every((wt) => (spCand.workSuitabilities[wt] ?? 0) > 0)) {
+            continue;
+          }
+          if (requiresFarming && !areRanchDropsCompatible(fw.pal.speciesId, cand.speciesId)) {
+            continue;
+          }
+          const bd = evaluatePalForWorkSet(cand, fw.requiredWorkTypes, {
+            nightMode247: options.nightMode247,
+            customDesiredTraits: fw.desiredTraits,
+          });
+          if (bd.totalScore > 0) {
+            rowMap.set(cand.instanceId, bd);
+            scoredExt.push({ id: cand.instanceId, score: bd.totalScore });
+          }
+        }
+
+        scoredExt.sort((a, b) => b.score - a.score);
+        for (const item of scoredExt.slice(0, Math.max(reqWorkers.length + 10, 20))) {
+          shortListIds.add(item.id);
+        }
+        reqCandidateScoreCache.set(rowIdx, rowMap);
+      });
+
+      const candidatePoolForReq: ParsedPal[] = [
+        ...reqWorkers.map((fw) => fw.pal),
+        ...externalCandidates.filter(
+          (p) => shortListIds.has(p.instanceId) && !reqSelfIds.has(p.instanceId),
+        ),
+      ];
+
+      const reqWeights: number[][] = reqWorkers.map((fw, rowIdx) => {
+        const rowMap = reqCandidateScoreCache.get(rowIdx);
+        const curTotal = fw.inferredScore.totalScore;
+        return candidatePoolForReq.map((cand) => {
+          if (reqSelfIds.has(cand.instanceId) && cand.instanceId !== fw.pal.instanceId) {
+            return 0; // Anti-self-cannibalization across sibling free workers on same base
+          }
+          const bd = rowMap?.get(cand.instanceId);
+          if (!bd || bd.totalScore <= 0) return 0;
+          if (cand.instanceId === fw.pal.instanceId) {
+            return bd.totalScore * (1 + antiChurn);
+          }
+          // Only compete for an external Pal if it genuinely clears the >= 4% swap commit threshold,
+          // so a sub-threshold (<4%) match can never steal a Palbox candidate from a sibling worker!
+          const deltaPct =
+            curTotal > 0 ? Math.round(((bd.totalScore - curTotal) / curTotal) * 100) : 100;
+          if (deltaPct < 4) return 0;
+          return bd.totalScore;
+        });
+      });
+
+      const matchedCols = solveMaxWeightMatching(reqWeights);
+
+      for (let r = 0; r < reqWorkers.length; r++) {
+        const fw = reqWorkers[r]!;
+        const col = matchedCols[r] ?? -1;
+        const chosen = col >= 0 ? candidatePoolForReq[col] : undefined;
+        const chosenScore = chosen ? reqCandidateScoreCache.get(r)?.get(chosen.instanceId) : undefined;
+
+        if (chosen && chosenScore && chosen.instanceId !== fw.pal.instanceId && chosenScore.totalScore > 0) {
+          const curTotal = fw.inferredScore.totalScore;
+          const deltaPct =
+            curTotal > 0
+              ? Math.round(((chosenScore.totalScore - curTotal) / curTotal) * 100)
+              : 100;
+
+          if (deltaPct >= 4) {
+            usedPalIds.add(chosen.instanceId);
+            assignedPalIds[chosen.instanceId] = base.id;
+
+            const gainLabel = formatRoiGain(deltaPct, 'output');
+            const swapId = `${base.id}:free:${fw.pal.instanceId}:${chosen.instanceId}`;
+            const reasonLine = buildMultiSkillSwapReasonLine(
+              fw.requiredWorkTypes,
+              fw.pal,
+              chosen,
+              fw.inferredScore,
+              chosenScore,
+            );
+            const roleLabel = `${fw.requiredWorkTypes.map((wt) => WORK_TYPE_LABELS[wt]).join(' + ')} · Vereist`;
+
+            fw.recommendedReplacement = chosen;
+            fw.recommendedScore = chosenScore;
+            fw.swapId = swapId;
+            fw.swapGainPct = deltaPct;
+            fw.swapGainLabel = gainLabel;
+            fw.swapReasonLine = reasonLine;
+
+            swaps.push({
+              id: swapId,
+              baseId: base.id,
+              baseName: base.name,
+              roleLabel,
+              slotNumber: fw.pal.location.slot ?? expandedSlots.length + r + 1,
+              actionType: 'replace',
+              removePal: fw.pal,
+              deployPal: chosen,
+              deployScore: chosenScore,
+              removeScore: fw.inferredScore,
+              gainPct: deltaPct,
+              absoluteGain: Math.round(Math.max(0, chosenScore.totalScore - curTotal) * 100) / 100,
+              gainLabel,
+              reasonLine,
+              sourceCoord: chosen.location.label,
+            });
+            totalSwaps += 1;
+            continue;
+          }
+        }
+
+        // Keep current free worker reserved for this base so lower-priority bases don't steal it
+        if (!usedPalIds.has(fw.pal.instanceId)) {
+          usedPalIds.add(fw.pal.instanceId);
+          assignedPalIds[fw.pal.instanceId] = base.id;
+        }
+      }
+
+      if (swaps.length > 1) {
+        swaps.sort((a, b) => (b.absoluteGain ?? 0) - (a.absoluteGain ?? 0) || b.gainPct - a.gainPct);
+      }
+    }
 
     baseResults.push({
       baseId: base.id,
@@ -781,4 +1004,74 @@ export function buildSwapReasonLine(
   }
 
   return parts.join(' · ') || rec.whySummary;
+}
+
+export function buildMultiSkillSwapReasonLine(
+  requiredWorkTypes: WorkType[],
+  curPal: ParsedPal,
+  recPal: ParsedPal,
+  curScore: ScoreBreakdown,
+  recScore: ScoreBreakdown,
+): string {
+  if (requiredWorkTypes.length === 1) {
+    const wt = requiredWorkTypes[0]!;
+    return buildSwapReasonLine(
+      wt,
+      curScore,
+      recScore,
+      resolveSpecies(recPal.speciesId).name,
+      resolveSpecies(curPal.speciesId).name,
+    );
+  }
+
+  const curSp = resolveSpecies(curPal.speciesId);
+  const recSp = resolveSpecies(recPal.speciesId);
+  const parts: string[] = [];
+  let hasExplicitDelta = false;
+
+  for (const wt of requiredWorkTypes) {
+    const curLv = (curSp.workSuitabilities[wt] ?? 0) + (curPal.condenseRank >= 4 ? 1 : 0) + (curPal.appliedBooks[wt] ?? 0);
+    const recLv = (recSp.workSuitabilities[wt] ?? 0) + (recPal.condenseRank >= 4 ? 1 : 0) + (recPal.appliedBooks[wt] ?? 0);
+    const label = WORK_TYPE_LABELS[wt];
+    if (curLv !== recLv) {
+      parts.push(`${label} Lv ${curLv} → Lv ${recLv}`);
+      hasExplicitDelta = true;
+    } else {
+      parts.push(`${label} Lv ${recLv}`);
+    }
+  }
+
+  if (requiredWorkTypes.includes('farming') && curPal.condenseRank !== recPal.condenseRank) {
+    parts.push(`★${curPal.condenseRank} → ★${recPal.condenseRank}`);
+    hasExplicitDelta = true;
+  }
+
+  const usesWorkSpeed = requiredWorkTypes.some((wt) => wt !== 'transporting' && wt !== 'cooling');
+  const curWs = Math.round((curScore.workSpeedMultiplier - 1) * 100);
+  const recWs = Math.round((recScore.workSpeedMultiplier - 1) * 100);
+  if (usesWorkSpeed && curWs !== recWs) {
+    parts.push(`${fmtSignedPct(curWs)} → ${fmtSignedPct(recWs)} WS`);
+    hasExplicitDelta = true;
+  }
+
+  if (requiredWorkTypes.includes('transporting')) {
+    const curSpd = Math.round((curScore.moveSpeedMultiplier - 1) * 100);
+    const recSpd = Math.round((recScore.moveSpeedMultiplier - 1) * 100);
+    if (curSpd !== recSpd) {
+      parts.push(`${fmtSignedPct(curSpd)} → ${fmtSignedPct(recSpd)} Move Speed`);
+      hasExplicitDelta = true;
+    }
+  }
+
+  if (recScore.is247 && !curScore.is247) {
+    parts.push(recScore.isDarkFree247 ? '24/7 Dark' : '24/7 Nocturnal');
+    hasExplicitDelta = true;
+  }
+
+  const traitDiff = recScore.matchedTraits.length - curScore.matchedTraits.length;
+  if (traitDiff > 0 && (!hasExplicitDelta || (usesWorkSpeed && recWs < curWs))) {
+    parts.push(`+${traitDiff} gewenste trait${traitDiff === 1 ? '' : 's'}`);
+  }
+
+  return parts.join(' · ') || recScore.whySummary;
 }

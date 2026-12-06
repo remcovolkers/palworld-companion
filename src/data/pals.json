@@ -134,7 +134,12 @@
     "combiRank": 3060,
     "indexOrder": 436,
     "maleProbability": 50,
-    "transportSpeed": 190
+    "transportSpeed": 190,
+    "ranchDrops": [
+      "Pal Sphere",
+      "Arrow",
+      "Gold Coin"
+    ]
   },
   {
     "id": "FlyingManta",
@@ -188,7 +193,10 @@
     "combiRank": 2890,
     "indexOrder": 509,
     "maleProbability": 50,
-    "transportSpeed": 170
+    "transportSpeed": 170,
+    "ranchDrops": [
+      "Wool"
+    ]
   },
   {
     "id": "KendoFrog",
@@ -368,7 +376,10 @@
     "combiRank": 3000,
     "indexOrder": 400,
     "maleProbability": 50,
-    "transportSpeed": 100
+    "transportSpeed": 100,
+    "ranchDrops": [
+      "Venom Gland"
+    ]
   },
   {
     "id": "Penguin",
@@ -614,7 +625,10 @@
     "combiRank": 2700,
     "indexOrder": 512,
     "maleProbability": 50,
-    "transportSpeed": 140
+    "transportSpeed": 140,
+    "ranchDrops": [
+      "Flame Organ"
+    ]
   },
   {
     "id": "FlameBambi",
@@ -631,7 +645,10 @@
     "combiRank": 2870,
     "indexOrder": 513,
     "maleProbability": 50,
-    "transportSpeed": 400
+    "transportSpeed": 400,
+    "ranchDrops": [
+      "Flame Organ"
+    ]
   },
   {
     "id": "Bastet",
@@ -865,7 +882,10 @@
     "indexOrder": 611,
     "maleProbability": 50,
     "transportSpeed": 235,
-    "selfOnlyBreed": true
+    "selfOnlyBreed": true,
+    "ranchDrops": [
+      "Venom Gland"
+    ]
   },
   {
     "id": "MopBaby",
@@ -899,10 +919,7 @@
     "combiRank": 2150,
     "indexOrder": 478,
     "maleProbability": 50,
-    "transportSpeed": 210,
-    "ranchDrops": [
-      "Cotton Candy"
-    ]
+    "transportSpeed": 210
   },
   {
     "id": "TentacleTurtle",
@@ -1014,7 +1031,10 @@
     "indexOrder": 391,
     "maleProbability": 50,
     "transportSpeed": 200,
-    "selfOnlyBreed": true
+    "selfOnlyBreed": true,
+    "ranchDrops": [
+      "Caramel Cotton Candy"
+    ]
   },
   {
     "id": "CowPal",
@@ -1087,7 +1107,10 @@
     "combiRank": 3010,
     "indexOrder": 420,
     "maleProbability": 50,
-    "transportSpeed": 270
+    "transportSpeed": 270,
+    "ranchDrops": [
+      "Electric Organ"
+    ]
   },
   {
     "id": "Kelpie",
@@ -1466,7 +1489,10 @@
     "combiRank": 2370,
     "indexOrder": 396,
     "maleProbability": 50,
-    "transportSpeed": 545
+    "transportSpeed": 545,
+    "ranchDrops": [
+      "Bone"
+    ]
   },
   {
     "id": "FlameBuffalo",
@@ -1483,10 +1509,7 @@
     "combiRank": 2320,
     "indexOrder": 458,
     "maleProbability": 50,
-    "transportSpeed": 343,
-    "ranchDrops": [
-      "Flame Organ"
-    ]
+    "transportSpeed": 343
   },
   {
     "id": "FluffyBird",
@@ -1667,7 +1690,10 @@
     "combiRank": 1480,
     "indexOrder": 448,
     "maleProbability": 50,
-    "transportSpeed": 275
+    "transportSpeed": 275,
+    "ranchDrops": [
+      "Seeds"
+    ]
   },
   {
     "id": "SoldierBee",
@@ -1894,7 +1920,10 @@
     "combiRank": 2440,
     "indexOrder": 394,
     "maleProbability": 50,
-    "transportSpeed": 350
+    "transportSpeed": 350,
+    "ranchDrops": [
+      "Leather"
+    ]
   },
   {
     "id": "Serpent_Ground",
@@ -2578,7 +2607,10 @@
     "combiRank": 1970,
     "indexOrder": 464,
     "maleProbability": 50,
-    "transportSpeed": 315
+    "transportSpeed": 315,
+    "ranchDrops": [
+      "Ice Organ"
+    ]
   },
   {
     "id": "ThunderBird",
@@ -3019,7 +3051,11 @@
     "indexOrder": 511,
     "maleProbability": 50,
     "transportSpeed": 300,
-    "selfOnlyBreed": true
+    "selfOnlyBreed": true,
+    "ranchDrops": [
+      "High Quality Pal Oil",
+      "Gold Coin"
+    ]
   },
   {
     "id": "Plesiosaur",
@@ -3220,7 +3256,10 @@
     "indexOrder": 435,
     "maleProbability": 50,
     "transportSpeed": 250,
-    "selfOnlyBreed": true
+    "selfOnlyBreed": true,
+    "ranchDrops": [
+      "High Quality Cloth"
+    ]
   },
   {
     "id": "GhostBeast",
@@ -3258,7 +3297,10 @@
     "indexOrder": 520,
     "maleProbability": 55,
     "transportSpeed": 400,
-    "auraEffect": "SAN drain -15% aura"
+    "auraEffect": "SAN drain -15% aura",
+    "ranchDrops": [
+      "Mushroom"
+    ]
   },
   {
     "id": "MushroomDragon_Dark",
@@ -3751,7 +3793,10 @@
     "combiRank": 980,
     "indexOrder": 523,
     "maleProbability": 50,
-    "transportSpeed": 450
+    "transportSpeed": 450,
+    "ranchDrops": [
+      "Bone"
+    ]
   },
   {
     "id": "VenusFlytrap",
@@ -3994,9 +4039,6 @@
     "indexOrder": 531,
     "maleProbability": 80,
     "transportSpeed": 450,
-    "ranchDrops": [
-      "Gold Coin"
-    ],
     "selfOnlyBreed": true
   },
   {

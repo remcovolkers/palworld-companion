@@ -53,8 +53,10 @@
 
   /* Palworld Paldium & Rainbow Tier-4 Tokens */
   --sem-paldium: #38bdf8;
+  --sem-paldium-text: #bae6fd;
   --sem-paldium-soft: rgba(56, 189, 248, 0.13);
-  --sem-paldium-border: rgba(56, 189, 248, 0.38);
+  --sem-paldium-active-bg: rgba(56, 189, 248, 0.22);
+  --sem-paldium-border: rgba(56, 189, 248, 0.42);
 
   --sem-rainbow-bg: linear-gradient(
     135deg,
@@ -152,10 +154,10 @@
   --sem-optimal-soft: rgba(28, 124, 88, 0.11);
   --sem-optimal-border: rgba(28, 124, 88, 0.34);
 
-  --sem-action: #b8481c;
-  --sem-action-coral: #d1432b;
+  --sem-action: #9f3b14;
+  --sem-action-coral: #c73820;
   --sem-action-soft: rgba(209, 67, 43, 0.10);
-  --sem-action-border: rgba(209, 67, 43, 0.36);
+  --sem-action-border: rgba(184, 59, 28, 0.40);
   --sem-action-text: #ffffff;
 
   --sem-negative: #b83220;
@@ -166,10 +168,12 @@
   --sem-gold-soft: rgba(169, 115, 16, 0.12);
   --sem-gold-border: rgba(169, 115, 16, 0.38);
 
-  /* Palworld Paldium & Rainbow Tier-4 Tokens (Light WCAG-safe) */
-  --sem-paldium: #0284c7;
-  --sem-paldium-soft: rgba(2, 132, 199, 0.10);
-  --sem-paldium-border: rgba(2, 132, 199, 0.34);
+  /* Palworld Paldium & Rainbow Tier-4 Tokens (Light WCAG AA >= 4.5:1) */
+  --sem-paldium: #0369a1;
+  --sem-paldium-text: #075985;
+  --sem-paldium-soft: rgba(3, 105, 161, 0.12);
+  --sem-paldium-active-bg: rgba(3, 105, 161, 0.16);
+  --sem-paldium-border: rgba(3, 105, 161, 0.44);
 
   --sem-rainbow-bg: linear-gradient(
     135deg,
