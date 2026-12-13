@@ -27,8 +27,8 @@
   --border-strong: #364150;
 
   --text-primary: #eef1f4;
-  --text-secondary: #9aa6b4;
-  --text-muted: #6e7a89;
+  --text-secondary: #a5b1bf;
+  --text-muted: #8694a4;
   --text-on-header: #eef1f4;
 
   /* Strict Semantic Roles */
@@ -48,6 +48,7 @@
   --sem-negative-border: rgba(232, 98, 74, 0.36);
 
   --sem-gold: #e4b64c;
+  --sem-gold-fg: #101214;
   --sem-gold-soft: rgba(228, 182, 76, 0.14);
   --sem-gold-border: rgba(228, 182, 76, 0.42);
 
@@ -144,8 +145,8 @@
   --border-strong: #c2baa8;
 
   --text-primary: #181d1c;
-  --text-secondary: #4e5957;
-  --text-muted: #6e7a77;
+  --text-secondary: #434e4c;
+  --text-muted: #55625f;
   --text-on-header: #f4f8f8;
 
   /* Strict Semantic Roles (Light — WCAG AA >= 4.5:1 on tinted & alabaster surfaces) */
@@ -165,6 +166,7 @@
   --sem-negative-border: rgba(184, 50, 32, 0.34);
 
   --sem-gold: #855400;
+  --sem-gold-fg: #ffffff;
   --sem-gold-soft: rgba(169, 115, 16, 0.12);
   --sem-gold-border: rgba(169, 115, 16, 0.38);
 

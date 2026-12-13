@@ -921,10 +921,14 @@
       "parentA": "Mothman",
       "parentB": "Mothman",
       "child": "Mothman"
+    },
+    {
+      "parentA": "CubeTurtle",
+      "parentB": "WhiteDeer",
+      "child": "CubeTurtle_Neutral"
     }
   ],
   "selfOnlySpecies": [
-    "ChickenPal",
     "BluePlatypus_Fire",
     "FlyingManta_Thunder",
     "KendoFrog_Dark",
@@ -1027,6 +1031,8 @@
     "IceHorse",
     "IceHorse_Dark",
     "PoseidonOrca",
-    "JetDragon"
+    "JetDragon",
+    "KingWhale",
+    "WorldTreeDragon"
   ]
 }

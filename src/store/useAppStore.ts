@@ -15,10 +15,20 @@ import {
   sanitizeBaseCampName,
   sanitizeSaveSnapshot,
 } from '../parser/snapshotBuilder';
+import {
+  buildFeedbackContextSnapshot,
+  mapAppStateToFeedbackPage,
+} from '../engines/feedbackPrompts';
 import type {
+  ActiveBreedingPen,
   BaseConfig,
   BaseRoleSlotConfig,
   BaseTemplateKey,
+  FeedbackCategory,
+  FeedbackContextSnapshot,
+  FeedbackItem,
+  FeedbackPage,
+  FeedbackStatus,
   ParserProgressEvent,
   SaveSnapshot,
   SurgeryConfig,
@@ -26,10 +36,22 @@ import type {
   WorkType,
 } from '../types/palworld';
 
-export type ActiveTab = 'bases' | 'upgrade_lab' | 'palbox' | 'save_sync';
+export type ActiveTab = 'bases' | 'upgrade_lab' | 'eggs' | 'palbox' | 'save_sync' | 'feedback';
+export type BaseSubTab = 'bases' | 'ranch' | 'mounts';
+export type BreedingSubTab = 'easy_upgrade' | 'explorer' | 'active_pens';
 export type ThemeMode = 'dark' | 'light';
 
 const SNAPSHOT_IDB_KEY = 'palforge:save-snapshot:v1';
+const FEEDBACK_IDB_KEY = 'palforge:feedback-items:v1';
+
+function persistFeedbackItems(items: FeedbackItem[]): void {
+  if (typeof indexedDB === 'undefined') return;
+  try {
+    void idbSet(FEEDBACK_IDB_KEY, items).catch(() => undefined);
+  } catch {
+    // Ignore persistence errors in restricted environments
+  }
+}
 
 export interface AppState {
   // --- Save Slice ---
@@ -51,9 +73,27 @@ export interface AppState {
   appliedSwapIds: string[];
   pinnedUpgradeIds: string[];
   comfortableZoneIds: string[];
+  activePens: ActiveBreedingPen[];
 
   // --- UI Slice ---
   activeTab: ActiveTab;
+  baseSubTab: BaseSubTab;
+  breedingSubTab: BreedingSubTab;
+  explorerTargetSpeciesId: string | null;
+  selectedActivePenId: string | null;
+  linkedFolderName: string | null;
+  folderRefreshing: boolean;
+  autoSyncEnabled: boolean;
+  folderPermissionState: 'unknown' | 'granted' | 'prompt';
+  lastSyncedAt: number | null;
+  lastSaveFileModifiedAt: number | null;
+  syncToast: { kind: 'success' | 'info' | 'error'; message: string } | null;
+  // --- Feedback Hub Slice (persisted in IndexedDB) ---
+  feedbackItems: FeedbackItem[];
+  feedbackComposerOpen: boolean;
+  feedbackEditingItemId: string | null;
+  feedbackDefaultPage: FeedbackPage;
+  feedbackContextDraft: FeedbackContextSnapshot | null;
   theme: ThemeMode;
   selectedUpgradePalId: string | null;
   upgradeModeTab: 'same_species' | 'better_species';
@@ -107,8 +147,56 @@ export interface AppState {
   toggleComfortableZone: (zoneId: string) => void;
   setComfortableZoneIds: (zoneIds: string[]) => void;
 
-  // UI navigation
+  // UI navigation & Active Pens
   setActiveTab: (tab: ActiveTab) => void;
+  setBaseSubTab: (sub: BaseSubTab) => void;
+  setBreedingSubTab: (sub: BreedingSubTab) => void;
+  openBreedingExplorer: (speciesId?: string | null) => void;
+  openActivePen: (penId?: string | null) => void;
+  addActivePen: (pen: ActiveBreedingPen) => void;
+  updateActivePen: (penId: string, patch: Partial<ActiveBreedingPen>) => void;
+  removeActivePen: (penId: string) => void;
+  setLinkedFolderName: (name: string | null) => void;
+  setFolderRefreshing: (val: boolean) => void;
+  setAutoSyncEnabled: (val: boolean) => void;
+  setFolderPermissionState: (st: 'unknown' | 'granted' | 'prompt') => void;
+  setLastSyncTimestamps: (syncedAt: number | null, fileModifiedAt?: number | null) => void;
+  setSyncToast: (toast: { kind: 'success' | 'info' | 'error'; message: string } | null) => void;
+  // Feedback Hub Actions
+  openFeedbackComposer: (overridePage?: FeedbackPage) => void;
+  openFeedbackEditor: (itemId: string) => void;
+  closeFeedbackComposer: () => void;
+  addFeedbackItem: (input: {
+    page: FeedbackPage;
+    category: FeedbackCategory;
+    title: string;
+    description: string;
+    includeContext: boolean;
+    screenshotDataUrl?: string;
+    screenshotName?: string;
+    screenshotSizeKb?: number;
+  }) => FeedbackItem;
+  updateFeedbackItem: (
+    itemId: string,
+    patch: Partial<
+      Pick<
+        FeedbackItem,
+        | 'page'
+        | 'category'
+        | 'title'
+        | 'description'
+        | 'status'
+        | 'screenshotDataUrl'
+        | 'screenshotName'
+        | 'screenshotSizeKb'
+      >
+    >,
+  ) => void;
+  setFeedbackStatus: (itemId: string, status: FeedbackStatus) => void;
+  cycleFeedbackStatus: (itemId: string) => void;
+  markFeedbackItemsInProgress: (itemIds: string[]) => void;
+  deleteFeedbackItem: (itemId: string) => void;
+  clearDoneFeedbackItems: () => void;
   toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
   openUpgradeForPal: (palInstanceId: string | null) => void;
@@ -352,8 +440,25 @@ export const useAppStore = create<AppState>()(
       appliedSwapIds: [],
       pinnedUpgradeIds: [],
       comfortableZoneIds: [],
+      activePens: [],
 
       activeTab: 'bases',
+      baseSubTab: 'bases',
+      breedingSubTab: 'easy_upgrade',
+      explorerTargetSpeciesId: null,
+      selectedActivePenId: null,
+      linkedFolderName: null,
+      folderRefreshing: false,
+      autoSyncEnabled: true,
+      folderPermissionState: 'unknown',
+      lastSyncedAt: null,
+      lastSaveFileModifiedAt: null,
+      syncToast: null,
+      feedbackItems: [],
+      feedbackComposerOpen: false,
+      feedbackEditingItemId: null,
+      feedbackDefaultPage: 'Algemeen / Hele app',
+      feedbackContextDraft: null,
       theme: 'dark',
       selectedUpgradePalId: null,
       upgradeModeTab: 'same_species',
@@ -361,6 +466,16 @@ export const useAppStore = create<AppState>()(
       mobileQueueOpen: false,
 
       hydrateSnapshotFromIdb: async () => {
+        let savedFeedback: FeedbackItem[] = [];
+        try {
+          const fb = await idbGet<FeedbackItem[]>(FEEDBACK_IDB_KEY);
+          if (Array.isArray(fb)) {
+            savedFeedback = fb.filter((x) => x && typeof x.id === 'string' && typeof x.title === 'string');
+          }
+        } catch {
+          // Ignore IDB errors
+        }
+
         try {
           const saved = await idbGet<SaveSnapshot>(SNAPSHOT_IDB_KEY);
           if (saved && Array.isArray(saved.pals)) {
@@ -371,18 +486,21 @@ export const useAppStore = create<AppState>()(
             set((state) => ({
               snapshot: cleanSnapshot,
               snapshotHydrated: true,
+              feedbackItems: savedFeedback.length > 0 ? savedFeedback : state.feedbackItems,
               bases: sanitizePersistedBases(state.bases, cleanSnapshot),
               selectedPlayerUid: state.selectedPlayerUid ?? cleanSnapshot.players[0]?.playerUid ?? null,
             }));
           } else {
             set((state) => ({
               snapshotHydrated: true,
+              feedbackItems: savedFeedback.length > 0 ? savedFeedback : state.feedbackItems,
               bases: sanitizePersistedBases(state.bases, null),
             }));
           }
         } catch {
           set((state) => ({
             snapshotHydrated: true,
+            feedbackItems: savedFeedback.length > 0 ? savedFeedback : state.feedbackItems,
             bases: sanitizePersistedBases(state.bases, null),
           }));
         }
@@ -805,6 +923,179 @@ export const useAppStore = create<AppState>()(
         }),
 
       setActiveTab: (tab) => set({ activeTab: tab }),
+      setBaseSubTab: (sub) => set({ baseSubTab: sub }),
+      setBreedingSubTab: (sub) => set({ breedingSubTab: sub }),
+
+      openBreedingExplorer: (speciesId) =>
+        set((state) => ({
+          activeTab: 'upgrade_lab',
+          breedingSubTab: 'explorer',
+          explorerTargetSpeciesId:
+            speciesId !== undefined ? speciesId : state.explorerTargetSpeciesId,
+        })),
+
+      openActivePen: (penId) =>
+        set((state) => ({
+          activeTab: 'upgrade_lab',
+          breedingSubTab: 'active_pens',
+          selectedActivePenId: penId !== undefined ? penId : state.selectedActivePenId,
+        })),
+
+      addActivePen: (pen) =>
+        set((state) => ({
+          activePens: [pen, ...state.activePens],
+          selectedActivePenId: pen.id,
+        })),
+
+      updateActivePen: (penId, patch) =>
+        set((state) => ({
+          activePens: state.activePens.map((p) => (p.id === penId ? { ...p, ...patch } : p)),
+        })),
+
+      removeActivePen: (penId) =>
+        set((state) => {
+          const remaining = state.activePens.filter((p) => p.id !== penId);
+          return {
+            activePens: remaining,
+            selectedActivePenId:
+              state.selectedActivePenId === penId ? (remaining[0]?.id ?? null) : state.selectedActivePenId,
+          };
+        }),
+
+      setLinkedFolderName: (name) => set({ linkedFolderName: name }),
+      setFolderRefreshing: (val) => set({ folderRefreshing: val }),
+      setAutoSyncEnabled: (val) => set({ autoSyncEnabled: val }),
+      setFolderPermissionState: (st) => set({ folderPermissionState: st }),
+      setLastSyncTimestamps: (syncedAt, fileModifiedAt) =>
+        set((state) => ({
+          lastSyncedAt: syncedAt,
+          lastSaveFileModifiedAt:
+            fileModifiedAt !== undefined ? fileModifiedAt : state.lastSaveFileModifiedAt,
+        })),
+      setSyncToast: (toast) => set({ syncToast: toast }),
+
+      openFeedbackComposer: (overridePage) => {
+        const s = get();
+        const selectedBase = s.bases.find((b) => b.id === s.selectedBaseId);
+        const context = buildFeedbackContextSnapshot({
+          activeTab: s.activeTab,
+          baseSubTab: s.baseSubTab,
+          breedingSubTab: s.breedingSubTab,
+          selectedBaseName: selectedBase?.name,
+          explorerTargetSpeciesId: s.explorerTargetSpeciesId,
+          snapshot: s.snapshot,
+          nightMode247: s.nightMode247,
+          surgeryEnabled: s.surgery.enabled,
+          theme: s.theme,
+        });
+        const defaultPage =
+          overridePage ?? mapAppStateToFeedbackPage(s.activeTab, s.baseSubTab, s.breedingSubTab);
+        set({
+          feedbackComposerOpen: true,
+          feedbackEditingItemId: null,
+          feedbackDefaultPage: defaultPage,
+          feedbackContextDraft: context,
+        });
+      },
+
+      openFeedbackEditor: (itemId) => {
+        const item = get().feedbackItems.find((x) => x.id === itemId);
+        if (!item) return;
+        set({
+          feedbackComposerOpen: true,
+          feedbackEditingItemId: item.id,
+          feedbackDefaultPage: item.page,
+          feedbackContextDraft: item.context ?? null,
+        });
+      },
+
+      closeFeedbackComposer: () =>
+        set({
+          feedbackComposerOpen: false,
+          feedbackEditingItemId: null,
+        }),
+
+      addFeedbackItem: (input) => {
+        const s = get();
+        const item: FeedbackItem = {
+          id: `fb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          createdAt: new Date().toISOString(),
+          page: input.page,
+          category: input.category,
+          title: input.title.trim(),
+          description: input.description.trim(),
+          status: 'open',
+          context: input.includeContext ? (s.feedbackContextDraft ?? undefined) : undefined,
+          screenshotDataUrl: input.screenshotDataUrl,
+          screenshotName: input.screenshotName,
+          screenshotSizeKb: input.screenshotSizeKb,
+        };
+        const next = [item, ...s.feedbackItems];
+        persistFeedbackItems(next);
+        set({ feedbackItems: next });
+        return item;
+      },
+
+      updateFeedbackItem: (itemId, patch) => {
+        const next = get().feedbackItems.map((item) =>
+          item.id === itemId
+            ? {
+                ...item,
+                ...patch,
+                title: patch.title !== undefined ? patch.title.trim() : item.title,
+                description:
+                  patch.description !== undefined ? patch.description.trim() : item.description,
+                updatedAt: new Date().toISOString(),
+              }
+            : item,
+        );
+        persistFeedbackItems(next);
+        set({ feedbackItems: next });
+      },
+
+      setFeedbackStatus: (itemId, status) => {
+        const next = get().feedbackItems.map((item) =>
+          item.id === itemId ? { ...item, status, updatedAt: new Date().toISOString() } : item,
+        );
+        persistFeedbackItems(next);
+        set({ feedbackItems: next });
+      },
+
+      cycleFeedbackStatus: (itemId) => {
+        const current = get().feedbackItems.find((i) => i.id === itemId);
+        if (!current) return;
+        const nextStatus: FeedbackStatus =
+          current.status === 'open'
+            ? 'in_progress'
+            : current.status === 'in_progress'
+              ? 'done'
+              : 'open';
+        get().setFeedbackStatus(itemId, nextStatus);
+      },
+
+      markFeedbackItemsInProgress: (itemIds) => {
+        const idSet = new Set(itemIds);
+        const now = new Date().toISOString();
+        const next = get().feedbackItems.map((item) =>
+          idSet.has(item.id) && item.status === 'open'
+            ? { ...item, status: 'in_progress' as FeedbackStatus, updatedAt: now }
+            : item,
+        );
+        persistFeedbackItems(next);
+        set({ feedbackItems: next });
+      },
+
+      deleteFeedbackItem: (itemId) => {
+        const next = get().feedbackItems.filter((item) => item.id !== itemId);
+        persistFeedbackItems(next);
+        set({ feedbackItems: next });
+      },
+
+      clearDoneFeedbackItems: () => {
+        const next = get().feedbackItems.filter((item) => item.status !== 'done');
+        persistFeedbackItems(next);
+        set({ feedbackItems: next });
+      },
 
       toggleTheme: () =>
         set((state) => {
@@ -822,6 +1113,7 @@ export const useAppStore = create<AppState>()(
         set({
           selectedUpgradePalId: palInstanceId,
           activeTab: 'upgrade_lab',
+          breedingSubTab: 'easy_upgrade',
         }),
 
       setUpgradeModeTab: (mode) => set({ upgradeModeTab: mode }),
@@ -844,6 +1136,8 @@ export const useAppStore = create<AppState>()(
             appliedSwapIds: s.appliedSwapIds,
             pinnedUpgradeIds: s.pinnedUpgradeIds,
             comfortableZoneIds: s.comfortableZoneIds,
+            activePens: s.activePens,
+            feedbackItems: s.feedbackItems,
             selectedPlayerUid: s.selectedPlayerUid,
             includeGuildPals: s.includeGuildPals,
             upgradeGoalProfile: s.upgradeGoalProfile,
@@ -885,9 +1179,18 @@ export const useAppStore = create<AppState>()(
           const importedBases = Array.isArray(cfg.bases)
             ? sanitizePersistedBases(cfg.bases as BaseConfig[], snap)
             : sanitizePersistedBases(state.bases, snap);
+          const importedFeedback = Array.isArray(cfg.feedbackItems)
+            ? (cfg.feedbackItems as FeedbackItem[]).filter(
+                (x) => x && typeof x.id === 'string' && typeof x.title === 'string',
+              )
+            : state.feedbackItems;
+          if (Array.isArray(cfg.feedbackItems)) {
+            persistFeedbackItems(importedFeedback);
+          }
           return {
             snapshot: snap,
             snapshotHydrated: true,
+            feedbackItems: importedFeedback,
             bases: importedBases,
             selectedBaseId: importedBases[0]?.id ?? state.selectedBaseId,
           nightMode247: typeof cfg.nightMode247 === 'boolean' ? cfg.nightMode247 : state.nightMode247,
@@ -906,6 +1209,9 @@ export const useAppStore = create<AppState>()(
           comfortableZoneIds: Array.isArray(cfg.comfortableZoneIds)
             ? sanitizeComfortableZoneIds(cfg.comfortableZoneIds)
             : state.comfortableZoneIds,
+          activePens: Array.isArray(cfg.activePens)
+            ? (cfg.activePens as ActiveBreedingPen[])
+            : state.activePens,
           selectedPlayerUid:
             typeof cfg.selectedPlayerUid === 'string' ? cfg.selectedPlayerUid : snap.players[0]?.playerUid ?? null,
           includeGuildPals:
@@ -954,9 +1260,11 @@ export const useAppStore = create<AppState>()(
         appliedSwapIds: state.appliedSwapIds,
         pinnedUpgradeIds: state.pinnedUpgradeIds,
         comfortableZoneIds: state.comfortableZoneIds,
+        activePens: state.activePens,
         selectedPlayerUid: state.selectedPlayerUid,
         includeGuildPals: state.includeGuildPals,
         upgradeGoalProfile: state.upgradeGoalProfile,
+        autoSyncEnabled: state.autoSyncEnabled,
         theme: state.theme,
       }),
     },

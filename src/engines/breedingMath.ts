@@ -29,8 +29,10 @@ let cachedGraph: BreedingGraphIndex | null = null;
  * Exact Palworld breeding calculation:
  * 1. Same species (A + A) -> A
  * 2. Unique combo override (e.g. Jormuntide + Blazamut -> Jormuntide Ignis)
- * 3. Standard formula: floor((rankA + rankB + 1) / 2), closest CombiRank among
- *    non-self-only species, tie-broken by lowest `indexOrder`.
+ * 3. Standard formula: (rankA + rankB + 1) / 2 (floating-point — NEVER Math.floor,
+ *    because integer truncation erases the +1 when rankA + rankB is even and flips
+ *    all ~5,222 midpoint ties toward the lower CombiRank instead of the higher one),
+ *    closest CombiRank among non-self-only species, tie-broken by lowest `indexOrder`.
  */
 export function calculateOffspring(parentAId: string, parentBId: string): { childId: string; isUniqueCombo: boolean } {
   const spA = resolveSpecies(parentAId);
@@ -46,7 +48,7 @@ export function calculateOffspring(parentAId: string, parentBId: string): { chil
     return { childId: uniqueHit, isUniqueCombo: true };
   }
 
-  const targetRank = Math.floor((spA.combiRank + spB.combiRank + 1) / 2);
+  const targetRank = (spA.combiRank + spB.combiRank + 1) / 2;
 
   let best: PalSpeciesDef | null = null;
   let bestDist = Infinity;
@@ -165,7 +167,7 @@ export function getBreedingGraph(): BreedingGraphIndex {
         continue;
       }
 
-      const targetRank = Math.floor((spA.combiRank + spB.combiRank + 1) / 2);
+      const targetRank = (spA.combiRank + spB.combiRank + 1) / 2;
       const best = findClosestStandardSpecies(standardPool, targetRank);
 
       if (best) {

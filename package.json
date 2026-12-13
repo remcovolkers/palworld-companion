@@ -19,12 +19,14 @@
     "fflate": "^0.8.2",
     "idb-keyval": "^6.2.2",
     "lucide-react": "^0.511.0",
+    "modern-screenshot": "^4.7.0",
     "ooz-wasm": "^2.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "zustand": "^5.0.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.52.0",
     "@tailwindcss/vite": "^4.1.8",
     "@types/react": "^19.1.4",

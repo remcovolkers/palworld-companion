@@ -1,33 +1,43 @@
 import React, { useMemo, useState } from 'react';
-import { Shield, ShieldAlert, Search, Lock } from 'lucide-react';
+import { ArrowUpDown, Egg, Lock, Search, Shield, ShieldAlert, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { resolvePassive, resolveSpecies, WORK_TYPE_LABELS } from '../../data/registry';
 import { CoordPill, TraitPill } from '../common/TraitPill';
 import { PalAvatar } from '../common/PalAvatar';
 import { ElementBadge, WorkIcon } from '../common/PalworldIcons';
-import type { ParsedPal, WorkType } from '../../types/palworld';
+import type { EggsBySpeciesMap, PalIvs, ParsedPal, WorkType } from '../../types/palworld';
 
 interface TraitVaultViewProps {
   pals: ParsedPal[];
   assignedPalIds: Record<string, string>;
   traitDonorMap: Map<string, string[]>;
   safeFodderBySpecies: Map<string, number>;
+  eggsBySpecies?: EggsBySpeciesMap;
 }
 
 type LocationFilter = 'all' | 'donors' | 'base' | 'palbox' | 'dps' | 'party';
+type SortMode = 'default' | 'iv_desc' | 'level_desc';
+
+function ivAverage(ivs?: PalIvs): number {
+  if (!ivs) return -1;
+  return Math.round((ivs.hp + ivs.attack + ivs.defense) / 3);
+}
 
 export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
   pals,
   assignedPalIds,
   traitDonorMap,
   safeFodderBySpecies,
+  eggsBySpecies,
 }) => {
   const protectedPalIds = useAppStore((s) => s.protectedPalIds);
   const toggleProtectedPal = useAppStore((s) => s.toggleProtectedPal);
   const bases = useAppStore((s) => s.bases);
+  const setActiveTab = useAppStore((s) => s.setActiveTab);
 
   const [query, setQuery] = useState('');
   const [locFilter, setLocFilter] = useState<LocationFilter>('all');
+  const [sortMode, setSortMode] = useState<SortMode>('default');
 
   const baseById = useMemo(
     () => new Map(bases.map((b) => [b.id, b])),
@@ -46,9 +56,20 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
     return counts;
   }, [pals]);
 
+  const eggCountBySpeciesLower = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!eggsBySpecies) return map;
+    for (const [spId, counts] of Object.entries(eggsBySpecies)) {
+      if (counts.total > 0) map.set(spId.toLowerCase(), counts.total);
+    }
+    return map;
+  }, [eggsBySpecies]);
+
+  const hasAnyIvs = useMemo(() => pals.some((p) => Boolean(p.ivs)), [pals]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return pals.filter((pal) => {
+    const list = pals.filter((pal) => {
       if (locFilter === 'donors' && !traitDonorMap.has(pal.instanceId)) return false;
       if (locFilter !== 'all' && locFilter !== 'donors' && pal.location.type !== locFilter) {
         return false;
@@ -66,7 +87,15 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
         (WORK_TYPE_LABELS[wt as WorkType] ?? wt).toLowerCase().includes(q),
       );
     });
-  }, [pals, query, locFilter, traitDonorMap]);
+
+    if (sortMode === 'iv_desc') {
+      return [...list].sort((a, b) => ivAverage(b.ivs) - ivAverage(a.ivs) || b.level - a.level);
+    }
+    if (sortMode === 'level_desc') {
+      return [...list].sort((a, b) => b.level - a.level || ivAverage(b.ivs) - ivAverage(a.ivs));
+    }
+    return list;
+  }, [pals, query, locFilter, traitDonorMap, sortMode]);
 
   const donorCount = traitDonorMap.size;
 
@@ -113,18 +142,56 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
         </div>
       </div>
 
-      {/* Search + Location Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-2.5">
-        <div className="relative flex-1">
-          <Search className="h-4 w-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            data-testid="palbox-search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Zoek Pal, passive, rol of P.4..."
-            className="w-full min-h-11 pl-9 pr-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--sem-accent)]"
-          />
+      {/* Search + Sort + Location Filter Bar */}
+      <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <Search className="h-4 w-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              data-testid="palbox-search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Zoek Pal, passive, rol of P.4..."
+              className="w-full min-h-11 pl-9 pr-11 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--sem-accent)]"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Zoektekst wissen"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 shrink-0">
+            <ArrowUpDown className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            <label htmlFor="vault-sort-select" className="sr-only">
+              Sorteer Pals
+            </label>
+            <select
+              id="vault-sort-select"
+              data-testid="vault-sort-select"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as SortMode)}
+              className="min-h-9 bg-transparent text-xs font-mono-tabular font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
+            >
+              <option value="default" className="bg-[var(--bg-surface)]">
+                Volgorde: Standaard
+              </option>
+              {hasAnyIvs && (
+                <option value="iv_desc" className="bg-[var(--bg-surface)]">
+                  Sorteer: Hoogste IV
+                </option>
+              )}
+              <option value="level_desc" className="bg-[var(--bg-surface)]">
+                Sorteer: Hoogste Level
+              </option>
+            </select>
+          </div>
         </div>
 
         <div className="relative">
@@ -173,6 +240,8 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
             pal.location.type === 'base' &&
             Boolean(assignedBase?.linkedSaveBaseId && pal.location.baseId === assignedBase.linkedSaveBaseId);
           const safeFodder = safeFodderBySpecies.get(pal.speciesId) ?? 0;
+          const speciesEggCount = eggCountBySpeciesLower.get(pal.speciesId.toLowerCase()) ?? 0;
+          const avgIv = ivAverage(pal.ivs);
 
           const topWorkEntries = Object.entries(sp.workSuitabilities)
             .sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))
@@ -256,6 +325,52 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
                         >
                           <ShieldAlert className="h-3 w-3" /> Niet condensen (Donor)
                         </span>
+                      )}
+                      {pal.ivs && (
+                        <span
+                          data-testid={`pal-iv-badge-${pal.instanceId}`}
+                          className="inline-flex items-center font-mono-tabular text-[10px] font-semibold px-1.5 py-0.5 rounded border"
+                          style={
+                            avgIv >= 85
+                              ? {
+                                  backgroundColor: 'var(--sem-optimal-soft)',
+                                  borderColor: 'var(--sem-optimal-border)',
+                                  color: 'var(--sem-optimal)',
+                                }
+                              : avgIv >= 65
+                                ? {
+                                    backgroundColor: 'var(--sem-paldium-soft)',
+                                    borderColor: 'var(--sem-paldium-border)',
+                                    color: 'var(--sem-paldium-text)',
+                                  }
+                                : {
+                                    backgroundColor: 'var(--bg-surface-elevated)',
+                                    borderColor: 'var(--border-subtle)',
+                                    color: 'var(--text-secondary)',
+                                  }
+                          }
+                          title={`IV's — HP: ${pal.ivs.hp} · ATK: ${pal.ivs.attack} · DEF: ${pal.ivs.defense} (gemiddeld ${avgIv})`}
+                        >
+                          IV {avgIv} · {pal.ivs.hp}/{pal.ivs.attack}/{pal.ivs.defense}
+                        </span>
+                      )}
+                      {speciesEggCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('eggs')}
+                          className="inline-flex items-center gap-1 font-mono-tabular text-[10px] font-semibold px-1.5 py-0.5 rounded border cursor-pointer transition-opacity hover:opacity-85"
+                          style={{
+                            backgroundColor: 'var(--sem-gold-soft)',
+                            borderColor: 'var(--sem-gold-border)',
+                            color: 'var(--sem-gold)',
+                          }}
+                          title={`Je hebt ${speciesEggCount} zelf gebroede eieren van ${sp.name} (klik voor Eieren Overzicht)`}
+                        >
+                          <Egg className="h-2.5 w-2.5" aria-hidden="true" />
+                          <span>
+                            {speciesEggCount} {speciesEggCount === 1 ? 'ei' : 'eieren'}
+                          </span>
+                        </button>
                       )}
                     </div>
                   </div>

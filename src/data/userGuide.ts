@@ -5,6 +5,7 @@ export type GuideSectionId =
   | 'base_command'
   | 'global_rules'
   | 'easy_upgrade'
+  | 'eggs'
   | 'trait_vault'
   | 'legend';
 
@@ -67,6 +68,14 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
       'PALFORGE leest je echte Palworld save-bestanden (PlZ zlib én PlM Oodle Kraken) direct in je browser via een Web Worker. Daardoor werken alle analyses op jouw eigen bases, Palbox, Party en Dimensional Pal Storage.',
     cards: [
       {
+        title: '1-Klik Map-Koppeling (Live Verversen)',
+        badge: 'Nieuw · Chrome/Edge',
+        whatItDoes:
+          'Via de standaard File System Access API koppel je 1× je World-map (waar Level.sav en Players/ staan). Daarna verschijnt rechtsboven in de balk (en op Eieren, Ranch & Actieve Pennen) een 1-klik "Ververs"-knop waarmee je save binnen een seconde opnieuw wordt uitgelezen — 100% lokaal, zonder Python-script of externe server.',
+        whenToUse:
+          'Ideaal tijdens het fokken of ombouwen van bases: broed eieren uit, klik op Ververs en zie direct je nieuwe hatches, IV’s, eierlocaties en Ranch-voorraad.',
+      },
+      {
         title: 'Level.sav + Players/<GUID>.sav uploaden',
         badge: 'Aanbevolen',
         whatItDoes:
@@ -96,9 +105,17 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
         title: 'Portable .palcomp.json Export',
         badge: 'Mobiel',
         whatItDoes:
-          'Exporteert een compact JSON-bestand met jouw hele snapshot + base-instellingen (enkele KB’s i.p.v. een 40 MB .sav).',
+          'Exporteert een compact JSON-bestand met jouw hele snapshot, base-instellingen én Feedback Hub-items (enkele KB’s i.p.v. een 40 MB .sav).',
         whenToUse:
           'Ideaal als je PALFORGE op je telefoon of tablet naast je monitor wilt openen terwijl je in-game je Palbox-swaps afvinkt.',
+      },
+      {
+        title: 'Feedback Hub & Copy to Prompt (sneltoets F)',
+        badge: 'Nieuw',
+        whatItDoes:
+          'Klik op het 💬-icoon rechtsboven (of druk overal op F) om tijdens het gebruiken van de app direct een bug, idee of UX-punt vast te leggen — inclusief automatische PALFORGE-schermcontext, 1-klik Auto-screenshot en Ctrl+V screenshot plakken. In de Feedback Hub (via het ☰-menu) kopieer je losse punten of je hele open backlog met één klik als kant-en-klare prompt.',
+        whenToUse:
+          'Verzamel tijdens het spelen rustig al je wensen en verbeterpunten per scherm, en klik daarna op "Copy to prompt (N)" om er direct samen op door te itereren.',
       },
     ],
   },
@@ -144,6 +161,14 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
           'Transporting (Move Speed), Cooling (24/7 & Sustain), Breeding en SAN Aura behouden automatisch hun eigen slimme rol-profiel, tenzij je ze per rol aanpast.',
         ],
       },
+      {
+        title: 'Ranch & Passief Inkomen + Mounts (sub-tabs)',
+        badge: 'v1.0.5',
+        whatItDoes:
+          'De sub-tab "Ranch & Inkomen" checkt alle 18 Palworld v1.0.5 Ranch-items (Essentieel zoals Milk/Egg/Honey/Pal Oil/Leather/Organs en Extra zoals High Quality Cloth/Gold/Mushrooms), telt je MonsterFarm-capaciteit, leest je echte item-voorraad uit en waarschuwt wanneer je Monitoring Stand afleidende taken aan laat staan (of Farming uit heeft gezet). De sub-tab "Mounts" rangschikt je snelste Vliegende & Zwemmende mounts inclusief speed-passives en Saddle Tech Levels.',
+        whenToUse:
+          'Open "Ranch & Inkomen" als een Cake- of crafting-ingrediënt opraakt om direct te zien welke Pal al in je Palbox (P.x · S.y) klaarstaat. Gebruik "Mounts" om je snelste vlieger of zwemmer met 1 blik terug te vinden.',
+      },
     ],
   },
   {
@@ -174,11 +199,11 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
   },
   {
     id: 'easy_upgrade',
-    shortTitle: 'Easy Upgrade',
-    title: 'Easy Upgrade Mode (Surgery & Breeding Lab)',
-    subtitle: 'Van je huidige workers naar merkbaar snellere bases zonder giswerk',
+    shortTitle: 'Breeding & Pens',
+    title: 'Breeding Workspace: Easy Upgrade, Explorer & Actieve Pennen',
+    subtitle: 'Base-upgrades, vrije breeding-calculator en multi-pen focus tracker',
     intro:
-      'Easy Upgrade inspecteert je actieve base-workers en berekent de kortste, schoonste weg naar een betere worker — op basis van Pals die je daadwerkelijk in je eigen save bezit.',
+      'Onder de hoofdtab "Breeding" vind je drie naadloos gekoppelde tools: Easy Upgrade (base-gedreven), Breeding Explorer (vrij zoeken op alle 312 Pals) en Actieve Pennen (multi-pen focus & live hatch-verificatie).',
     cards: [
       {
         title: 'Haalbaar Nu vs. Endgame BiS',
@@ -218,6 +243,55 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
         whenToUse:
           'Zie je de oranje "Books" waarschuwing? Kies dan liever voor een directe Pal Surgery Table fix op de huidige Pal i.p.v. opnieuw fokken.',
       },
+      {
+        title: 'Breeding Explorer (Hoe maak ik X · Pal A + B · Met 1 ouder)',
+        badge: 'Nieuw',
+        whatItDoes:
+          'Vrije Palworld v1.0.5 breeding-calculator met drie modi, directe 1- en 2-staps paden uit jouw eigen Palbox (inclusief P.x · S.y coördinaten), Ranch-drop badges én Wild Egg / Wildlife Sanctuary vanghints.',
+        whenToUse:
+          'Als je een specifieke combat-, mount- of Ranch-Pal wilt fokken buiten je vaste base-rollen om. Klik op "Zet in Pen" om het recept direct te volgen.',
+      },
+      {
+        title: 'Actieve Pennen (Multi-Pen Tracker, Cakes & Hatch Check)',
+        badge: 'Nieuw',
+        whatItDoes:
+          'Volgt meerdere Breeding Pens tegelijk met vrij doel-aantal (1–999) of Condense-presets (1★=4, 2★=20, 3★=52, 4★=116), rekent automatisch je totale Cake-behoefte uit, toont live eiertellingen uit je save en herkent nieuwe Lv. 1 hatches op gewenst geslacht, passives én IV’s.',
+        whenToUse:
+          'Pin lopende projecten via "Zet in Pen" (vanuit Easy Upgrade of Explorer). Bij 2-staps paden schakel je met 1 klik "Door naar Stap 2" zodra Stap 1 is uitgebroed.',
+      },
+    ],
+  },
+  {
+    id: 'eggs',
+    shortTitle: 'Eieren & Cakes',
+    title: 'Eieren Overzicht (100% Spoiler-vrij) & Cake Spiekbriefje',
+    subtitle: 'Volg al je gebroede eieren per Pal en per kist/incubator zonder spoilers',
+    intro:
+      'De hoofdtab "Eieren" scant je Breeding Farms, Incubators, base-kisten, Guild Chest en eigen tas read-only. Je ziet precies waar welke zelf gebroede eieren liggen — en wanneer een pen bijna vol zit (20/20).',
+    cards: [
+      {
+        title: '100% Spoiler-vrij beleid',
+        badge: 'Streng gewaarborgd',
+        whatItDoes:
+          'Toont uitsluitend de soort van jouw zelf gebroede eieren (wat je toch al weet van de ouders) en de opslaglocatie. Passives, IV’s, geslacht, Alpha-status en de inhoud van wilde geraapte eieren worden bewust NOOIT uitgelezen of getoond.',
+        whenToUse:
+          'Altijd veilig om open te houden zonder de spanning van het uitbroeden te verpesten.',
+      },
+      {
+        title: 'Per Pal vs. Per Plek / Kist & Pen-vol waarschuwing',
+        whatItDoes:
+          'Wissel tussen groepering per Pal-soort of per concrete kist/incubator/base. Zodra een Breeding Pen 18 of meer van de maximale 20 eieren bevat, springt die kaart automatisch naar boven met een waarschuwing zodat de productie niet stilvalt.',
+        whenToUse:
+          'Check snel waar nog vrije Incubators zijn of in welke kist je vergeten eieren liggen voordat je een nieuwe fokronde start.',
+      },
+      {
+        title: 'Cake & Condense Spiekbriefje',
+        badge: 'Handig',
+        whatItDoes:
+          '1 Cake = 5× Flour, 8× Red Berries, 7× Milk, 8× Egg, 2× Honey (bederft nooit in de Breeding Farm-box!). Voor Condensing zijn in totaal nodig: ★1 = 4, ★2 = 20 (+16), ★3 = 52 (+32), ★4 = 116 (+64) extra duplicaten.',
+        whenToUse:
+          'Gebruik de Condense-presets (4 / 20 / 52 / 116) in Actieve Pennen om precies genoeg Cakes klaar te zetten.',
+      },
     ],
   },
   {
@@ -249,6 +323,14 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
           'Met het schild-icoon op een Pal-kaart bescherm je een Pal zodat Base Command hem nooit inplant (bijv. je raid-boss team). Rechtsonder op elke kaart toont "X fodder" hoeveel veilige 0★ duplicaten zonder Books/Donor-status je vrij kunt condensen.',
         whenToUse:
           'Bescherm je favoriete combat-Pals één keer (blijft bewaard bij her-uploads) en gebruik de fodder-teller om snel richting ★4 te condensen.',
+      },
+      {
+        title: 'IV-waarden (HP/ATK/DEF) & Eierbadges',
+        badge: 'Nieuw',
+        whatItDoes:
+          'Elke Pal toont nu zijn exacte Individual Values (0–100) plus gemiddelde (bijv. "IV 92 · 95/90/91") en is direct sorteerbaar op "Hoogste IV". Soorten waarvan je zelf gebroede eieren hebt liggen krijgen een klikbare eierbadge naar de Eieren-tab.',
+        whenToUse:
+          'Sorteer op "Hoogste IV" wanneer je combat-Pals of perfecte fokouders zoekt om sterke stats door te geven.',
       },
     ],
   },

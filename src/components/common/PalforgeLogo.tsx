@@ -113,20 +113,20 @@ export const PalforgeLogo: React.FC<PalforgeLogoProps> = ({ variant = 'header' }
   }
 
   return (
-    <div className="flex items-center gap-2.5 min-w-0">
-      <PalSphereMark size={variant === 'compact' ? 28 : 34} />
-      <div className="leading-tight truncate">
-        <div className="font-display font-extrabold tracking-tight text-sm sm:text-base flex items-center gap-1.5">
+    <div className="flex items-center gap-2 shrink-0">
+      <PalSphereMark size={variant === 'compact' ? 28 : 32} />
+      <div className="leading-tight">
+        <div className="font-display font-extrabold tracking-tight text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap">
           <span>
             <span className="text-[#38bdf8]">PAL</span>
             <span>FORGE</span>
           </span>
-          <span className="hidden sm:inline-block font-mono-tabular text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#38bdf8]/15 text-[#7dd3fc] border border-[#38bdf8]/30">
+          <span className="hidden 2xl:inline-block font-mono-tabular text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#38bdf8]/15 text-[#7dd3fc] border border-[#38bdf8]/30">
             PALWORLD
           </span>
         </div>
-        <div className="hidden lg:block text-[10px] font-mono-tabular tracking-wider uppercase opacity-65">
-          Base &amp; Breeding Companion · v1.0.5
+        <div className="hidden 2xl:block text-[10px] font-mono-tabular tracking-wider uppercase opacity-80 whitespace-nowrap">
+          Base &amp; Breeding · v1.0.5
         </div>
       </div>
     </div>

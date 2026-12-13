@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { zlibSync } from 'fflate';
 import { decompressPalworldSav, SaveDecompressionError } from '../../src/parser/decompress';
 import { parseFullSmallGvas, parseSelectiveLevelGvas } from '../../src/parser/gvasReader';
-import { decodeGuildRawData } from '../../src/parser/rawDataDecoders';
+import {
+  decodeCharacterRawData,
+  decodeDynamicEggRawData,
+  decodeGuildRawData,
+  decodeItemSlotRawData,
+} from '../../src/parser/rawDataDecoders';
 import {
   isPlaceholderBaseName,
   parseSaveFiles,
@@ -809,5 +814,152 @@ describe('Palworld Binary .sav Decompressor & Selective Skip-Parser', () => {
     await expect(
       parseSaveFiles([{ name: '00000000000000000000000000000001.sav', data: dummy }]),
     ).rejects.toThrow(/zonder Level\.sav/i);
+  });
+
+  it('decodes DynamicEgg RawData strictly spoiler-free (bred species only, never wild species or passives/IVs)', () => {
+    const buildEggRaw = (staticId: string, charId: string, includeSaveParam: boolean): Uint8Array => {
+      const w = new BinWriter();
+      w.writeGuid([1, 2, 3, 4]); // created_world_id
+      w.writeGuid([0xaaaaaaaa, 0xbbbbbbbb, 0xcccccccc, 0xdddddddd]); // local_id
+      w.writeFString(staticId);
+      w.writeUint32(0); // leading_bytes
+      w.writeFString(charId);
+
+      if (includeSaveParam) {
+        const spInner = new BinWriter();
+        const cidBuf = new BinWriter();
+        cidBuf.writeFString(charId);
+        const cidBytes = cidBuf.toBytes();
+        spInner.writeFString('CharacterID');
+        spInner.writeFString('NameProperty');
+        spInner.writeUint64(cidBytes.length);
+        spInner.writeUint8(0);
+        spInner.writeBytes(cidBytes);
+        spInner.writeFString('None');
+        const spBytes = spInner.toBytes();
+
+        w.writeFString('SaveParameter');
+        w.writeFString('StructProperty');
+        w.writeUint64(spBytes.length);
+        w.writeFString('PalIndividualCharacterSaveParameter');
+        w.writeGuid([0, 0, 0, 0]);
+        w.writeUint8(0);
+        w.writeBytes(spBytes);
+      }
+      w.writeFString('None');
+      w.writeBytes(new Uint8Array(28)); // trailing
+      return w.toBytes();
+    };
+
+    const bred = decodeDynamicEggRawData(buildEggRaw('PalEgg_Earth_02', 'BOSS_Anubis', true));
+    expect(bred).not.toBeNull();
+    expect(bred!.isWild).toBe(false);
+    expect(bred!.speciesId).toBe('Anubis');
+    // Spoiler-free contract: no passives/ivs/gender/isAlpha keys exist on decoded egg
+    expect(Object.keys(bred!).sort()).toEqual(['isWild', 'localId', 'speciesId', 'staticId']);
+
+    const wild = decodeDynamicEggRawData(buildEggRaw('PalEgg_Fire_03', 'JormuntideIgnis', false));
+    expect(wild).not.toBeNull();
+    expect(wild!.isWild).toBe(true);
+    expect(wild!.speciesId).toBeUndefined();
+
+    // Non-egg dynamic items are ignored
+    const weapon = decodeDynamicEggRawData(buildEggRaw('AssaultRifle', '', false));
+    expect(weapon).toBeNull();
+  });
+
+  it('decodes ItemContainer slot RawData for dynamic eggs and Ranch stock items', () => {
+    const w = new BinWriter();
+    w.writeInt32(3); // slot_index
+    w.writeInt32(250); // count
+    w.writeFString('Milk');
+    w.writeGuid([0, 0, 0, 0]);
+    w.writeGuid([0, 0, 0, 0]);
+    const stock = decodeItemSlotRawData(w.toBytes());
+    expect(stock).toEqual({
+      slotIndex: 3,
+      count: 250,
+      staticId: 'Milk',
+      dynamicLocalId: undefined,
+    });
+
+    const e = new BinWriter();
+    e.writeInt32(0);
+    e.writeInt32(1);
+    e.writeFString('PalEgg_Dark_02');
+    e.writeGuid([1, 1, 1, 1]);
+    e.writeGuid([0x12345678, 0x9abcdef0, 0x11112222, 0x33334444]);
+    const eggSlot = decodeItemSlotRawData(e.toBytes());
+    expect(eggSlot?.staticId).toBe('PalEgg_Dark_02');
+    expect(eggSlot?.dynamicLocalId).toBe('12345678-9abc-def0-1111-222233334444');
+  });
+
+  it('extracts IVs (Talent_HP/Shot/Defense) and Monitoring Stand disabledWorks from CharacterSaveParameter', () => {
+    const sp = new BinWriter();
+    const writeNameProp = (name: string, val: string) => {
+      const b = new BinWriter();
+      b.writeFString(val);
+      const bytes = b.toBytes();
+      sp.writeFString(name);
+      sp.writeFString('NameProperty');
+      sp.writeUint64(bytes.length);
+      sp.writeUint8(0);
+      sp.writeBytes(bytes);
+    };
+    const writeIntProp = (name: string, val: number) => {
+      sp.writeFString(name);
+      sp.writeFString('IntProperty');
+      sp.writeUint64(4);
+      sp.writeUint8(0);
+      sp.writeInt32(val);
+    };
+
+    writeNameProp('CharacterID', 'CowPal');
+    writeIntProp('Level', 35);
+    writeIntProp('Talent_HP', 92);
+    writeIntProp('Talent_Shot', 88);
+    writeIntProp('Talent_Defense', 76);
+
+    // WorkSuitabilityOptionInfo -> OffWorkSuitabilityList = [EPalWorkSuitability::MonsterFarm, EPalWorkSuitability::Transport]
+    const offArr = new BinWriter();
+    offArr.writeUint32(2);
+    offArr.writeFString('EPalWorkSuitability::MonsterFarm');
+    offArr.writeFString('EPalWorkSuitability::Transport');
+    const offArrBytes = offArr.toBytes();
+
+    const optStruct = new BinWriter();
+    optStruct.writeFString('OffWorkSuitabilityList');
+    optStruct.writeFString('ArrayProperty');
+    optStruct.writeUint64(offArrBytes.length);
+    optStruct.writeFString('EnumProperty');
+    optStruct.writeUint8(0);
+    optStruct.writeBytes(offArrBytes);
+    optStruct.writeFString('None');
+    const optStructBytes = optStruct.toBytes();
+
+    sp.writeFString('WorkSuitabilityOptionInfo');
+    sp.writeFString('StructProperty');
+    sp.writeUint64(optStructBytes.length);
+    sp.writeFString('PalWorkSuitabilityOptionInfo');
+    sp.writeGuid([0, 0, 0, 0]);
+    sp.writeUint8(0);
+    sp.writeBytes(optStructBytes);
+    sp.writeFString('None');
+    const spBytes = sp.toBytes();
+
+    const raw = new BinWriter();
+    raw.writeFString('SaveParameter');
+    raw.writeFString('StructProperty');
+    raw.writeUint64(spBytes.length);
+    raw.writeFString('PalIndividualCharacterSaveParameter');
+    raw.writeGuid([0, 0, 0, 0]);
+    raw.writeUint8(0);
+    raw.writeBytes(spBytes);
+    raw.writeFString('None');
+
+    const decoded = decodeCharacterRawData('11111111-1111-1111-1111-111111111111', '', raw.toBytes());
+    expect(decoded).not.toBeNull();
+    expect(decoded!.ivs).toEqual({ hp: 92, attack: 88, defense: 76 });
+    expect(decoded!.disabledWorks).toEqual(['farming', 'transporting']);
   });
 });

@@ -6,15 +6,19 @@ import {
   Copy,
   Download,
   FolderOpen,
+  FolderSync,
   HardDrive,
+  RefreshCw,
   Server,
   Sparkles,
   Trash2,
+  Unlink,
   Upload,
   Users,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { useSaveParser } from '../../hooks/useSaveParser';
+import { useFolderSync, useSaveParser } from '../../hooks/useSaveParser';
+import { isFolderSyncSupported } from '../../utils/folderSync';
 import { PalSphereMark } from '../common/PalforgeLogo';
 
 const SAVE_PATHS = [
@@ -49,8 +53,25 @@ export const SaveSyncView: React.FC = () => {
   const setExcludePartyPals = useAppStore((s) => s.setExcludePartyPals);
   const exportPortableJson = useAppStore((s) => s.exportPortableJson);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
+  const linkedFolderName = useAppStore((s) => s.linkedFolderName);
+  const folderRefreshing = useAppStore((s) => s.folderRefreshing);
+  const autoSyncEnabled = useAppStore((s) => s.autoSyncEnabled);
+  const setAutoSyncEnabled = useAppStore((s) => s.setAutoSyncEnabled);
+  const folderPermissionState = useAppStore((s) => s.folderPermissionState);
+  const lastSyncedAt = useAppStore((s) => s.lastSyncedAt);
+  const lastSaveFileModifiedAt = useAppStore((s) => s.lastSaveFileModifiedAt);
 
   const { parseFiles } = useSaveParser();
+  const { linkFolder, refreshLinkedFolder, unlinkFolder } = useFolderSync(false);
+  const folderSyncSupported = isFolderSyncSupported();
+  const formatTime = (ts: number | null) =>
+    ts
+      ? new Date(ts).toLocaleTimeString('nl-NL', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })
+      : null;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -176,6 +197,179 @@ export const SaveSyncView: React.FC = () => {
           >
             <Sparkles className="h-4 w-4" /> Laad Endgame Demo-Save
           </button>
+        </div>
+
+        {/* 1-Click Local Folder Live-Refresh + Auto-Sync (File System Access API — Chrome/Edge desktop) */}
+        <div
+          data-testid="folder-sync-panel"
+          className="mt-5 max-w-2xl mx-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3.5 text-left space-y-3"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div
+                className="h-9 w-9 rounded-lg border flex items-center justify-center shrink-0 mt-0.5"
+                style={{
+                  backgroundColor:
+                    linkedFolderName && folderPermissionState === 'granted'
+                      ? 'var(--sem-optimal-soft)'
+                      : linkedFolderName && folderPermissionState === 'prompt'
+                        ? 'var(--sem-gold-soft)'
+                        : 'var(--sem-paldium-soft)',
+                  borderColor:
+                    linkedFolderName && folderPermissionState === 'granted'
+                      ? 'var(--sem-optimal-border)'
+                      : linkedFolderName && folderPermissionState === 'prompt'
+                        ? 'var(--sem-gold-border)'
+                        : 'var(--sem-paldium-border)',
+                  color:
+                    linkedFolderName && folderPermissionState === 'granted'
+                      ? 'var(--sem-optimal)'
+                      : linkedFolderName && folderPermissionState === 'prompt'
+                        ? 'var(--sem-gold)'
+                        : 'var(--sem-paldium)',
+                }}
+              >
+                <FolderSync className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5 flex-wrap">
+                  <span>Live Map-Koppeling (Auto-Sync &amp; 1-Klik Ververs)</span>
+                  {linkedFolderName && (
+                    <span
+                      className="font-mono-tabular text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                      style={
+                        folderPermissionState === 'prompt'
+                          ? {
+                              backgroundColor: 'var(--sem-gold-soft)',
+                              borderColor: 'var(--sem-gold-border)',
+                              color: 'var(--sem-gold)',
+                            }
+                          : {
+                              backgroundColor: 'var(--sem-optimal-soft)',
+                              borderColor: 'var(--sem-optimal-border)',
+                              color: 'var(--sem-optimal)',
+                            }
+                      }
+                    >
+                      {folderPermissionState === 'prompt'
+                        ? `Heractiveer: ${linkedFolderName}`
+                        : `Live gekoppeld: ${linkedFolderName}`}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
+                  {folderSyncSupported
+                    ? linkedFolderName
+                      ? folderPermissionState === 'prompt'
+                        ? 'Na het heropenen van je browser is 1 klik nodig om leestoegang te heractiveren. Daarna synct de app weer automatisch.'
+                        : autoSyncEnabled
+                          ? 'Auto-sync checkt elke 15 sec of PalServer een nieuwere Level.sav heeft geschreven — of klik direct op "Ververs nu".'
+                          : 'Klik op "Ververs nu" (hier of rechtsboven in de header) om Level.sav + Players/*.sav direct opnieuw uit te lezen.'
+                      : 'Koppel 1× je PalServer World-map (bijv. 0C51224E... of de map "0") — daarna leest PALFORGE nieuwe saves automatisch bij zonder scripts.'
+                    : 'Niet ondersteund in deze browser (werkt in desktop Chrome / Edge / Brave). Gebruik hierboven "Hele World-Map kiezen".'}
+                </p>
+              </div>
+            </div>
+
+            {folderSyncSupported && (
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                {linkedFolderName ? (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="refresh-linked-folder-btn"
+                      onClick={() => void refreshLinkedFolder()}
+                      disabled={folderRefreshing}
+                      className="min-h-10 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      style={
+                        folderPermissionState === 'prompt'
+                          ? {
+                              backgroundColor: 'var(--sem-accent)',
+                              borderColor: 'var(--sem-accent)',
+                              color: 'var(--sem-accent-fg)',
+                            }
+                          : {
+                              backgroundColor: 'var(--sem-optimal)',
+                              borderColor: 'var(--sem-optimal)',
+                              color: 'var(--sem-optimal-fg)',
+                            }
+                      }
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${folderRefreshing ? 'animate-spin' : ''}`} />
+                      <span>
+                        {folderRefreshing
+                          ? 'Verversen...'
+                          : folderPermissionState === 'prompt'
+                            ? 'Heractiveer map'
+                            : 'Ververs nu'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="unlink-folder-btn"
+                      onClick={() => void unlinkFolder()}
+                      className="min-h-10 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
+                      title="Map-koppeling verwijderen"
+                    >
+                      <Unlink className="h-3.5 w-3.5" />
+                      <span>Ontkoppel</span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="link-world-folder-btn"
+                    onClick={() => void linkFolder()}
+                    disabled={folderRefreshing}
+                    className="min-h-10 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--sem-paldium-soft)',
+                      borderColor: 'var(--sem-paldium-border)',
+                      color: 'var(--sem-paldium-text)',
+                    }}
+                  >
+                    <FolderSync className="h-3.5 w-3.5" />
+                    <span>Koppel World-map 1×</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Live Sync Telemetry + Auto-Sync Toggle when linked */}
+          {linkedFolderName && (
+            <div className="pt-2.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tabular text-[var(--text-secondary)]">
+                <span>
+                  Laatst gesynct:{' '}
+                  <strong className="text-[var(--text-primary)]">
+                    {formatTime(lastSyncedAt) ?? 'Nog niet in deze sessie'}
+                  </strong>
+                </span>
+                {lastSaveFileModifiedAt && (
+                  <span>
+                    Level.sav op schijf:{' '}
+                    <strong className="text-[var(--text-primary)]">
+                      {formatTime(lastSaveFileModifiedAt)}
+                    </strong>
+                  </span>
+                )}
+              </div>
+
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  data-testid="auto-sync-toggle"
+                  checked={autoSyncEnabled}
+                  onChange={(e) => setAutoSyncEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--sem-optimal)] cursor-pointer"
+                />
+                <span className="font-mono-tabular font-semibold text-[var(--text-primary)]">
+                  Auto-sync (elke 15s)
+                </span>
+              </label>
+            </div>
+          )}
         </div>
 
         {/* Live Parse Progress Bar */}

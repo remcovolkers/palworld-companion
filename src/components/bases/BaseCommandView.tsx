@@ -6,6 +6,8 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
+  Coins,
+  Compass,
   Lock,
   MapPin,
   Moon,
@@ -16,12 +18,14 @@ import {
   Users,
   UtensilsCrossed,
   Wheat,
+  Wind,
   Wrench,
   X,
 } from 'lucide-react';
-import { useAppStore } from '../../store/useAppStore';
+import { useAppStore, type BaseSubTab } from '../../store/useAppStore';
 import { resolveSpecies, WORK_TYPE_LABELS, WORK_TYPE_SHORT_LABELS } from '../../data/registry';
 import { getRoleProfileDescription } from '../../data/baseTemplates';
+import { evaluateRanchOverview } from '../../data/ranchCatalog';
 import { formatRoiGain } from '../../utils/formatters';
 import { EfficiencyRing } from '../common/EfficiencyRing';
 import { CoordPill, TraitPill } from '../common/TraitPill';
@@ -29,6 +33,8 @@ import { PalAvatar } from '../common/PalAvatar';
 import { ElementBadge, WorkIcon } from '../common/PalworldIcons';
 import { AddBaseTemplateModal, BaseSettingsModal } from './BaseConfigModal';
 import { LiveActionQueue } from './LiveActionQueue';
+import { RanchIncomeView } from './RanchIncomeView';
+import { MountsView } from './MountsView';
 import type {
   AssignedSlotResult,
   BaseOptimizationResult,
@@ -36,12 +42,17 @@ import type {
   EasyUpgradeOpportunity,
   FreeBaseWorker,
   GlobalOptimizationResult,
+  ParsedPal,
+  RanchOverview,
   WorkType,
 } from '../../types/palworld';
 
 interface BaseCommandViewProps {
   optimization: GlobalOptimizationResult;
   sameSpeciesUpgrades: EasyUpgradeOpportunity[];
+  ownedPals?: ParsedPal[];
+  ranchOverview?: RanchOverview;
+  onRefreshFolder?: () => void;
 }
 
 function computeLiveEfficiencyPct(
@@ -61,8 +72,13 @@ function computeLiveEfficiencyPct(
 export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
   optimization,
   sameSpeciesUpgrades,
+  ownedPals = [],
+  ranchOverview,
+  onRefreshFolder,
 }) => {
   const bases = useAppStore((s) => s.bases);
+  const baseSubTab = useAppStore((s) => s.baseSubTab);
+  const setBaseSubTab = useAppStore((s) => s.setBaseSubTab);
   const selectedBaseId = useAppStore((s) => s.selectedBaseId);
   const setSelectedBaseId = useAppStore((s) => s.setSelectedBaseId);
   const moveBasePriority = useAppStore((s) => s.moveBasePriority);
@@ -138,6 +154,14 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
     return groups;
   }, [activeBaseResult, activeBaseConfig, effectiveRoleFilter]);
 
+  const ranchBadgeCounts = useMemo(() => {
+    const ev = evaluateRanchOverview(ownedPals, ranchOverview);
+    return {
+      essentialActive: ev.counts.essentialActive,
+      essentialTotal: ev.counts.essentialTotal,
+    };
+  }, [ownedPals, ranchOverview]);
+
   if (!activeBaseConfig || !activeBaseResult) {
     return null;
   }
@@ -160,7 +184,10 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
   );
 
   return (
-    <div className="space-y-5 pb-36 lg:pb-0" data-testid="base-command-view">
+    <div
+      className={`space-y-5 ${baseSubTab === 'bases' ? 'pb-36 lg:pb-0' : ''}`}
+      data-testid="base-command-view"
+    >
       {/* Top Section Header + Add Template */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -172,31 +199,109 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            data-testid="open-base-settings"
-            onClick={() => {
-              setSettingsFocusRoleId(null);
-              setSettingsOpen(true);
-            }}
-            className="min-h-10 px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Sliders className="h-4 w-4 text-[var(--text-secondary)]" />
-            <span>Base &amp; Traits</span>
-          </button>
+        {baseSubTab === 'bases' && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="open-base-settings"
+              onClick={() => {
+                setSettingsFocusRoleId(null);
+                setSettingsOpen(true);
+              }}
+              className="min-h-10 px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Sliders className="h-4 w-4 text-[var(--text-secondary)]" />
+              <span>Base &amp; Traits</span>
+            </button>
 
-          <button
-            type="button"
-            data-testid="open-add-base-modal"
-            onClick={() => setAddModalOpen(true)}
-            className="min-h-10 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] hover:border-[var(--sem-paldium)] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="h-4 w-4 text-[var(--sem-paldium)]" />
-            <span>Base Template</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              data-testid="open-add-base-modal"
+              onClick={() => setAddModalOpen(true)}
+              className="min-h-10 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] hover:border-[var(--sem-paldium)] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="h-4 w-4 text-[var(--sem-paldium)]" />
+              <span>Base Template</span>
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Base Command Sub-Tab Switcher: Bases | Ranch & Inkomen | Mounts */}
+      <div
+        role="tablist"
+        aria-label="Base Command onderdelen"
+        data-testid="base-subtabs"
+        className="grid grid-cols-3 sm:inline-flex gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1 w-full sm:w-auto"
+      >
+        {(
+          [
+            { id: 'bases', label: 'Bases & Werkers', shortLabel: 'Bases', icon: Compass },
+            {
+              id: 'ranch',
+              label: 'Ranch & Inkomen',
+              shortLabel: 'Ranch',
+              icon: Coins,
+              pill: `${ranchBadgeCounts.essentialActive}/${ranchBadgeCounts.essentialTotal}`,
+            },
+            { id: 'mounts', label: 'Mounts', shortLabel: 'Mounts', icon: Wind },
+          ] as Array<{
+            id: BaseSubTab;
+            label: string;
+            shortLabel: string;
+            icon: React.ComponentType<{ className?: string }>;
+            pill?: string;
+          }>
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = baseSubTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-testid={`base-subtab-${tab.id}`}
+              onClick={() => setBaseSubTab(tab.id)}
+              className={`min-h-11 px-2 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                active
+                  ? 'bg-[var(--sem-accent)] text-[var(--sem-accent-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)]'
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="sm:hidden">{tab.shortLabel}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
+              {tab.pill && (
+                <span
+                  className="font-mono-tabular text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none"
+                  style={
+                    active
+                      ? { backgroundColor: 'rgba(0,0,0,0.2)', color: 'inherit' }
+                      : {
+                          backgroundColor: 'var(--sem-gold-soft)',
+                          color: 'var(--sem-gold)',
+                        }
+                  }
+                >
+                  {tab.pill}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {baseSubTab === 'ranch' ? (
+        <RanchIncomeView
+          ownedPals={ownedPals}
+          ranchOverview={ranchOverview}
+          onRefreshFolder={onRefreshFolder}
+        />
+      ) : baseSubTab === 'mounts' ? (
+        <MountsView ownedPals={ownedPals} />
+      ) : (
+        <>
 
       {/* Adaptive Multi-Base Priority Overview Strip (1->max-w-xl, 2 or 4->2-col 2x2 symmetry, 3 or >=5->3-col) */}
       <div
@@ -935,6 +1040,8 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
         onOpenChange={setSettingsOpen}
         initialRoleId={settingsFocusRoleId}
       />
+        </>
+      )}
     </div>
   );
 };

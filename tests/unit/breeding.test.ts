@@ -25,6 +25,27 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
     // Self-only same-species breed: Frostallion + Frostallion -> Frostallion
     const frost = calculateOffspring('IceHorse', 'IceHorse');
     expect(frost.childId).toBe('IceHorse');
+
+    // Regression (Palworld 1.0.5 floating-point midpoint tie-breaker):
+    // (rankA + rankB + 1) / 2 MUST NOT be Math.floor()'d!
+    // Amione (ClioneTwins, 2520) + Renjishi (KabukiMan, 290) -> 1405.5 -> closer to Leafan (1410) than Dynamoff (1400)!
+    expect(calculateOffspring('ClioneTwins', 'KabukiMan').childId).toBe('PandaGirl');
+    // Alpaca (2720) + Deer (2710) -> 2715.5 -> Alpaca (2720), NOT Deer (2710)
+    expect(calculateOffspring('Alpaca', 'Deer').childId).toBe('Alpaca');
+    // Even-gap midpoint: Alpaca (2720) + Elphidran Aqua (1640) -> 2180.5 -> Dazemu (2210), NOT 2150
+    expect(calculateOffspring('Alpaca', 'FairyDragon_Water').childId).toBe('FeatherOstrich');
+    // Valid Dynamoff (ThunderFluffyBird, 1400) cross-breed pairs (verified against v1.0.5 breeding.json):
+    expect(calculateOffspring('BluePlatypus_Fire', 'BlackMetalDragon').childId).toBe('ThunderFluffyBird');
+    expect(calculateOffspring('FlyingManta', 'SnowTigerBeastman').childId).toBe('ThunderFluffyBird');
+    // Chikipi (ChickenPal, 3080) + Ganesha (3070) -> 3075.5 -> Chikipi (not self-only in v1.0.5)
+    expect(calculateOffspring('ChickenPal', 'Ganesha').childId).toBe('ChickenPal');
+    // Unique combo Tetroise (CubeTurtle) + Celesdir (WhiteDeer) -> Tetroise Primo (CubeTurtle_Neutral)
+    const tetroisePrimo = calculateOffspring('CubeTurtle', 'WhiteDeer');
+    expect(tetroisePrimo.childId).toBe('CubeTurtle_Neutral');
+    expect(tetroisePrimo.isUniqueCombo).toBe(true);
+    // WorldTreeDragon (Astralym, 10) & KingWhale (Panthalus, 20) are self-only (never output by cross-breeding)
+    expect(calculateOffspring('WorldTreeDragon', 'DomeArmorDragon').childId).not.toBe('WorldTreeDragon');
+    expect(calculateOffspring('WorldTreeDragon', 'DomeArmorDragon').childId).not.toBe('KingWhale');
   });
 
   it('splits Instant Surgery fixes (0 eggs) from Breed Rainbow + Surgery Finish paths', () => {

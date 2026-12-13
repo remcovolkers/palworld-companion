@@ -1,6 +1,6 @@
 import { BinaryReader, ZERO_GUID } from './binaryReader';
 import { readTaggedProperties, PropertyDict } from './gvasReader';
-import type { Gender, WorkType } from '../types/palworld';
+import type { Gender, PalIvs, WorkType } from '../types/palworld';
 
 export interface DecodedCharacterParam {
   instanceId: string;
@@ -16,6 +16,8 @@ export interface DecodedCharacterParam {
   condenseRank: number;
   workSpeedSoulRank: number;
   passives: string[];
+  ivs?: PalIvs;
+  disabledWorks?: WorkType[];
   appliedBooks: Partial<Record<WorkType, number>>;
   ownerPlayerUid?: string;
   groupId?: string;
@@ -212,6 +214,39 @@ export function extractCharacterFromObject(
       ? ((rawBooks as Record<string, unknown>).values as unknown[])
       : rawBooks;
 
+  // Individual Values (Talent_HP, Talent_Shot, Talent_Defense: 0..100)
+  const rawHpIv = unwrap(rawObj.Talent_HP);
+  const rawAtkIv = unwrap(rawObj.Talent_Shot);
+  const rawDefIv = unwrap(rawObj.Talent_Defense);
+  const hasAnyIv =
+    typeof rawHpIv === 'number' || typeof rawAtkIv === 'number' || typeof rawDefIv === 'number';
+  const ivs: PalIvs | undefined = hasAnyIv
+    ? {
+        hp: Math.max(0, Math.min(100, Math.round(Number(rawHpIv ?? 0)))),
+        attack: Math.max(0, Math.min(100, Math.round(Number(rawAtkIv ?? 0)))),
+        defense: Math.max(0, Math.min(100, Math.round(Number(rawDefIv ?? 0)))),
+      }
+    : undefined;
+
+  // Monitoring Stand disabled works (WorkSuitabilityOptionInfo.OffWorkSuitabilityList)
+  let disabledWorks: WorkType[] | undefined;
+  const optInfo = unwrap(rawObj.WorkSuitabilityOptionInfo) as PropertyDict | undefined;
+  if (optInfo && typeof optInfo === 'object') {
+    const rawOff = unwrap(optInfo.OffWorkSuitabilityList);
+    const offArr = Array.isArray(rawOff)
+      ? rawOff
+      : rawOff && typeof rawOff === 'object' && Array.isArray((rawOff as Record<string, unknown>).values)
+        ? ((rawOff as Record<string, unknown>).values as unknown[])
+        : [];
+    const mappedOff: WorkType[] = [];
+    for (const item of offArr) {
+      const val = String(unwrap(item) ?? '');
+      const wt = mapUeWorkType(val);
+      if (wt && !mappedOff.includes(wt)) mappedOff.push(wt);
+    }
+    if (mappedOff.length > 0) disabledWorks = mappedOff;
+  }
+
   const ownerPlayerUidRaw = String(unwrap(rawObj.OwnerPlayerUId) ?? '');
   const ownerPlayerUid =
     ownerPlayerUidRaw && ownerPlayerUidRaw !== ZERO_GUID ? ownerPlayerUidRaw : undefined;
@@ -244,6 +279,8 @@ export function extractCharacterFromObject(
     condenseRank,
     workSpeedSoulRank,
     passives,
+    ivs,
+    disabledWorks,
     appliedBooks: extractAppliedBooks(booksArray),
     ownerPlayerUid,
     slotContainerId,
@@ -264,6 +301,124 @@ export function decodeContainerSlotRawData(rawData: Uint8Array): DecodedContaine
     return { playerUid, instanceId };
   } catch {
     return null;
+  }
+}
+
+export interface DecodedItemSlot {
+  slotIndex: number;
+  count: number;
+  staticId: string;
+  dynamicLocalId?: string;
+}
+
+/**
+ * Decodes ItemContainerSaveData slot RawData:
+ * slot_index(i32) + count(i32) + static_id(FString) + created_world_id(16B) + local_id_in_created_world(16B).
+ */
+export function decodeItemSlotRawData(rawData: Uint8Array): DecodedItemSlot | null {
+  if (!rawData || rawData.length < 12) return null;
+  try {
+    const r = new BinaryReader(rawData);
+    const slotIndex = r.readInt32();
+    const count = r.readInt32();
+    if (count <= 0) return null;
+    const staticId = tryReadSafeFString(r, 128);
+    if (!staticId) return null;
+    let dynamicLocalId: string | undefined;
+    if (r.remaining >= 32) {
+      r.skip(16); // created_world_id
+      const lid = r.readGuid();
+      if (lid !== ZERO_GUID) dynamicLocalId = lid;
+    }
+    return { slotIndex, count, staticId, dynamicLocalId };
+  } catch {
+    return null;
+  }
+}
+
+export interface DecodedDynamicEgg {
+  localId: string;
+  staticId: string;
+  isWild: boolean;
+  /** ONLY populated for bred eggs (never for wild eggs, enforcing strict spoiler-free policy) */
+  speciesId?: string;
+}
+
+/**
+ * Decodes a DynamicItemSaveData RawData blob if (and only if) it represents a Pal Egg.
+ * Strictly spoiler-free: NEVER extracts passives, IVs, gender, Alpha flags, or wild egg species.
+ */
+export function decodeDynamicEggRawData(rawData: Uint8Array): DecodedDynamicEgg | null {
+  if (!rawData || rawData.length < 44) return null;
+  try {
+    const r = new BinaryReader(rawData);
+    r.skip(16); // created_world_id
+    const localId = r.readGuid();
+    if (localId === ZERO_GUID) return null;
+    const staticId = tryReadSafeFString(r, 128);
+    if (!staticId || !staticId.startsWith('PalEgg_')) return null;
+
+    // Egg layout: leading_bytes(4B) + character_id(FString) + object(tagged properties until None) + trailing_bytes(28B)
+    if (r.remaining < 8) return { localId, staticId, isWild: true };
+    r.skip(4); // leading_bytes
+    const rawCharId = tryReadSafeFString(r, 128);
+    if (rawCharId === null) return { localId, staticId, isWild: true };
+
+    // Read only top-level object properties to check if SaveParameter is non-empty (bred) vs empty/absent (wild).
+    // Never read or expose passives, IVs, gender or Alpha!
+    const objProps = readTaggedProperties(r, new Set(['SaveParameter']));
+    const saveParam = objProps.SaveParameter as PropertyDict | undefined;
+    const hasSaveParamData =
+      Boolean(saveParam) &&
+      typeof saveParam === 'object' &&
+      Object.keys(saveParam).length > 0;
+
+    if (!hasSaveParamData || !rawCharId) {
+      return { localId, staticId, isWild: true };
+    }
+
+    let speciesId = rawCharId.trim();
+    if (/^boss_/i.test(speciesId)) speciesId = speciesId.slice(5);
+    else if (/^predator_/i.test(speciesId)) speciesId = speciesId.slice(9);
+
+    return {
+      localId,
+      staticId,
+      isWild: false,
+      speciesId: speciesId || undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extracts `base_camp_id_belong_to` (bytes 32..47) from MapObject Model RawData.
+ */
+export function decodeMapModelBaseCampId(rawData: Uint8Array): string | undefined {
+  if (!rawData || rawData.length < 48) return undefined;
+  try {
+    const r = new BinaryReader(rawData);
+    r.skip(32); // instance_id(16B) + concrete_model_instance_id(16B)
+    const bid = r.readGuid();
+    return bid !== ZERO_GUID ? bid : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Extracts `target_container_id` (bytes 0..15) from ItemContainer module RawData
+ * or GuildItemStorage RawData.
+ */
+export function decodeFirstGuidFromRawData(rawData: Uint8Array): string | undefined {
+  if (!rawData || rawData.length < 16) return undefined;
+  try {
+    const r = new BinaryReader(rawData);
+    const gid = r.readGuid();
+    return gid !== ZERO_GUID ? gid : undefined;
+  } catch {
+    return undefined;
   }
 }
 

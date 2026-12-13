@@ -1,4 +1,12 @@
-import { BinaryReader } from './binaryReader';
+import { BinaryReader, ZERO_GUID } from './binaryReader';
+import {
+  decodeDynamicEggRawData,
+  decodeFirstGuidFromRawData,
+  decodeItemSlotRawData,
+  decodeMapModelBaseCampId,
+  type DecodedDynamicEgg,
+  type DecodedItemSlot,
+} from './rawDataDecoders';
 
 export interface GvasProperty {
   name: string;
@@ -405,26 +413,176 @@ export interface DetectedMapBreedFarm {
   baseCampId?: unknown;
 }
 
-const MAP_OBJECT_LIGHT_WHITELIST = new Set(['MapObjectId', 'BaseCampId']);
+export interface DetectedMapContainerObject {
+  mapObjectId: string;
+  baseCampId?: string;
+  itemContainerIds: string[];
+}
+
+export interface StreamedMapObjectsSummary {
+  breedFarms: DetectedMapBreedFarm[];
+  ranches: Array<{ mapObjectId: string; baseCampId?: string }>;
+  containers: DetectedMapContainerObject[];
+}
+
+export interface StreamedItemContainerEntry {
+  containerId: string;
+  slots: DecodedItemSlot[];
+}
+
+export const RANCH_STOCK_ITEM_IDS: ReadonlySet<string> = new Set([
+  'Milk',
+  'Egg',
+  'Honey',
+  'PalOil',
+  'Leather',
+  'ElectricOrgan',
+  'IceOrgan',
+  'FireOrgan',
+  'Venom',
+  'PalFluid',
+  'bone',
+  'Cloth2',
+  'Wool',
+  'Money',
+  'Mushroom',
+  'CaveMushroom',
+  'LettuceSeeds',
+  'PotatoSeeds',
+  'CarrotSeeds',
+  'OnionSeeds',
+  'Berries',
+  'Sweet',
+  'Sweet_Caramel',
+]);
+
+const MODEL_RAW_WHITELIST = new Set(['RawData']);
+const CONCRETE_MODEL_WHITELIST = new Set(['ModuleMap']);
 
 /**
  * Zero-OOM streaming scanner for MapObjectSaveData.
- * Supports both real Palworld StructProperty { values: ArrayProperty<StructProperty> }
- * and direct ArrayProperty<StructProperty>, skipping heavy Model/ConcreteModel blobs in O(1)
- * and retaining ONLY BreedFarm entries.
+ * Reads ONLY MapObjectId, BaseCampId, Model.RawData (for base_camp_id_belong_to),
+ * and ConcreteModel.ModuleMap (for ItemContainer target_container_id), skipping all
+ * heavy transforms/effect maps/build processes in O(1).
  */
-function scanMapObjectBreedingPens(
+function scanMapObjectsStreaming(
   reader: BinaryReader,
   outerTypeName: string,
-): DetectedMapBreedFarm[] {
-  const farms: DetectedMapBreedFarm[] = [];
+): StreamedMapObjectsSummary {
+  const summary: StreamedMapObjectsSummary = {
+    breedFarms: [],
+    ranches: [],
+    containers: [],
+  };
+
+  const scanOneMapObject = (sub: BinaryReader) => {
+    let mapObjectId = '';
+    let baseCampId: string | undefined;
+    let modelBaseCampId: string | undefined;
+    const itemContainerIds: string[] = [];
+
+    while (!sub.eof) {
+      const propName = sub.readFString();
+      if (propName === 'None' || propName === '') break;
+      const typeName = sub.readFString();
+      const propSize = sub.readUint64AsNumber();
+
+      if (propName === 'MapObjectId' && (typeName === 'NameProperty' || typeName === 'StrProperty')) {
+        if (sub.readUint8() !== 0) sub.skip(16);
+        const s = sub.sliceReader(propSize);
+        mapObjectId = s.readFString();
+      } else if (propName === 'BaseCampId' && typeName === 'StructProperty') {
+        const sType = sub.readFString();
+        sub.skip(16);
+        if (sub.readUint8() !== 0) sub.skip(16);
+        const s = sub.sliceReader(propSize);
+        const v = readStructValue(s, sType);
+        if (typeof v === 'string' && v !== ZERO_GUID) baseCampId = v;
+      } else if (propName === 'Model' && typeName === 'StructProperty') {
+        sub.readFString(); // structType
+        sub.skip(16);
+        if (sub.readUint8() !== 0) sub.skip(16);
+        const s = sub.sliceReader(propSize);
+        try {
+          const modelProps = readTaggedProperties(s, MODEL_RAW_WHITELIST);
+          if (modelProps.RawData instanceof Uint8Array) {
+            modelBaseCampId = decodeMapModelBaseCampId(modelProps.RawData);
+          }
+        } catch {
+          // Ignore malformed/synthetic Model blobs while preserving outer stream position
+        }
+      } else if (propName === 'ConcreteModel' && typeName === 'StructProperty') {
+        sub.readFString(); // structType
+        sub.skip(16);
+        if (sub.readUint8() !== 0) sub.skip(16);
+        // Skip heavy ConcreteModel in O(1) for walls/architecture/farms/foliage that never hold tracked item containers
+        if (
+          mapObjectId &&
+          /^(?:wood|stone|metal|glass|japanese)?(?:wall|floor|roof|stair|pillar|window|door|gate|fence|foundation|sloped)/i.test(
+            mapObjectId,
+          )
+        ) {
+          sub.skip(propSize);
+        } else if (mapObjectId && /(?:breedfarm|monsterfarm)/i.test(mapObjectId)) {
+          sub.skip(propSize);
+        } else {
+          const s = sub.sliceReader(propSize);
+          try {
+            const cmProps = readTaggedProperties(s, CONCRETE_MODEL_WHITELIST);
+            const modMap = cmProps.ModuleMap;
+            if (Array.isArray(modMap)) {
+              for (const entry of modMap as Array<{ key?: unknown; value?: unknown }>) {
+                const k = String(entry?.key ?? '');
+                if (!k.includes('ItemContainer')) continue;
+                const val = entry?.value as PropertyDict | undefined;
+                if (val?.RawData instanceof Uint8Array) {
+                  const tcid = decodeFirstGuidFromRawData(val.RawData);
+                  if (tcid) itemContainerIds.push(tcid);
+                }
+              }
+            }
+          } catch {
+            // Ignore malformed/synthetic ConcreteModel blobs while preserving outer stream position
+          }
+        }
+      } else {
+        skipPropertyMetadataAndBody(sub, typeName, propSize);
+      }
+    }
+
+    const effectiveBaseId = modelBaseCampId ?? baseCampId;
+    const low = mapObjectId.toLowerCase();
+
+    if (/breedfarm/i.test(mapObjectId)) {
+      summary.breedFarms.push({ mapObjectId, baseCampId: effectiveBaseId });
+    }
+    if (low.includes('monsterfarm')) {
+      summary.ranches.push({ mapObjectId, baseCampId: effectiveBaseId });
+    }
+
+    const isIncubator = low.includes('hatch') || low.includes('incubat');
+    const isPenEgg = mapObjectId.startsWith('PalEgg_');
+    const isGuildChest = low.includes('guildchest');
+
+    if (
+      isIncubator ||
+      isPenEgg ||
+      isGuildChest ||
+      (effectiveBaseId && itemContainerIds.length > 0)
+    ) {
+      summary.containers.push({
+        mapObjectId,
+        baseCampId: effectiveBaseId,
+        itemContainerIds,
+      });
+    }
+  };
 
   const scanStructArray = (arrReader: BinaryReader) => {
     if (arrReader.remaining < 4) return;
     const count = arrReader.readUint32();
     if (count === 0 || count > 500_000) return;
 
-    // Inline StructProperty array header
     arrReader.readFString(); // propName
     arrReader.readFString(); // 'StructProperty'
     const totalSize = arrReader.readUint64AsNumber();
@@ -434,22 +592,16 @@ function scanMapObjectBreedingPens(
 
     const sub = arrReader.sliceReader(totalSize);
     for (let i = 0; i < count && !sub.eof; i++) {
-      // Only decode MapObjectId & BaseCampId; skip all heavy Model/ConcreteModel blobs in O(1)!
-      const light = readTaggedProperties(sub, MAP_OBJECT_LIGHT_WHITELIST);
-      const objId = String(light.MapObjectId ?? '');
-      if (/breedfarm/i.test(objId)) {
-        farms.push({ mapObjectId: objId, baseCampId: light.BaseCampId });
-      }
+      scanOneMapObject(sub);
     }
   };
 
   try {
     if (outerTypeName === 'ArrayProperty') {
       scanStructArray(reader);
-      return farms;
+      return summary;
     }
 
-    // Real Palworld Level.sav: MapObjectSaveData is a StructProperty containing a `values` ArrayProperty
     while (!reader.eof) {
       const propName = reader.readFString();
       if (propName === 'None' || propName === '') break;
@@ -468,10 +620,126 @@ function scanMapObjectBreedingPens(
       }
     }
   } catch {
-    // Graceful fallback: never abort Level.sav parsing over optional breeding-pen metadata
+    // Graceful fallback: never abort Level.sav parsing over optional map-object metadata
   }
 
-  return farms;
+  return summary;
+}
+
+/**
+ * Zero-OOM streaming scanner for DynamicItemSaveData: retains ONLY egg items (spoiler-free).
+ */
+function scanDynamicEggsStreaming(
+  reader: BinaryReader,
+  outerTypeName: string,
+): DecodedDynamicEgg[] {
+  const eggs: DecodedDynamicEgg[] = [];
+  const rawOnly = new Set(['RawData']);
+
+  const scanArray = (arrReader: BinaryReader) => {
+    if (arrReader.remaining < 4) return;
+    const count = arrReader.readUint32();
+    if (count === 0 || count > 500_000) return;
+    arrReader.readFString(); // propName
+    arrReader.readFString(); // 'StructProperty'
+    const totalSize = arrReader.readUint64AsNumber();
+    arrReader.readFString(); // structType
+    arrReader.skip(16);
+    if (arrReader.readUint8() !== 0) arrReader.skip(16);
+    const sub = arrReader.sliceReader(totalSize);
+    for (let i = 0; i < count && !sub.eof; i++) {
+      const props = readTaggedProperties(sub, rawOnly);
+      if (props.RawData instanceof Uint8Array) {
+        const egg = decodeDynamicEggRawData(props.RawData);
+        if (egg) eggs.push(egg);
+      }
+    }
+  };
+
+  try {
+    if (outerTypeName === 'ArrayProperty') {
+      scanArray(reader);
+      return eggs;
+    }
+    while (!reader.eof) {
+      const propName = reader.readFString();
+      if (propName === 'None' || propName === '') break;
+      const typeName = reader.readFString();
+      const propSize = reader.readUint64AsNumber();
+      if (propName === 'values' && typeName === 'ArrayProperty') {
+        const innerType = reader.readFString();
+        if (reader.readUint8() !== 0) reader.skip(16);
+        const sub = reader.sliceReader(propSize);
+        if (innerType === 'StructProperty') scanArray(sub);
+      } else {
+        skipPropertyMetadataAndBody(reader, typeName, propSize);
+      }
+    }
+  } catch {
+    // Graceful fallback
+  }
+  return eggs;
+}
+
+/**
+ * Zero-OOM streaming scanner for ItemContainerSaveData:
+ * retains ONLY slots that contain either a dynamic item (for egg matching)
+ * or a tracked Ranch stock item, avoiding huge memory allocations on wilderness chests.
+ */
+function scanItemContainersStreaming(
+  reader: BinaryReader,
+  keyType: string,
+  valueType: string,
+): StreamedItemContainerEntry[] {
+  const results: StreamedItemContainerEntry[] = [];
+  try {
+    reader.skip(4); // zeroed header int32
+    const count = reader.readUint32();
+    if (count === 0 || count > 500_000) return results;
+
+    const slotsWhitelist = new Set(['Slots']);
+    for (let i = 0; i < count && !reader.eof; i++) {
+      const keyObj = readMapOrArrayElement(reader, keyType);
+      let containerId = '';
+      if (typeof keyObj === 'string') {
+        containerId = keyObj;
+      } else if (keyObj && typeof keyObj === 'object') {
+        const idVal = (keyObj as PropertyDict).ID;
+        if (typeof idVal === 'string') containerId = idVal;
+      }
+
+      const valObj =
+        valueType === 'StructProperty'
+          ? (readTaggedProperties(reader, slotsWhitelist) as PropertyDict)
+          : (readMapOrArrayElement(reader, valueType) as PropertyDict);
+
+      if (!containerId || containerId === ZERO_GUID || !valObj) continue;
+
+      const slotsRaw = valObj.Slots;
+      const slotList = Array.isArray(slotsRaw)
+        ? (slotsRaw as PropertyDict[])
+        : slotsRaw && typeof slotsRaw === 'object' && Array.isArray((slotsRaw as PropertyDict).values)
+          ? ((slotsRaw as PropertyDict).values as PropertyDict[])
+          : [];
+
+      const kept: DecodedItemSlot[] = [];
+      for (const sl of slotList) {
+        if (!sl || !(sl.RawData instanceof Uint8Array)) continue;
+        const decoded = decodeItemSlotRawData(sl.RawData);
+        if (!decoded) continue;
+        if (decoded.dynamicLocalId || RANCH_STOCK_ITEM_IDS.has(decoded.staticId)) {
+          kept.push(decoded);
+        }
+      }
+
+      if (kept.length > 0) {
+        results.push({ containerId, slots: kept });
+      }
+    }
+  } catch {
+    // Graceful fallback
+  }
+  return results;
 }
 
 /**
@@ -491,6 +759,7 @@ export function parseSelectiveLevelGvas(
     'CharacterContainerSaveData',
     'BaseCampSaveData',
     'GroupSaveDataMap',
+    'GuildExtraSaveDataMap',
   ]);
 
   const totalBytes = gvasBytes.length;
@@ -521,22 +790,64 @@ export function parseSelectiveLevelGvas(
         const pct = Math.min(82, 20 + Math.round((worldReader.offset / Math.max(1, totalBytes)) * 62));
 
         if (wName === 'MapObjectSaveData') {
-          onProgress?.(pct, 'Scannen op Breeding Farms (streaming)...');
+          onProgress?.(pct, 'Scannen op Breeding Farms, Ranches & Kisten...');
           if (wType === 'StructProperty') {
             worldReader.readFString(); // structType
             worldReader.skip(16);
             if (worldReader.readUint8() !== 0) worldReader.skip(16);
             const sub = worldReader.sliceReader(wSize);
-            worldDict.DetectedBreedFarms = scanMapObjectBreedingPens(sub, 'StructProperty');
+            const scanned = scanMapObjectsStreaming(sub, 'StructProperty');
+            worldDict.DetectedBreedFarms = scanned.breedFarms;
+            worldDict.DetectedMapObjects = scanned;
           } else if (wType === 'ArrayProperty') {
             const innerType = worldReader.readFString();
             if (worldReader.readUint8() !== 0) worldReader.skip(16);
             const sub = worldReader.sliceReader(wSize);
-            worldDict.DetectedBreedFarms =
-              innerType === 'StructProperty' ? scanMapObjectBreedingPens(sub, 'ArrayProperty') : [];
+            const scanned =
+              innerType === 'StructProperty'
+                ? scanMapObjectsStreaming(sub, 'ArrayProperty')
+                : { breedFarms: [], ranches: [], containers: [] };
+            worldDict.DetectedBreedFarms = scanned.breedFarms;
+            worldDict.DetectedMapObjects = scanned;
           } else {
             skipPropertyMetadataAndBody(worldReader, wType, wSize);
           }
+          continue;
+        }
+
+        if (wName === 'DynamicItemSaveData') {
+          onProgress?.(pct, 'Spoiler-vrij eieren scannen...');
+          if (wType === 'StructProperty') {
+            worldReader.readFString();
+            worldReader.skip(16);
+            if (worldReader.readUint8() !== 0) worldReader.skip(16);
+            worldDict.StreamedDynamicEggs = scanDynamicEggsStreaming(
+              worldReader.sliceReader(wSize),
+              'StructProperty',
+            );
+          } else if (wType === 'ArrayProperty') {
+            const innerType = worldReader.readFString();
+            if (worldReader.readUint8() !== 0) worldReader.skip(16);
+            worldDict.StreamedDynamicEggs =
+              innerType === 'StructProperty'
+                ? scanDynamicEggsStreaming(worldReader.sliceReader(wSize), 'ArrayProperty')
+                : [];
+          } else {
+            skipPropertyMetadataAndBody(worldReader, wType, wSize);
+          }
+          continue;
+        }
+
+        if (wName === 'ItemContainerSaveData' && wType === 'MapProperty') {
+          onProgress?.(pct, 'Eierlocaties & Ranch-voorraad uitlezen...');
+          const keyType = worldReader.readFString();
+          const valueType = worldReader.readFString();
+          if (worldReader.readUint8() !== 0) worldReader.skip(16);
+          worldDict.StreamedItemContainers = scanItemContainersStreaming(
+            worldReader.sliceReader(wSize),
+            keyType,
+            valueType,
+          );
           continue;
         }
 

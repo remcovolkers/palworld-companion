@@ -2,12 +2,16 @@ import React, { useEffect } from 'react';
 import { Sparkles, UploadCloud, Compass, FlaskConical, ShieldCheck } from 'lucide-react';
 import { useAppStore } from './store/useAppStore';
 import { useDerivedCompanionData } from './hooks/useDerivedData';
+import { useFolderSync } from './hooks/useSaveParser';
 import { ALL_SPECIES } from './data/registry';
 import { AppShell } from './components/layout/AppShell';
 import { BaseCommandView } from './components/bases/BaseCommandView';
-import { EasyUpgradeLabView } from './components/breeding/EasyUpgradeLabView';
+import { BreedingWorkspaceView } from './components/breeding/BreedingWorkspaceView';
+import { EggsView } from './components/eggs/EggsView';
 import { TraitVaultView } from './components/palbox/TraitVaultView';
 import { SaveSyncView } from './components/upload/SaveSyncView';
+import { FeedbackHubView } from './components/feedback/FeedbackHubView';
+import { FeedbackComposerModal } from './components/feedback/FeedbackComposerModal';
 import { PalforgeLogo } from './components/common/PalforgeLogo';
 import { PalAvatar } from './components/common/PalAvatar';
 
@@ -28,6 +32,7 @@ export const App: React.FC = () => {
   const snapshotHydrated = useAppStore((s) => s.snapshotHydrated);
   const loadDemoSave = useAppStore((s) => s.loadDemoSave);
   const appliedSwapIds = useAppStore((s) => s.appliedSwapIds);
+  const { refreshLinkedFolder } = useFolderSync(true);
 
   useEffect(() => {
     document.documentElement.classList.remove('dark', 'light');
@@ -57,19 +62,23 @@ export const App: React.FC = () => {
       )
     : 0;
 
-  const isOnboarding = !snapshot && activeTab !== 'save_sync';
+  const isOnboarding = !snapshot && activeTab !== 'save_sync' && activeTab !== 'feedback';
 
   return (
     <AppShell
       totalSwaps={pendingTotalSwaps}
       totalUpgrades={upgrades.length}
+      totalEggs={snapshot?.eggOverview?.bredTotal ?? 0}
       totalPals={filteredPals.length}
       isOnboarding={isOnboarding}
+      onRefreshFolder={() => void refreshLinkedFolder()}
     >
       {!snapshotHydrated ? (
         <div className="py-20 text-center font-mono-tabular text-sm text-[var(--text-secondary)]">
           Snapshot laden...
         </div>
+      ) : activeTab === 'feedback' ? (
+        <FeedbackHubView />
       ) : !snapshot && activeTab !== 'save_sync' ? (
         <EmptyOnboardingState
           onLoadDemo={async () => {
@@ -82,13 +91,24 @@ export const App: React.FC = () => {
         <BaseCommandView
           optimization={optimization}
           sameSpeciesUpgrades={sameSpeciesUpgrades}
+          ownedPals={filteredPals}
+          ranchOverview={snapshot?.ranchOverview}
+          onRefreshFolder={() => void refreshLinkedFolder()}
         />
       ) : activeTab === 'upgrade_lab' ? (
-        <EasyUpgradeLabView
+        <BreedingWorkspaceView
           upgrades={upgrades}
           ownedPals={filteredPals}
           effectiveGoalProfile={effectiveUpgradeGoalProfile}
           hasAnyBaseRainbowTrait={hasAnyBaseRainbowTrait}
+          eggsBySpecies={snapshot?.eggsBySpecies}
+          ranchOverview={snapshot?.ranchOverview}
+          onRefreshFolder={() => void refreshLinkedFolder()}
+        />
+      ) : activeTab === 'eggs' ? (
+        <EggsView
+          eggOverview={snapshot?.eggOverview}
+          onRefreshFolder={() => void refreshLinkedFolder()}
         />
       ) : activeTab === 'palbox' ? (
         <TraitVaultView
@@ -96,10 +116,12 @@ export const App: React.FC = () => {
           assignedPalIds={optimization?.assignedPalIds ?? {}}
           traitDonorMap={traitDonorMap}
           safeFodderBySpecies={safeFodderBySpecies}
+          eggsBySpecies={snapshot?.eggsBySpecies}
         />
       ) : (
         <SaveSyncView />
       )}
+      <FeedbackComposerModal />
     </AppShell>
   );
 };

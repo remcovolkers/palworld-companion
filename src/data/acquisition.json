@@ -1,0 +1,4830 @@
+{
+  "ChickenPal": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 10.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Ganesha": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 15.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 3.7,
+        "isAlpha": true
+      }
+    ]
+  },
+  "CuteFox": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 10.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "SheepBall": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 10.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Hedgehog": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Electric Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Carbunclo": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Verdant Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Verdant Egg",
+        "chancePct": 2.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "NegativeKoala": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Dark Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 1.6,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Kitsunebi": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "BluePlatypus": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 15.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 5.8,
+        "isAlpha": true
+      }
+    ]
+  },
+  "CloverFairy": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Verdant Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Verdant Egg",
+        "chancePct": 4.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Penguin": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 15.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 3.7,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Damp Egg",
+        "chancePct": 28.6,
+        "isAlpha": false
+      }
+    ]
+  },
+  "PlantSlime": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Verdant Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 1.5,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 1.5,
+        "isAlpha": true
+      }
+    ]
+  },
+  "WizardOwl": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Dark Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 1.6,
+        "isAlpha": true
+      }
+    ]
+  },
+  "SamuraiDog": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Rocky Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Rocky Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "NightFox": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Huge Dark Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 31.2,
+        "isAlpha": false
+      }
+    ]
+  },
+  "DreamDemon": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Dark Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 1.6,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Monkey": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Verdant Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Verdant Egg",
+        "chancePct": 4.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Verdant Egg",
+        "chancePct": 2.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "WoolFox": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 10.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Boar": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Rocky Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Rocky Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "FlameBambi": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Scorching Egg",
+        "chancePct": 45.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "PinkRabbit": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 16.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 10.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Hedgehog_Ice": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Frozen Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      }
+    ]
+  },
+  "MopBaby": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Frozen Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Monkey_Fire": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "SweetsSheep": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 16.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 2.5,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Kelpie": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 15.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 5.8,
+        "isAlpha": true
+      }
+    ]
+  },
+  "CowPal": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 10.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "CuteMole": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Rocky Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Rocky Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Rocky Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "WindChimes": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Rocky Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Rocky Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Rocky Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "NegativeOctopus": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Dark Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Large Dark Egg",
+        "chancePct": 1.9,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "PinkCat": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 10.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "FlyingManta": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 7.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 5.8,
+        "isAlpha": true
+      }
+    ]
+  },
+  "ColorfulBird": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 16.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 2.5,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Alpaca": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Huge Common Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 10.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Deer": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 82.6,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 66.7,
+        "isAlpha": false
+      }
+    ]
+  },
+  "LavaGirl": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Scorching Egg",
+        "chancePct": 45.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "LittleBriarRose": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Verdant Egg",
+        "chancePct": 11.9,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Verdant Egg",
+        "chancePct": 8.6,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Verdant Egg",
+        "chancePct": 2.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Garm": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 16.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 10.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "LizardMan": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Dark Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Large Dark Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Dark Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "JellyfishFairy": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Damp Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Damp Egg",
+        "chancePct": 8.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "LizardMan_Fire": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Scorching Egg",
+        "chancePct": 20.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Scorching Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Scorching Egg",
+        "chancePct": 15.4,
+        "isAlpha": false
+      }
+    ]
+  },
+  "LeafMomonga": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Verdant Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Verdant Egg",
+        "chancePct": 23.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Verdant Egg",
+        "chancePct": 8.6,
+        "isAlpha": true
+      }
+    ]
+  },
+  "CuteButterfly": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Verdant Egg",
+        "chancePct": 23.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Verdant Egg",
+        "chancePct": 8.6,
+        "isAlpha": true
+      }
+    ]
+  },
+  "BerryGoat": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Verdant Egg",
+        "chancePct": 16.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Verdant Egg",
+        "chancePct": 8.6,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Verdant Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "KendoFrog": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 15.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 3.7,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Damp Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "JellyfishGhost": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Damp Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Damp Egg",
+        "chancePct": 8.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Deer_Ground": {
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 1",
+      "level": 20
+    }
+  },
+  "Eagle": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 16.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 2.5,
+        "isAlpha": true
+      }
+    ]
+  },
+  "HawkBird": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 16.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Common Egg",
+        "chancePct": 10.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Common Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "SharkKid": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 5.8,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Damp Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "NegativeOctopus_Neutral": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "OctopusGirl": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Damp Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Damp Egg",
+        "chancePct": 92.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Damp Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "ClioneTwins": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Damp Egg",
+        "chancePct": 15.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 3.7,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Damp Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "WindChimes_Ice": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Frozen Egg",
+        "chancePct": 18.2,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Large Frozen Egg",
+        "chancePct": 1.4,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Kitsunebi_Ice": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Frozen Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Frozen Egg",
+        "chancePct": 80.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "FluffyBird": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Frozen Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Frozen Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Kelpie_Fire": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Scorching Egg",
+        "chancePct": 20.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Scorching Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Scorching Egg",
+        "chancePct": 15.4,
+        "isAlpha": false
+      }
+    ]
+  },
+  "PinkRabbit_Grass": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Verdant Egg",
+        "chancePct": 23.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Verdant Egg",
+        "chancePct": 8.6,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Serpent": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Damp Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Damp Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Damp Egg",
+        "chancePct": 35.7,
+        "isAlpha": false
+      }
+    ]
+  },
+  "SharkKid_Fire": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Scorching Egg",
+        "chancePct": 20.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Scorching Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Scorching Egg",
+        "chancePct": 15.4,
+        "isAlpha": false
+      }
+    ]
+  },
+  "TentacleTurtle": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Damp Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Damp Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Large Damp Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "RaijinDaughter": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Large Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "SmallYeti": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Frozen Egg",
+        "chancePct": 41.2,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Frozen Egg",
+        "chancePct": 1.2,
+        "isAlpha": true
+      }
+    ]
+  },
+  "FlyingManta_Thunder": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Damp Egg",
+        "chancePct": 7.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Damp Egg",
+        "chancePct": 5.8,
+        "isAlpha": true
+      }
+    ]
+  },
+  "DarkCrow": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Dark Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Dark Egg",
+        "chancePct": 6.5,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Dark Egg",
+        "chancePct": 32.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "ElecPomeranian": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Electric Egg",
+        "chancePct": 5.7,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Electric Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "SoldierBee": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Verdant Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Verdant Egg",
+        "chancePct": 2.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "CatBat": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Huge Dark Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 31.2,
+        "isAlpha": false
+      }
+    ]
+  },
+  "WeaselDragon": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Frozen Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "FlameBuffalo": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Scorching Egg",
+        "chancePct": 20.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Scorching Egg",
+        "chancePct": 10.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Scorching Egg",
+        "chancePct": 9.1,
+        "isAlpha": false
+      }
+    ]
+  },
+  "SmallArmadillo": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Rocky Egg",
+        "chancePct": 58.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Rocky Egg",
+        "chancePct": 1.6,
+        "isAlpha": true
+      }
+    ]
+  },
+  "BluePlatypus_Fire": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Large Damp Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Damp Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "LazyCatfish": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Rocky Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Rocky Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Rocky Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "FairyDragon": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Dragon Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 1",
+      "level": 20
+    }
+  },
+  "Kirin": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Electric Egg",
+        "chancePct": 94.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "RobinHood": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Verdant Egg",
+        "chancePct": 19.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 1.5,
+        "isAlpha": true
+      }
+    ]
+  },
+  "GhostBlackCat": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Huge Dark Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 31.2,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.2,
+        "isAlpha": false
+      }
+    ]
+  },
+  "GuardianDog": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Common Egg",
+        "chancePct": 2.1,
+        "isAlpha": true
+      }
+    ]
+  },
+  "FeatherOstrich": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 7.9,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Rocky Egg",
+        "chancePct": 7.6,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Rocky Egg",
+        "chancePct": 53.8,
+        "isAlpha": false
+      }
+    ]
+  },
+  "MopKing": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Frozen Egg",
+        "chancePct": 91.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Large Frozen Egg",
+        "chancePct": 47.8,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Gorilla": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Common Egg",
+        "chancePct": 71.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "IceCrocodile": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Frozen Egg",
+        "chancePct": 20.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Frozen Egg",
+        "chancePct": 6.5,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Frozen Egg",
+        "chancePct": 18.2,
+        "isAlpha": false
+      }
+    ]
+  },
+  "NaughtyCat": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Common Egg",
+        "chancePct": 68.5,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Werewolf": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Dark Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 1.6,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Dark Egg",
+        "chancePct": 5.4,
+        "isAlpha": true
+      }
+    ]
+  },
+  "FlowerDinosaur": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Verdant Egg",
+        "chancePct": 87.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 1.5,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Verdant Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "PinkLizard": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 26.5,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Dark Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Dark Egg",
+        "chancePct": 43.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "FoxMage": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Scorching Egg",
+        "chancePct": 69.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "CaptainPenguin": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 74.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Damp Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Damp Egg",
+        "chancePct": 76.9,
+        "isAlpha": false
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 1",
+      "level": 20
+    }
+  },
+  "GrassPanda": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Verdant Egg",
+        "chancePct": 19.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 1.5,
+        "isAlpha": true
+      }
+    ]
+  },
+  "RobinHood_Ground": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Verdant Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 9.4,
+        "isAlpha": true
+      }
+    ]
+  },
+  "CatMage": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 26.5,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Dark Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Huge Dark Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "GrassMinotaur": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Verdant Egg",
+        "chancePct": 57.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 1.1,
+        "isAlpha": true
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 1",
+      "level": 24
+    }
+  },
+  "Mutant": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Common Egg",
+        "chancePct": 28.6,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Huge Common Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 1",
+      "level": 25
+    }
+  },
+  "DandelionGirl": {
+    "eggs": [
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Verdant Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Large Verdant Egg",
+        "chancePct": 1.5,
+        "isAlpha": true
+      }
+    ]
+  },
+  "LeafPrincess": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Verdant Egg",
+        "chancePct": 16.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Verdant Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      }
+    ]
+  },
+  "FireKirin": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Large Scorching Egg",
+        "chancePct": 14.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Large Scorching Egg",
+        "chancePct": 14.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "IceFox": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Frozen Egg",
+        "chancePct": 40.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Frozen Egg",
+        "chancePct": 18.2,
+        "isAlpha": false
+      }
+    ]
+  },
+  "FengyunDeeper": {
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 3",
+      "level": 45
+    }
+  },
+  "WeaselDragon_Fire": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Scorching Egg",
+        "chancePct": 17.9,
+        "isAlpha": false
+      }
+    ]
+  },
+  "BerryGoat_Dark": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Dark Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 1.6,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Dark Egg",
+        "chancePct": 22.6,
+        "isAlpha": false
+      }
+    ]
+  },
+  "IceDeer": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Frozen Egg",
+        "chancePct": 58.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Frozen Egg",
+        "chancePct": 1.2,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Frozen Egg",
+        "chancePct": 18.2,
+        "isAlpha": false
+      }
+    ]
+  },
+  "ThunderDog": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Electric Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Electric Egg",
+        "chancePct": 31.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Large Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "RaijinDaughter_Water": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Dark Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 1.6,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "LongCat": {
+    "eggs": [
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Large Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "FlowerDinosaur_Electric": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Electric Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Electric Egg",
+        "chancePct": 31.7,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Gorilla_Ground": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Large Rocky Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 7.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "FireKirin_Dark": {
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 2",
+      "level": 35
+    }
+  },
+  "KendoFrog_Dark": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Damp Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Damp Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Serpent_Ground": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Rocky Egg",
+        "chancePct": 38.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 7.9,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Rocky Egg",
+        "chancePct": 37.6,
+        "isAlpha": false
+      }
+    ]
+  },
+  "BlueDragon": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Damp Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 38.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "WhiteMoth": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Frozen Egg",
+        "chancePct": 40.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Frozen Egg",
+        "chancePct": 9.1,
+        "isAlpha": false
+      }
+    ]
+  },
+  "CatMage_Fire": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Dark Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Dark Egg",
+        "chancePct": 89.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "QueenBee": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 25.8,
+        "isAlpha": false
+      }
+    ]
+  },
+  "ElecSnail": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Electric Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Electric Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Electric Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "HoodGhost": {
+    "eggs": [
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Dark Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "BlackPuppy": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Dark Egg",
+        "chancePct": 22.6,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Dark Egg",
+        "chancePct": 2.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "ElecLizard": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Electric Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Electric Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Electric Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "MimicDog": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Common Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Common Egg",
+        "chancePct": 1.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "PurpleSpider": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Dark Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 1.6,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Dark Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "FlowerDoll": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 26.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 9.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "GhostBeast": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Large Dark Egg",
+        "chancePct": 64.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Dark Egg",
+        "chancePct": 51.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Huge Dark Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "VenusFlytrap": {
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 3",
+      "level": 45
+    }
+  },
+  "ThunderBird": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Electric Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "BrownRabbit": {
+    "eggs": [
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Rocky Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Large Rocky Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "AmaterasuWolf": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Scorching Egg",
+        "chancePct": 27.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Scorching Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 2",
+      "level": 35
+    }
+  },
+  "IceSeal": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Frozen Egg",
+        "chancePct": 87.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Large Frozen Egg",
+        "chancePct": 47.8,
+        "isAlpha": false
+      }
+    ]
+  },
+  "BirdDragon": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Scorching Egg",
+        "chancePct": 27.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Large Scorching Egg",
+        "chancePct": 29.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Scorching Egg",
+        "chancePct": 31.4,
+        "isAlpha": false
+      }
+    ]
+  },
+  "FairyDragon_Water": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 90.9,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 58.1,
+        "isAlpha": false
+      }
+    ]
+  },
+  "OctopusGirl_Neutral": {
+    "eggs": [
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Huge Damp Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Large Damp Egg",
+        "chancePct": 97.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Damp Egg",
+        "chancePct": 83.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "LazyCatfish_Gold": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Rocky Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 13.6,
+        "isAlpha": true
+      }
+    ]
+  },
+  "ThunderDog_Ice": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Frozen Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 0.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "CatVampire": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 16.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Ronin": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Scorching Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Scorching Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 3",
+      "level": 50
+    }
+  },
+  "DrillGame": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Rocky Egg",
+        "chancePct": 91.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Rocky Egg",
+        "chancePct": 38.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "OniGhostGirl": {
+    "eggs": [
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Dark Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "KingAlpaca_Ice": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "MushroomDragon": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Verdant Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Verdant Egg",
+        "chancePct": 83.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Verdant Egg",
+        "chancePct": 7.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "ScorpionMan": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Dark Egg",
+        "chancePct": 37.9,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Huge Dark Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Dark Egg",
+        "chancePct": 20.7,
+        "isAlpha": false
+      }
+    ]
+  },
+  "ElecSnail_Ground": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Electric Egg",
+        "chancePct": 2.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "FoxMage_Dark": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Scorching Egg",
+        "chancePct": 31.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "VioletFairy": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 11.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 14.0,
+        "isAlpha": false
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 1",
+      "level": 20
+    }
+  },
+  "Baphomet": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Scorching Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Scorching Egg",
+        "chancePct": 15.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "SifuDog": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Common Egg",
+        "chancePct": 27.4,
+        "isAlpha": false
+      }
+    ]
+  },
+  "MushroomDragon_Dark": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Verdant Egg",
+        "chancePct": 94.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Verdant Egg",
+        "chancePct": 93.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "GrassPanda_Electric": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Electric Egg",
+        "chancePct": 97.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Electric Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      }
+    ]
+  },
+  "BirdDragon_Ice": {
+    "eggs": [
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Midden-hooglanden (Sea Breeze / Moonless Shore)",
+        "tier": 2,
+        "egg": "Large Frozen Egg",
+        "chancePct": 16.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Frozen Egg",
+        "chancePct": 9.1,
+        "isAlpha": false
+      }
+    ]
+  },
+  "SwordCutlassfish": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Damp Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Damp Egg",
+        "chancePct": 38.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "PandaGirl": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Large Verdant Egg",
+        "chancePct": 47.6,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 1.5,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "ThunderFluffyBird": {
+    "eggs": [
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Huge Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Large Electric Egg",
+        "chancePct": 91.7,
+        "isAlpha": false
+      }
+    ]
+  },
+  "BlueberryFairy": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Verdant Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "SakuraSaurus": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 30.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 18.9,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 25.8,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Manticore": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Scorching Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Large Scorching Egg",
+        "chancePct": 14.7,
+        "isAlpha": false
+      }
+    ]
+  },
+  "RedFlowerBird": {
+    "eggs": [
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Large Verdant Egg",
+        "chancePct": 49.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "GrassMammoth": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 37.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 30.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 94.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "TentacleTurtle_Ground": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Damp Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Damp Egg",
+        "chancePct": 3.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Baphomet_Dark": {
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 2",
+      "level": 37
+    }
+  },
+  "SkyDragon_Grass": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 62.5,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 34.9,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Werewolf_Ice": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Frozen Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Frozen Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "HerculesBeetle": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 87.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Manticore_Dark": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 2",
+      "level": 40
+    }
+  },
+  "BadCatgirl": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Dark Egg",
+        "chancePct": 12.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "TropicalOstrich": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Verdant Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 9.4,
+        "isAlpha": true
+      }
+    ]
+  },
+  "GhostRabbit": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 12.9,
+        "isAlpha": false
+      }
+    ]
+  },
+  "SkyDragon": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Large Dragon Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Dragon Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Suzaku": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 76.9,
+        "isAlpha": false
+      }
+    ]
+  },
+  "SumoDog": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Rocky Egg",
+        "chancePct": 41.2,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Rocky Egg",
+        "chancePct": 1.6,
+        "isAlpha": true
+      }
+    ]
+  },
+  "MoonChild": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Dark Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 0.4,
+        "isAlpha": true
+      }
+    ]
+  },
+  "MummyPal": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Dark Egg",
+        "chancePct": 43.5,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Dark Egg",
+        "chancePct": 10.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "GrassRabbitMan": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 25.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 23.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "NightBlueHorse": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 12.9,
+        "isAlpha": false
+      }
+    ]
+  },
+  "MysteryMask": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Dark Egg",
+        "chancePct": 12.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "HadesBird": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Dark Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Large Dark Egg",
+        "chancePct": 15.9,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "DarkScorpion": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Dark Egg",
+        "chancePct": 69.0,
+        "isAlpha": false
+      }
+    ]
+  },
+  "LazyDragon": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 45.9,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 94.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "SakuraSaurus_Water": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 10.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "GrassMammoth_Ice": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 84.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "VolcanicMonster": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Large Scorching Egg",
+        "chancePct": 14.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "RedArmorBird": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Large Scorching Egg",
+        "chancePct": 14.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Large Scorching Egg",
+        "chancePct": 14.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "WhiteTiger": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Frozen Egg",
+        "chancePct": 9.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Plesiosaur": {
+    "eggs": [
+      {
+        "zone": "Begin- & Graslanden (Windswept Hills)",
+        "tier": 1,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 30.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 62.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "ElecPanda": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Electric Egg",
+        "chancePct": 94.3,
+        "isAlpha": false
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 1 (Boss)",
+      "level": 30
+    }
+  },
+  "DarkFlameFox": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.2,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 1.3,
+        "isAlpha": true
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 2",
+      "level": 35
+    }
+  },
+  "KingSunfish_Thunder": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Damp Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Damp Egg",
+        "chancePct": 2.8,
+        "isAlpha": true
+      }
+    ]
+  },
+  "CandleGhost": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Dark Egg",
+        "chancePct": 53.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Dark Egg",
+        "chancePct": 6.1,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 16.1,
+        "isAlpha": false
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 2",
+      "level": 45
+    }
+  },
+  "SnakeGirl": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.2,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 1.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "HadesBird_Electric": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Dark Egg",
+        "chancePct": 81.6,
+        "isAlpha": false
+      }
+    ]
+  },
+  "FengyunDeeper_Electric": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Electric Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Electric Egg",
+        "chancePct": 33.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "LanternButler": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.2,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 1.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "GhostAnglerfish": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 16.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Sekhmet": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 7.9,
+        "isAlpha": true
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Large Rocky Egg",
+        "chancePct": 7.6,
+        "isAlpha": false
+      }
+    ]
+  },
+  "SnowPeafowl": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Frozen Egg",
+        "chancePct": 9.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Frozen Egg",
+        "chancePct": 0.5,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Ronin_Dark": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Large Scorching Egg",
+        "chancePct": 9.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Yeti": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Frozen Egg",
+        "chancePct": 9.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "FlowerDoll_Fire": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 47.8,
+        "isAlpha": false
+      }
+    ]
+  },
+  "SleeveRabbit": {
+    "eggs": [
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Large Common Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "AmaterasuWolf_Dark": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 12.9,
+        "isAlpha": false
+      }
+    ]
+  },
+  "CubeTurtle": {
+    "eggs": [
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 52.6,
+        "isAlpha": false
+      }
+    ]
+  },
+  "GrimGirl": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Dark Egg",
+        "chancePct": 12.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "LazyDragon_Electric": {
+    "eggs": [
+      {
+        "zone": "Graslanden & Bossen (Bamboo Groves)",
+        "tier": 1,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 45.9,
+        "isAlpha": false
+      },
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 75.8,
+        "isAlpha": false
+      },
+      {
+        "zone": "Woestijn (Dessicated Desert / Twilight Dunes)",
+        "tier": 3,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 90.9,
+        "isAlpha": false
+      }
+    ]
+  },
+  "MushroomLady": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Verdant Egg",
+        "chancePct": 97.1,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 1.4,
+        "isAlpha": true
+      }
+    ]
+  },
+  "VolcanoDragon": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Large Scorching Egg",
+        "chancePct": 28.6,
+        "isAlpha": false
+      },
+      {
+        "zone": "Vulkaan — Mount Obsidian (hoog)",
+        "tier": 3,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 14.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "GoldenHorse": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "WhiteMoth_Neutral": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Common Egg",
+        "chancePct": 32.1,
+        "isAlpha": false
+      }
+    ]
+  },
+  "DarkScorpion_Ground": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 45.5,
+        "isAlpha": false
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 3",
+      "level": 48
+    }
+  },
+  "HerculesBeetle_Ground": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 50.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "NightLady": {
+    "bossTier": "raid",
+    "bossNote": "Raid Boss (Summoning Altar — Bellanoir Slab)"
+  },
+  "Yeti_Grass": {
+    "eggs": [
+      {
+        "zone": "Sakurajima",
+        "tier": 4,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 46.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "VolcanicMonster_Ice": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Large Frozen Egg",
+        "chancePct": 5.5,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sneeuwgebied — Astral Mountains (hoog)",
+        "tier": 4,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 3.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Umihebi": {
+    "eggs": [
+      {
+        "zone": "Midden-eilanden (Marsh / Verdant Brook)",
+        "tier": 2,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 15.2,
+        "isAlpha": false
+      }
+    ]
+  },
+  "ThunderBird_Ice": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Frozen Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 0.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "WhiteDeer": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Common Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Common Egg",
+        "chancePct": 8.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "WhiteShieldDragon": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 66.7,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "BlackGriffon": {
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 3",
+      "level": 50
+    }
+  },
+  "Kirin_Ice": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Frozen Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 0.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "ThiefBird": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.2,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 1.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "ClownRabbit": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Scorching Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 1.4,
+        "isAlpha": true
+      }
+    ]
+  },
+  "GrassGolem": {
+    "eggs": [
+      {
+        "zone": "Sneeuwgebied — Astral Mountains",
+        "tier": 4,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 94.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 32.4,
+        "isAlpha": false
+      }
+    ]
+  },
+  "Horus": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 46.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "BlackMetalDragon": {
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 2 (Boss)",
+      "level": 55
+    }
+  },
+  "WhiteTiger_Ground": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Rocky Egg",
+        "chancePct": 44.4,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 25.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "RockBeast_Ice": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Frozen Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      }
+    ]
+  },
+  "Horus_Water": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Damp Egg",
+        "chancePct": 94.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "GrassMinotaur_Ice": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Frozen Egg",
+        "chancePct": 25.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 0.9,
+        "isAlpha": true
+      }
+    ]
+  },
+  "NightBlueHorse_Neutral": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Common Egg",
+        "chancePct": 32.1,
+        "isAlpha": false
+      }
+    ]
+  },
+  "BlueThunderHorse": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Electric Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Large Electric Egg",
+        "chancePct": 44.4,
+        "isAlpha": false
+      }
+    ]
+  },
+  "KingBahamut": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 70.4,
+        "isAlpha": false
+      }
+    ]
+  },
+  "DarkMechaDragon": {
+    "bossTier": "raid",
+    "bossNote": "Endgame Raid Boss (Summoning Altar — Xenolord)"
+  },
+  "FoxExorcist": {
+    "eggs": [
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Large Scorching Egg",
+        "chancePct": 100.0,
+        "isAlpha": false
+      },
+      {
+        "zone": "Sky Island (1.0)",
+        "tier": 5,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 100.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Scorching Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "VolcanoDragon_Ice": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 31.2,
+        "isAlpha": false
+      }
+    ]
+  },
+  "IceNarwhal_Fire": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 31.2,
+        "isAlpha": false
+      }
+    ]
+  },
+  "MoonQueen": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 44.1,
+        "isAlpha": false
+      }
+    ]
+  },
+  "KabukiMan": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Scorching Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 1.4,
+        "isAlpha": true
+      }
+    ]
+  },
+  "MonochromeQueen": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.2,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 1.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "WhiteDeer_Dark": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Large Dark Egg",
+        "chancePct": 14.2,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 1.3,
+        "isAlpha": true
+      }
+    ]
+  },
+  "WingGolem": {
+    "eggs": [
+      {
+        "zone": "Vulkaan — Mount Obsidian",
+        "tier": 3,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 76.9,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 32.4,
+        "isAlpha": false
+      }
+    ],
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 3",
+      "level": 55
+    }
+  },
+  "GrassGolem_Dark": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Rocky Egg",
+        "chancePct": 32.4,
+        "isAlpha": false
+      }
+    ]
+  },
+  "LilyQueen": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Verdant Egg",
+        "chancePct": 47.8,
+        "isAlpha": false
+      }
+    ]
+  },
+  "LilyQueen_Dark": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dark Egg",
+        "chancePct": 44.1,
+        "isAlpha": false
+      }
+    ]
+  },
+  "WingGolem_Fire": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Scorching Egg",
+        "chancePct": 46.5,
+        "isAlpha": false
+      }
+    ]
+  },
+  "CubeTurtle_Neutral": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Common Egg",
+        "chancePct": 83.3,
+        "isAlpha": false
+      },
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Common Egg",
+        "chancePct": 32.1,
+        "isAlpha": false
+      }
+    ]
+  },
+  "BlackCentaur": {
+    "bossTier": "legendary",
+    "bossNote": "Legendary Boss (~Lv. 60, Dessicated Desert)"
+  },
+  "SaintCentaur": {
+    "bossTier": "legendary",
+    "bossNote": "Legendary Boss (~Lv. 60, Dessicated Desert)"
+  },
+  "Umihebi_Fire": {
+    "eggs": [
+      {
+        "zone": "Feybreak Island (hoog)",
+        "tier": 5,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 50.0,
+        "isAlpha": true
+      },
+      {
+        "zone": "Feybreak Island",
+        "tier": 5,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 33.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "PoseidonOrca": {
+    "bossTier": "legendary",
+    "bossNote": "Endgame Alpha/Legendary (v1.0)"
+  },
+  "IceHorse": {
+    "bossTier": "legendary",
+    "bossNote": "Legendary Boss (~Lv. 60, Astral Mountains)"
+  },
+  "GhostDragon_Fire": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 24.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "NightLady_Dark": {
+    "bossTier": "raid",
+    "bossNote": "Endgame Raid Boss (Summoning Altar — Bellanoir Libero)"
+  },
+  "ThunderDragonMan": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 24.3,
+        "isAlpha": false
+      }
+    ]
+  },
+  "IceHorse_Dark": {
+    "sanctuary": {
+      "name": "Wildlife Sanctuary No. 3 (Boss)",
+      "level": 65
+    },
+    "bossTier": "legendary",
+    "bossNote": "Endgame Legendary (breeden via Frostallion + Helzephyr)"
+  },
+  "KingBahamut_Dragon": {
+    "bossTier": "raid",
+    "bossNote": "Endgame Raid Boss (Summoning Altar — Blazamut Ryu)"
+  },
+  "LegendDeer": {
+    "bossTier": "legendary",
+    "bossNote": "Endgame Legendary (v1.0)"
+  },
+  "Mothman": {
+    "bossTier": "legendary",
+    "bossNote": "Endgame Boss (1.0)"
+  },
+  "JetDragon": {
+    "bossTier": "legendary",
+    "bossNote": "Legendary Boss (~Lv. 60, Mount Obsidian)"
+  },
+  "FlowerPrince": {
+    "bossTier": "legendary",
+    "bossNote": "Endgame Boss (World Tree)"
+  },
+  "SnowTigerBeastman": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Frozen Egg",
+        "chancePct": 31.2,
+        "isAlpha": false
+      }
+    ],
+    "bossTier": "legendary",
+    "bossNote": "Endgame Boss (Feybreak / Bastigor)"
+  },
+  "BlueSkyDragon": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 24.3,
+        "isAlpha": false
+      }
+    ],
+    "bossTier": "legendary",
+    "bossNote": "Endgame Boss (World Tree)"
+  },
+  "DomeArmorDragon": {
+    "eggs": [
+      {
+        "zone": "World Tree (1.0)",
+        "tier": 5,
+        "egg": "Huge Dragon Egg",
+        "chancePct": 24.3,
+        "isAlpha": false
+      }
+    ],
+    "bossTier": "legendary",
+    "bossNote": "Endgame Boss (World Tree)"
+  }
+}

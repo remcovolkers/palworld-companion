@@ -3,26 +3,42 @@ import { decompressPalworldSav } from './decompress';
 import {
   parseFullSmallGvas,
   parseSelectiveLevelGvas,
+  RANCH_STOCK_ITEM_IDS,
   type DetectedMapBreedFarm,
   type PropertyDict,
+  type StreamedItemContainerEntry,
+  type StreamedMapObjectsSummary,
 } from './gvasReader';
 import {
   decodeBaseCampRawData,
   decodeCharacterRawData,
   decodeContainerSlotRawData,
+  decodeFirstGuidFromRawData,
   decodeGuildRawData,
   DecodedCharacterParam,
   extractCharacterFromObject,
+  type DecodedDynamicEgg,
 } from './rawDataDecoders';
 import { ZERO_GUID } from './binaryReader';
+import { resolveSpecies } from '../data/registry';
 import { ueToPalworldMapCoords } from '../utils/formatters';
 import type {
+  ActiveRanchPalSnapshot,
+  BredEggLocation,
+  EggBucket,
+  EggLocationCounts,
+  EggOverview,
+  EggsBySpeciesMap,
   PalLocation,
   ParsedBaseCamp,
   ParsedGuild,
   ParsedPal,
   ParsedPlayer,
+  RanchBaseSnapshot,
+  RanchOverview,
   SaveSnapshot,
+  WildEggLocation,
+  WorkType,
 } from '../types/palworld';
 
 export interface SaveInputFile {
@@ -244,10 +260,10 @@ export async function parseSaveFiles(
 
   const warnings: string[] = [];
 
-  // 1. Parse optional Players/<GUID>.sav for exact Party & Palbox ContainerIds
+  // 1. Parse optional Players/<GUID>.sav for exact Party, Palbox & Inventory ContainerIds
   const playerContainerMap = new Map<
     string,
-    { palboxContainerId?: string; partyContainerId?: string }
+    { palboxContainerId?: string; partyContainerId?: string; inventoryContainerIds: string[] }
   >();
   for (const pf of playerSavFiles) {
     try {
@@ -257,10 +273,19 @@ export async function parseSaveFiles(
       const uid = extractGuidField(saveData.PlayerUId) ?? extractUidFromFileName(pf.name);
       const palboxCid = extractNestedId(saveData.PalStorageContainerId);
       const partyCid = extractNestedId(saveData.OtomoCharacterContainerId);
+      const invIds: string[] = [];
+      const invInfo = saveData.InventoryInfo as PropertyDict | undefined;
+      if (invInfo && typeof invInfo === 'object') {
+        for (const key of ['CommonContainerId', 'EssentialContainerId', 'FoodEquipContainerId']) {
+          const icid = extractNestedId(invInfo[key]);
+          if (icid && !invIds.includes(icid)) invIds.push(icid);
+        }
+      }
       if (uid) {
         playerContainerMap.set(uid, {
           palboxContainerId: palboxCid,
           partyContainerId: partyCid,
+          inventoryContainerIds: invIds,
         });
       }
     } catch {
@@ -361,6 +386,7 @@ export async function parseSaveFiles(
       workerContainerId: decoded.workerContainerId,
       workerInstanceIds: [],
       detectedBreedingPens: 0,
+      detectedRanches: 0,
       baseCampLevel: linkedGuild?.baseCampLevel,
       coordinates: decoded.coordinates,
       mapCoords,
@@ -371,7 +397,8 @@ export async function parseSaveFiles(
     }
   }
 
-  // 5. Consume zero-OOM streaming BreedFarm detections from MapObjectSaveData
+  // 5. Consume zero-OOM streaming MapObject detections (BreedFarms, Ranches, Incubators & Chests)
+  const mapSummary = worldSaveData.DetectedMapObjects as StreamedMapObjectsSummary | undefined;
   const detectedFarms = Array.isArray(worldSaveData.DetectedBreedFarms)
     ? (worldSaveData.DetectedBreedFarms as DetectedMapBreedFarm[])
     : [];
@@ -380,6 +407,15 @@ export async function parseSaveFiles(
       const campId = extractNestedId(farm.baseCampId);
       const targetBase = (campId ? baseCamps.find((b) => b.baseId === campId) : undefined) ?? baseCamps[0];
       if (targetBase) targetBase.detectedBreedingPens += 1;
+    }
+  }
+  if (mapSummary) {
+    for (const ranch of mapSummary.ranches) {
+      const campId = extractNestedId(ranch.baseCampId);
+      const targetBase = campId ? baseCamps.find((b) => b.baseId === campId) : undefined;
+      if (targetBase) {
+        targetBase.detectedRanches = (targetBase.detectedRanches ?? 0) + 1;
+      }
     }
   }
 
@@ -480,6 +516,8 @@ export async function parseSaveFiles(
       condenseRank: ch.condenseRank,
       workSpeedSoulRank: ch.workSpeedSoulRank,
       passives: ch.passives,
+      ivs: ch.ivs,
+      disabledWorks: ch.disabledWorks,
       appliedBooks: ch.appliedBooks,
       ownerPlayerUid: ch.ownerPlayerUid,
       ownerPlayerName: ownerInfo?.playerName,
@@ -553,6 +591,18 @@ export async function parseSaveFiles(
     );
   }
 
+  // 8. Build Spoiler-Free Egg Overview & Ranch Passive Income Overview (100% client-side)
+  const { eggsBySpecies, eggOverview, ranchOverview } = buildEggAndRanchOverviews({
+    baseCamps,
+    pals,
+    players,
+    playerContainerMap,
+    mapSummary,
+    guildExtraSaveDataMap: worldSaveData.GuildExtraSaveDataMap,
+    streamedEggs: worldSaveData.StreamedDynamicEggs as DecodedDynamicEgg[] | undefined,
+    streamedContainers: worldSaveData.StreamedItemContainers as StreamedItemContainerEntry[] | undefined,
+  });
+
   onProgress?.(100, `Klaar! ${pals.length} Pals en ${baseCamps.length} bases geladen.`);
 
   return {
@@ -566,7 +616,317 @@ export async function parseSaveFiles(
     guilds,
     bases: baseCamps,
     pals,
+    eggsBySpecies,
+    eggOverview,
+    ranchOverview,
     warnings,
+  };
+}
+
+function formatContainerLabel(mapObjectId: string, bucket: EggBucket): string {
+  const low = mapObjectId.toLowerCase();
+  if (low.includes('guildchest')) return 'Guild Chest';
+  if (low.includes('multihatch') || (low.includes('large') && (low.includes('hatch') || low.includes('incubat')))) {
+    return 'Large-Scale Incubator';
+  }
+  if (low.includes('electric') && (low.includes('hatch') || low.includes('incubat'))) {
+    return 'Electric Egg Incubator';
+  }
+  if (bucket === 'incubator') return 'Egg Incubator';
+  if (bucket === 'pen') return 'Breeding Pen';
+
+  const chestNames: Record<string, string> = {
+    ItemChest_01: 'Wooden Chest',
+    ItemChest_02: 'Metal Chest',
+    ItemChest_03: 'Refined Metal Chest',
+    ItemChest_04: 'Advanced Chest',
+    ItemChest_05: 'Hexolite Chest',
+    CoolerBox: 'Cooler Box',
+    Refrigerator: 'Refrigerator',
+  };
+  if (chestNames[mapObjectId]) return chestNames[mapObjectId]!;
+  if (low.includes('chest') || low.includes('storage') || low.includes('box')) return 'Kist';
+  return 'Opslag';
+}
+
+function formatBaseDisplayLabel(camp: ParsedBaseCamp): string {
+  if (camp.mapCoords) {
+    return `${camp.name} (${camp.mapCoords.x}, ${camp.mapCoords.y})`;
+  }
+  return camp.name;
+}
+
+function buildEggAndRanchOverviews(params: {
+  baseCamps: ParsedBaseCamp[];
+  pals: ParsedPal[];
+  players: ParsedPlayer[];
+  playerContainerMap: Map<string, { palboxContainerId?: string; partyContainerId?: string; inventoryContainerIds: string[] }>;
+  mapSummary?: StreamedMapObjectsSummary;
+  guildExtraSaveDataMap?: unknown;
+  streamedEggs?: DecodedDynamicEgg[];
+  streamedContainers?: StreamedItemContainerEntry[];
+}): {
+  eggsBySpecies: EggsBySpeciesMap;
+  eggOverview: EggOverview;
+  ranchOverview: RanchOverview;
+} {
+  const {
+    baseCamps,
+    pals,
+    players,
+    playerContainerMap,
+    mapSummary,
+    guildExtraSaveDataMap,
+    streamedEggs,
+    streamedContainers,
+  } = params;
+
+  const baseLabelById = new Map<string, string>(
+    baseCamps.map((b) => [b.baseId.toLowerCase(), formatBaseDisplayLabel(b)]),
+  );
+
+  // Map containerId (lowercase) -> classification metadata
+  const containerMeta = new Map<
+    string,
+    { bucket: EggBucket; containerLabel: string; baseLabel: string; isPlayerOwned: boolean }
+  >();
+
+  // 1. Player inventory containers
+  const playerNameByUid = new Map(players.map((p) => [p.playerUid.toLowerCase(), p.playerName]));
+  for (const [uid, cinfo] of playerContainerMap.entries()) {
+    const pname = playerNameByUid.get(uid.toLowerCase()) ?? 'Speler';
+    for (const icid of cinfo.inventoryContainerIds) {
+      containerMeta.set(icid.toLowerCase(), {
+        bucket: 'inventory',
+        containerLabel: 'Eigen tas',
+        baseLabel: pname,
+        isPlayerOwned: true,
+      });
+    }
+  }
+
+  // 2. Guild Chest containers from GuildExtraSaveDataMap
+  for (const entry of asMapEntries(guildExtraSaveDataMap)) {
+    const valObj = entry.value as PropertyDict | undefined;
+    const gs = valObj?.GuildItemStorage as PropertyDict | undefined;
+    const raw = gs?.RawData;
+    if (raw instanceof Uint8Array) {
+      const gcid = decodeFirstGuidFromRawData(raw);
+      if (gcid) {
+        containerMeta.set(gcid.toLowerCase(), {
+          bucket: 'chest',
+          containerLabel: 'Guild Chest',
+          baseLabel: 'Gedeeld (alle bases)',
+          isPlayerOwned: true,
+        });
+      }
+    }
+  }
+
+  // 3. Map objects: Incubators, Pen Eggs, Guild Chests, Base Chests
+  let incubatorsTotal = 0;
+  for (const obj of mapSummary?.containers ?? []) {
+    const low = obj.mapObjectId.toLowerCase();
+    const isIncubator = low.includes('hatch') || low.includes('incubat');
+    const isPenEgg = obj.mapObjectId.startsWith('PalEgg_');
+    const isGuildChest = low.includes('guildchest');
+    const bidLower = obj.baseCampId?.toLowerCase();
+    const hasKnownBase = Boolean(bidLower && baseLabelById.has(bidLower));
+
+    let bucket: EggBucket;
+    if (isIncubator) {
+      bucket = 'incubator';
+      incubatorsTotal += low.includes('multi') ? 10 : 1;
+    } else if (isPenEgg) {
+      bucket = 'pen';
+    } else {
+      bucket = 'chest';
+    }
+
+    const containerLabel = formatContainerLabel(obj.mapObjectId, bucket);
+    const baseLabel = isGuildChest
+      ? 'Gedeeld (alle bases)'
+      : bidLower
+        ? baseLabelById.get(bidLower) ?? 'Base'
+        : 'Base';
+    const isPlayerOwned = isGuildChest || hasKnownBase || isIncubator;
+
+    for (const tcid of obj.itemContainerIds) {
+      containerMeta.set(tcid.toLowerCase(), {
+        bucket,
+        containerLabel,
+        baseLabel,
+        isPlayerOwned,
+      });
+    }
+  }
+
+  // 4. Egg index from DynamicItemSaveData (100% spoiler-free!)
+  const bredSpeciesByEggId = new Map<string, string>();
+  const wildEggIds = new Set<string>();
+  for (const egg of streamedEggs ?? []) {
+    const lid = egg.localId.toLowerCase();
+    if (egg.isWild || !egg.speciesId) {
+      wildEggIds.add(lid);
+    } else {
+      const sp = resolveSpecies(egg.speciesId);
+      bredSpeciesByEggId.set(lid, sp.id);
+    }
+  }
+
+  const eggsBySpecies: EggsBySpeciesMap = {};
+  const bredLocMap = new Map<string, BredEggLocation>();
+  const wildLocMap = new Map<string, WildEggLocation>();
+  const seenEggIds = new Set<string>();
+  const itemStock: Record<string, number> = {};
+  let incubatorsOccupied = 0;
+  let bredTotal = 0;
+  let wildTotal = 0;
+
+  for (const cont of streamedContainers ?? []) {
+    const meta = containerMeta.get(cont.containerId.toLowerCase());
+    const isOwned = Boolean(meta?.isPlayerOwned);
+
+    for (const sl of cont.slots) {
+      if (isOwned && RANCH_STOCK_ITEM_IDS.has(sl.staticId) && sl.count > 0) {
+        itemStock[sl.staticId] = (itemStock[sl.staticId] ?? 0) + sl.count;
+      }
+
+      const lid = sl.dynamicLocalId?.toLowerCase();
+      if (!lid || seenEggIds.has(lid)) continue;
+
+      if (bredSpeciesByEggId.has(lid)) {
+        seenEggIds.add(lid);
+        const speciesId = bredSpeciesByEggId.get(lid)!;
+        const bucket: EggBucket = meta?.bucket ?? 'chest';
+        const containerLabel = meta?.containerLabel ?? 'Kist';
+        const baseLabel = meta?.baseLabel ?? 'Base';
+
+        const counts: EggLocationCounts = eggsBySpecies[speciesId] ?? {
+          pen: 0,
+          incubator: 0,
+          chest: 0,
+          inventory: 0,
+          total: 0,
+        };
+        counts[bucket] += 1;
+        counts.total += 1;
+        eggsBySpecies[speciesId] = counts;
+        bredTotal += 1;
+        if (bucket === 'incubator') incubatorsOccupied += 1;
+
+        const key = `${speciesId}|${bucket}|${containerLabel}|${baseLabel}`;
+        const prev = bredLocMap.get(key);
+        if (prev) prev.count += 1;
+        else bredLocMap.set(key, { speciesId, bucket, containerLabel, baseLabel, count: 1 });
+      } else if (wildEggIds.has(lid) && isOwned && meta) {
+        // Count wild eggs ONLY inside player/base storage (never uncollected world eggs)
+        seenEggIds.add(lid);
+        wildTotal += 1;
+        if (meta.bucket === 'incubator') incubatorsOccupied += 1;
+        const key = `${meta.bucket}|${meta.containerLabel}|${meta.baseLabel}`;
+        const prev = wildLocMap.get(key);
+        if (prev) prev.count += 1;
+        else {
+          wildLocMap.set(key, {
+            bucket: meta.bucket,
+            containerLabel: meta.containerLabel,
+            baseLabel: meta.baseLabel,
+            count: 1,
+          });
+        }
+      }
+    }
+  }
+
+  const bucketRank: Record<EggBucket, number> = { pen: 0, incubator: 1, chest: 2, inventory: 3 };
+  const bredLocations = Array.from(bredLocMap.values()).sort(
+    (a, b) =>
+      a.speciesId.localeCompare(b.speciesId) ||
+      bucketRank[a.bucket] - bucketRank[b.bucket] ||
+      b.count - a.count ||
+      a.containerLabel.localeCompare(b.containerLabel),
+  );
+  const wildLocations = Array.from(wildLocMap.values()).sort(
+    (a, b) =>
+      bucketRank[a.bucket] - bucketRank[b.bucket] ||
+      b.count - a.count ||
+      a.containerLabel.localeCompare(b.containerLabel),
+  );
+
+  // 5. Ranch Passive Income Overview per base
+  const activeRanchByBase = new Map<string, ActiveRanchPalSnapshot[]>();
+  for (const pal of pals) {
+    if (pal.location.type !== 'base' || !pal.location.baseId) continue;
+    const sp = resolveSpecies(pal.speciesId);
+    const farmingLv = sp.workSuitabilities.farming ?? 0;
+    if (farmingLv <= 0) continue;
+
+    const offSet = new Set<WorkType>(pal.disabledWorks ?? []);
+    const farmingDisabled = offSet.has('farming');
+    const distractingWorksEnabled = (Object.keys(sp.workSuitabilities) as WorkType[]).filter(
+      (wt) => wt !== 'farming' && (sp.workSuitabilities[wt] ?? 0) > 0 && !offSet.has(wt),
+    );
+
+    const bKey = pal.location.baseId.toLowerCase();
+    const list = activeRanchByBase.get(bKey) ?? [];
+    list.push({
+      instanceId: pal.instanceId,
+      speciesId: sp.id,
+      level: pal.level,
+      condenseRank: pal.condenseRank,
+      passives: pal.passives,
+      farmingLevel: farmingLv,
+      farmingDisabled,
+      distractingWorksEnabled,
+    });
+    activeRanchByBase.set(bKey, list);
+  }
+
+  let totalRanches = 0;
+  const ranchBases: RanchBaseSnapshot[] = baseCamps.map((camp) => {
+    const rcount = camp.detectedRanches ?? 0;
+    totalRanches += rcount;
+    const activeRanchPals = (activeRanchByBase.get(camp.baseId.toLowerCase()) ?? []).sort(
+      (a, b) =>
+        b.farmingLevel - a.farmingLevel ||
+        b.condenseRank - a.condenseRank ||
+        b.level - a.level ||
+        a.speciesId.localeCompare(b.speciesId),
+    );
+    return {
+      baseId: camp.baseId,
+      baseLabel: formatBaseDisplayLabel(camp),
+      ranchCount: rcount,
+      ranchSlots: rcount * 4,
+      activeRanchPals,
+    };
+  });
+  ranchBases.sort(
+    (a, b) =>
+      b.ranchCount - a.ranchCount ||
+      b.activeRanchPals.length - a.activeRanchPals.length ||
+      a.baseLabel.localeCompare(b.baseLabel),
+  );
+
+  return {
+    eggsBySpecies,
+    eggOverview: {
+      incubatorsTotal,
+      incubatorsOccupied,
+      bredTotal,
+      bredLocations,
+      wildEggs: {
+        total: wildTotal,
+        byLocation: wildLocations,
+      },
+    },
+    ranchOverview: {
+      totalRanches,
+      totalRanchSlots: totalRanches * 4,
+      bases: ranchBases,
+      itemStock,
+    },
   };
 }
 

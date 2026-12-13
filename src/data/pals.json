@@ -57,8 +57,7 @@
     "transportSpeed": 212,
     "ranchDrops": [
       "Egg"
-    ],
-    "selfOnlyBreed": true
+    ]
   },
   {
     "id": "Carbunclo",
@@ -687,7 +686,7 @@
     "maleProbability": 50,
     "transportSpeed": 317,
     "ranchDrops": [
-      "Gold Coin"
+      "Ice Organ"
     ],
     "selfOnlyBreed": true
   },
@@ -3299,7 +3298,8 @@
     "transportSpeed": 400,
     "auraEffect": "SAN drain -15% aura",
     "ranchDrops": [
-      "Mushroom"
+      "Mushroom",
+      "Cavern Mushroom"
     ]
   },
   {
@@ -5310,7 +5310,8 @@
     "combiRank": 20,
     "indexOrder": 546,
     "maleProbability": 50,
-    "transportSpeed": 3000
+    "transportSpeed": 3000,
+    "selfOnlyBreed": true
   },
   {
     "id": "WorldTreeDragon",
@@ -5324,6 +5325,7 @@
     "combiRank": 10,
     "indexOrder": 724,
     "maleProbability": 50,
-    "transportSpeed": 400
+    "transportSpeed": 400,
+    "selfOnlyBreed": true
   }
 ]

@@ -105,6 +105,12 @@ export interface PalLocation {
   label: string; // e.g. 'P.4 · S.12' or 'Base 1 · S.3'
 }
 
+export interface PalIvs {
+  hp: number;      // 0..100 (Talent_HP)
+  attack: number;  // 0..100 (Talent_Shot)
+  defense: number; // 0..100 (Talent_Defense)
+}
+
 export interface ParsedPal {
   instanceId: string;         // Stable UE GUID across re-uploads
   speciesId: string;          // Raw UE CharacterID (BOSS_ stripped)
@@ -116,6 +122,8 @@ export interface ParsedPal {
   condenseRank: number;       // 0..4 stars (converted from UE Rank 1..5)
   workSpeedSoulRank: number;  // 0..20 Pal Soul craft speed rank (0%..+60%)
   passives: string[];         // Array of passive IDs (0..4)
+  ivs?: PalIvs;               // Individual Values (0..100) from Talent_HP/Shot/Defense
+  disabledWorks?: WorkType[]; // Monitoring Stand OffWorkSuitabilityList
   appliedBooks: Partial<Record<WorkType, number>>; // GotWorkSuitabilityAddRankList
   ownerPlayerUid?: string;
   ownerPlayerName?: string;
@@ -148,9 +156,78 @@ export interface ParsedBaseCamp {
   workerContainerId?: string;
   workerInstanceIds: string[];
   detectedBreedingPens: number;
+  detectedRanches?: number;
   baseCampLevel?: number;
   coordinates?: { x: number; y: number; z: number };
   mapCoords?: { x: number; y: number };
+}
+
+// ---------------------------------------------------------------------------
+// Spoiler-Free Egg Overview & Ranch Passive Income Snapshot Types
+// ---------------------------------------------------------------------------
+
+export type EggBucket = 'pen' | 'incubator' | 'chest' | 'inventory';
+
+export interface EggLocationCounts {
+  pen: number;
+  incubator: number;
+  chest: number;
+  inventory: number;
+  total: number;
+}
+
+export type EggsBySpeciesMap = Record<string, EggLocationCounts>;
+
+export interface BredEggLocation {
+  speciesId: string;
+  bucket: EggBucket;
+  containerLabel: string;
+  baseLabel: string;
+  count: number;
+}
+
+export interface WildEggLocation {
+  bucket: EggBucket;
+  containerLabel: string;
+  baseLabel: string;
+  count: number;
+}
+
+export interface EggOverview {
+  incubatorsTotal: number;
+  incubatorsOccupied: number;
+  bredTotal: number;
+  bredLocations: BredEggLocation[];
+  wildEggs: {
+    total: number;
+    byLocation: WildEggLocation[];
+  };
+}
+
+export interface ActiveRanchPalSnapshot {
+  instanceId: string;
+  speciesId: string;
+  level: number;
+  condenseRank: number; // 0..4 stars
+  passives: string[];
+  farmingLevel: number;
+  farmingDisabled: boolean;
+  distractingWorksEnabled: WorkType[];
+}
+
+export interface RanchBaseSnapshot {
+  baseId: string;
+  baseLabel: string;
+  ranchCount: number;
+  ranchSlots: number;
+  activeRanchPals: ActiveRanchPalSnapshot[];
+}
+
+export interface RanchOverview {
+  totalRanches: number;
+  totalRanchSlots: number;
+  bases: RanchBaseSnapshot[];
+  itemStock: Record<string, number>;
 }
 
 export interface SaveSnapshot {
@@ -164,6 +241,9 @@ export interface SaveSnapshot {
   guilds: ParsedGuild[];
   bases: ParsedBaseCamp[];
   pals: ParsedPal[];
+  eggsBySpecies?: EggsBySpeciesMap;
+  eggOverview?: EggOverview;
+  ranchOverview?: RanchOverview;
   warnings: string[];
 }
 
@@ -428,4 +508,85 @@ export interface ParserProgressEvent {
   stage: 'reading' | 'decompressing' | 'scanning_gvas' | 'linking_containers' | 'done' | 'error';
   progressPct: number;
   message: string;
+}
+
+// ---------------------------------------------------------------------------
+// Active Breeding Pens (Multi-Pen Focus Tracker)
+// ---------------------------------------------------------------------------
+
+export type DesiredGender = 'any' | 'Male' | 'Female';
+
+export interface ActiveBreedingPenStep {
+  parentASpeciesId: string;
+  parentBSpeciesId: string;
+  childSpeciesId: string;
+  parentAInstanceId?: string;
+  parentBInstanceId?: string;
+  parentACoord?: string;
+  parentBCoord?: string;
+  isUniqueCombo?: boolean;
+  needsPalReverser?: boolean;
+}
+
+export interface ActiveBreedingPen {
+  id: string;
+  createdAt: string;
+  label?: string;
+  finalTargetSpeciesId: string;
+  steps: ActiveBreedingPenStep[];
+  currentStepIndex: number; // 0 for 1-step or Step 1 of 2-step, 1 for Step 2
+  targetEggCount: number; // 1..999 (Condense presets: 1, 4, 20, 52, 116)
+  desiredGender: DesiredGender;
+  desiredPassives: string[]; // Canonical passive IDs
+  baselineInstanceIds: string[]; // Existing child species instanceIds when started/reset
+  notes?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Feedback Hub & Copy-to-Prompt Types (100% Client-Side, IndexedDB-backed)
+// ---------------------------------------------------------------------------
+
+export type FeedbackPage =
+  | 'Base Command → Bases & Werkers'
+  | 'Base Command → Ranch & Inkomen'
+  | 'Base Command → Mounts'
+  | 'Breeding → Easy Upgrade'
+  | 'Breeding → Breeding Explorer'
+  | 'Breeding → Actieve Pennen'
+  | 'Eieren Overzicht'
+  | 'Trait Vault & Palbox'
+  | 'Save & Sync'
+  | 'Algemeen / Hele app';
+
+export type FeedbackCategory = 'Bug' | 'Idee' | 'Verbetering' | 'UI / Design';
+
+export type FeedbackStatus = 'open' | 'in_progress' | 'done';
+
+export interface FeedbackContextSnapshot {
+  screen: FeedbackPage;
+  selectedBaseName?: string;
+  activeSpeciesName?: string;
+  totalPals: number;
+  totalBases: number;
+  totalEggs: number;
+  nightMode247: boolean;
+  surgeryEnabled: boolean;
+  theme: 'dark' | 'light';
+  viewport: string;
+  saveSource: string;
+}
+
+export interface FeedbackItem {
+  id: string;
+  createdAt: string;
+  updatedAt?: string;
+  page: FeedbackPage;
+  category: FeedbackCategory;
+  title: string;
+  description: string;
+  status: FeedbackStatus;
+  context?: FeedbackContextSnapshot;
+  screenshotDataUrl?: string;
+  screenshotName?: string;
+  screenshotSizeKb?: number;
 }

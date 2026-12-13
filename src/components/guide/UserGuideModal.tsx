@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {
   BookOpen,
   Compass,
+  Egg,
   FlaskConical,
   LayoutGrid,
   Sparkles,
@@ -35,6 +36,7 @@ const SECTION_ICONS: Record<GuideSectionId, React.ComponentType<{ className?: st
   base_command: Compass,
   global_rules: Wrench,
   easy_upgrade: FlaskConical,
+  eggs: Egg,
   trait_vault: LayoutGrid,
   legend: Sparkles,
 };
@@ -138,7 +140,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                     onClick={() => selectSection(sec.id)}
                     className={`min-h-9 px-3 rounded-lg border text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer ${
                       isAct
-                        ? 'border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] font-semibold'
+                        ? 'border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium-text)] font-semibold'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                     }`}
                   >
@@ -176,7 +178,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                     onClick={() => selectSection(sec.id)}
                     className={`w-full min-h-10 px-2.5 py-2 rounded-lg border text-left text-xs font-medium flex items-center gap-2 cursor-pointer ${
                       isAct
-                        ? 'border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium)] font-semibold'
+                        ? 'border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium-text)] font-semibold'
                         : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -189,7 +191,12 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             </aside>
 
             {/* Main Scrollable Chapter Content */}
-            <div ref={contentRef} className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
+            <div
+              ref={contentRef}
+              tabIndex={0}
+              aria-label="Inhoud handleiding"
+              className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5 focus:outline-none"
+            >
               {/* Chapter Title & Intro */}
               <div className="space-y-1.5">
                 <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--sem-paldium)]">
@@ -221,7 +228,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                             style={{
                               backgroundColor: 'var(--sem-paldium-soft)',
                               borderColor: 'var(--sem-paldium-border)',
-                              color: 'var(--sem-paldium)',
+                              color: 'var(--sem-paldium-text)',
                             }}
                           >
                             {card.badge}

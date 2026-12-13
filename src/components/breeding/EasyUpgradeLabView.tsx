@@ -12,6 +12,7 @@ import {
   Egg,
   MapPin,
   Moon,
+  Pin,
   RefreshCw,
   SlidersHorizontal,
   Sparkles,
@@ -33,6 +34,7 @@ import { CoordPill, TraitPill } from '../common/TraitPill';
 import { PalAvatar } from '../common/PalAvatar';
 import { ElementBadge, WorkIcon } from '../common/PalworldIcons';
 import { CatchZoneSelectorModal } from './CatchZoneSelectorModal';
+import { createPenFromUpgradeOpportunity } from '../../engines/activePens';
 import type {
   CatchSourceInfo,
   EasyUpgradeOpportunity,
@@ -659,6 +661,9 @@ const UpgradeInspectorBody: React.FC<{
   activeOpp: EasyUpgradeOpportunity;
   compactMobileHeader?: boolean;
 }> = ({ activeOpp, compactMobileHeader = false }) => {
+  const addActivePen = useAppStore((s) => s.addActivePen);
+  const openActivePen = useAppStore((s) => s.openActivePen);
+  const snapshotPals = useAppStore((s) => s.snapshot?.pals ?? []);
   const targetSp = resolveSpecies(activeOpp.targetSpeciesId);
   const targetHasNocturnal = activeOpp.targetTraits.some((tid) => resolvePassive(tid).isNocturnal);
   const targetUptimeLabel = targetSp.isDark
@@ -977,8 +982,32 @@ const UpgradeInspectorBody: React.FC<{
 
     {/* EXECUTION PIPELINE */}
     <div className="space-y-3">
-      <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-        Execution Pipeline
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+          Execution Pipeline
+        </div>
+        {activeOpp.steps.length > 0 && (
+          <button
+            type="button"
+            data-testid="upgrade-pin-to-pen-btn"
+            onClick={() => {
+              const pen = createPenFromUpgradeOpportunity(activeOpp, snapshotPals);
+              if (pen) {
+                addActivePen(pen);
+                openActivePen(pen.id);
+              }
+            }}
+            className="min-h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            style={{
+              backgroundColor: 'var(--sem-accent)',
+              borderColor: 'var(--sem-accent)',
+              color: 'var(--sem-accent-fg)',
+            }}
+          >
+            <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Zet in Pen</span>
+          </button>
+        )}
       </div>
 
       {/* Instant Surgery Box */}
