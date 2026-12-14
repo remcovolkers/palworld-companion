@@ -51,29 +51,46 @@ export function useDerivedCompanionData() {
     const guildId = selectedPlayer?.guildId;
 
     const playerGuildBaseIds = new Set<string>();
+    const guildMemberUids = new Set<string>();
     if (guildId) {
       for (const g of snapshot.guilds) {
         if (g.guildId === guildId) {
           for (const bid of g.baseIds) playerGuildBaseIds.add(bid);
+          for (const uid of g.playerUids) guildMemberUids.add(uid);
         }
       }
       for (const b of snapshot.bases) {
         if (b.guildId === guildId) playerGuildBaseIds.add(b.baseId);
       }
+      for (const pl of snapshot.players) {
+        if (pl.guildId === guildId) guildMemberUids.add(pl.playerUid);
+      }
     }
+
+    const belongsToSelectedGuild = (pal: ParsedPal): boolean =>
+      Boolean(
+        guildId &&
+          (pal.guildId === guildId ||
+            (pal.ownerPlayerUid && guildMemberUids.has(pal.ownerPlayerUid)) ||
+            (pal.location.baseId && playerGuildBaseIds.has(pal.location.baseId))),
+      );
 
     return snapshot.pals.filter((pal) => {
       if (pal.ownerPlayerUid === selectedPlayerUid) return true;
       if (pal.location.type === 'global_palbox') return true;
       if (pal.location.type === 'dps') {
-        if (!pal.ownerPlayerUid) return true;
-        if (includeGuildPals && guildId && pal.guildId === guildId) return true;
+        if (!pal.ownerPlayerUid && !pal.guildId) return true;
+        if (includeGuildPals && belongsToSelectedGuild(pal)) return true;
         return false;
       }
-      if (pal.location.type === 'base' && pal.location.baseId && playerGuildBaseIds.has(pal.location.baseId)) {
+      if (
+        (pal.location.type === 'base' || pal.location.type === 'viewing_cage') &&
+        pal.location.baseId &&
+        playerGuildBaseIds.has(pal.location.baseId)
+      ) {
         return true;
       }
-      if (includeGuildPals && guildId && pal.guildId === guildId) return true;
+      if (includeGuildPals && belongsToSelectedGuild(pal)) return true;
       return false;
     });
   }, [snapshot, selectedPlayerUid, includeGuildPals]);

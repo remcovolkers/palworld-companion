@@ -994,4 +994,103 @@ describe('Global Multi-Base Allocator (baseOptimizer.ts)', () => {
     expect(sanitized[0]!.roles).toEqual([]);
     expect(sanitized[0]!.freeWorkerRequirements).toEqual({ 'w-a': ['mining', 'kindling'] });
   });
+
+  it('recommends direct same-species Palbox upgrades for "Blijft hier" Ranch Pals while blocking cross-species swaps and cross-base theft', () => {
+    const activeMozz: ParsedPal = {
+      instanceId: 'ranch-mozz-base4',
+      speciesId: 'CowPal',
+      gender: 'Female',
+      level: 25,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'save-b4', baseName: 'Base 4', slot: 1, label: 'Base 4 · S.01' },
+    };
+    const strongerPalboxMozz: ParsedPal = {
+      ...activeMozz,
+      instanceId: 'box-mozz-strong',
+      condenseRank: 2,
+      passives: ['CraftSpeed_up3', 'CraftSpeed_up2', 'Nocturnal'],
+      location: { type: 'palbox', page: 2, slot: 4, label: 'P.2 · S.04' },
+    };
+    const otherRanchSpecies: ParsedPal = {
+      ...activeMozz,
+      instanceId: 'box-depresso-strong',
+      speciesId: 'NegativeKoala',
+      condenseRank: 4,
+      passives: ['CraftSpeed_up3', 'CraftSpeed_up2'],
+      location: { type: 'palbox', page: 2, slot: 5, label: 'P.2 · S.05' },
+    };
+    const base4 = createBaseFromTemplate('custom', 2, 'cfg-b4', 'save-b4');
+    const prio1Base = createBaseFromTemplate('farm_breed_ranch', 1, 'cfg-b1', 'save-b1');
+
+    // Protect activeMozz ("Blijft hier") WITHOUT even clicking a skill chip:
+    // 1) Base 1 must NOT steal activeMozz (it can claim box-mozz-strong if Base 1 needs a Milk CowPal, so test isolated base4 first)
+    const isolatedOpt = optimizeMultiBase(
+      [base4],
+      [activeMozz, strongerPalboxMozz, otherRanchSpecies],
+      { nightMode247: true, excludePartyPals: true, protectedPalIds: new Set(['ranch-mozz-base4']) },
+    );
+    const fw = isolatedOpt.bases[0]!.freeActiveWorkers[0]!;
+    expect(fw.isProtected).toBe(true);
+    expect(fw.inferredRole).toBe('farming');
+    expect(fw.recommendedReplacement?.instanceId).toBe('box-mozz-strong');
+    expect(fw.isSameSpeciesSwap).toBe(true);
+    expect(isolatedOpt.bases[0]!.swaps).toHaveLength(1);
+    expect(isolatedOpt.bases[0]!.swaps[0]!.isSameSpeciesUpgrade).toBe(true);
+    expect(isolatedOpt.bases[0]!.swaps[0]!.roleLabel).toContain('Milk');
+    expect(isolatedOpt.bases[0]!.swaps[0]!.roleLabel).toContain('Blijft hier');
+
+    // 2) Cross-species Palbox candidate alone must NEVER replace a "Blijft hier" Pal
+    const crossSpeciesOnlyOpt = optimizeMultiBase(
+      [base4],
+      [activeMozz, otherRanchSpecies],
+      { nightMode247: true, excludePartyPals: true, protectedPalIds: new Set(['ranch-mozz-base4']) },
+    );
+    expect(crossSpeciesOnlyOpt.bases[0]!.freeActiveWorkers[0]!.recommendedReplacement).toBeUndefined();
+    expect(crossSpeciesOnlyOpt.bases[0]!.swaps).toHaveLength(0);
+
+    // 3) Higher-priority Base 1 can NEVER steal protected activeMozz
+    const crossBaseOpt = optimizeMultiBase(
+      [prio1Base, base4],
+      [activeMozz],
+      { nightMode247: true, excludePartyPals: true, protectedPalIds: new Set(['ranch-mozz-base4']) },
+    );
+    const b4Res = crossBaseOpt.bases.find((b) => b.baseId === 'cfg-b4')!;
+    expect(b4Res.freeActiveWorkers[0]!.claimedByBaseId).toBeUndefined();
+    expect(crossBaseOpt.assignedPalIds['ranch-mozz-base4']).toBeUndefined();
+  });
+
+  it('supports SAN Aura & Breeding Pen as free worker reasons and 1-click template/free-manage store conversions', () => {
+    const store = useAppStore.getState();
+    const baseId = store.addBaseFromTemplate('mining');
+    expect(useAppStore.getState().bases.find((b) => b.id === baseId)!.roles.length).toBeGreaterThan(0);
+
+    // Apply custom mode (Zelf instellen) on existing template base
+    store.applyTemplateToBase(baseId, 'custom');
+    expect(useAppStore.getState().bases.find((b) => b.id === baseId)!.roles).toEqual([]);
+    expect(useAppStore.getState().bases.find((b) => b.id === baseId)!.template).toBe('custom');
+
+    // Toggle work skill, then breeding_pen (exclusive), then aura_support (clears breeding_pen)
+    store.toggleFreeWorkerRequirement(baseId, 'pal-x', 'mining');
+    store.toggleFreeWorkerRequirement(baseId, 'pal-x', 'breeding_pen');
+    expect(useAppStore.getState().bases.find((b) => b.id === baseId)!.freeWorkerRequirements?.['pal-x']).toEqual([
+      'breeding_pen',
+    ]);
+    store.toggleFreeWorkerRequirement(baseId, 'pal-x', 'aura_support');
+    expect(useAppStore.getState().bases.find((b) => b.id === baseId)!.freeWorkerRequirements?.['pal-x']).toEqual([
+      'aura_support',
+    ]);
+
+    // Apply optional template back, then convertAllBasesToFreeManage
+    store.applyTemplateToBase(baseId, 'farm_breed_ranch');
+    expect(useAppStore.getState().bases.find((b) => b.id === baseId)!.roles.length).toBeGreaterThan(0);
+    store.convertAllBasesToFreeManage();
+    expect(useAppStore.getState().bases.every((b) => b.roles.length === 0 && b.template === 'custom')).toBe(true);
+
+    store.removeBase(baseId);
+  });
 });

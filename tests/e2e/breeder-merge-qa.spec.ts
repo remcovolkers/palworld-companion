@@ -99,7 +99,14 @@ test.describe('Breeder Merge QA — Eggs, Ranch & Inkomen, Mounts, Explorer, Act
       await expect(page.locator('[data-testid="desktop-nav"] button')).toHaveCount(5);
     }
 
-    // 1. Base Command -> Ranch & Inkomen sub-tab
+    // 1. Base Command -> Wereldregels popover + contextual help + Ranch & Inkomen sub-tab
+    await page.getByTestId('world-rules-trigger').click();
+    await expect(page.getByTestId('world-rules-popover')).toBeVisible();
+    await expect(page.getByTestId('toggle-night-247')).toBeVisible();
+    await expect(page.getByTestId('toggle-surgery-global')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('world-rules-popover')).toHaveCount(0);
+
     await page.getByTestId('base-subtab-ranch').click();
     await expect(page.getByTestId('ranch-income-view')).toBeVisible();
     await expect(page.getByTestId('ranch-kpi-essential')).toBeVisible();
@@ -151,16 +158,18 @@ test.describe('Breeder Merge QA — Eggs, Ranch & Inkomen, Mounts, Explorer, Act
     await expect(page.getByTestId('explorer-pair-pin-btn')).toBeVisible();
     await page.getByTestId('explorer-pair-pin-btn').click();
 
-    // 5. Active Pens View (auto-opened after pinning!)
+    // 5. Active Pens View (auto-opened after pinning!) — open progressive-disclosure goal editor to pick 20 (2★)
     await expect(page.getByTestId('active-pens-view')).toBeVisible();
     await expect(page.getByTestId('active-pen-detail')).toBeVisible();
+    await page.getByTestId('pen-goal-toggle').click();
     await page.getByTestId('pen-goal-preset-20').click();
+    await page.getByTestId('pen-goal-toggle').click();
     await expect(page.getByTestId('active-pens-total-cakes')).toContainText('20 Cakes');
     await assertNoOverflowAndScroll(page, `${testInfo.project.name} active-pens`);
     await assertAxeClean(page, `${testInfo.project.name} active-pens`);
     await page.screenshot({ path: path.join(shotDir, '05-active-pens-dark.png'), fullPage: false });
 
-    // 6. Trait Vault (IV Badges + Sort by IV + Egg Badges)
+    // 6. Trait Vault (Calm 3-layer cards + Pal-Detail Drawer + Sort by IV)
     await navTo(page, 'palbox', isMobile);
     await expect(page.getByTestId('trait-vault-view')).toBeVisible();
     await expect(page.locator('[data-testid^="pal-iv-badge-"]').first()).toBeVisible();
@@ -168,6 +177,11 @@ test.describe('Breeder Merge QA — Eggs, Ranch & Inkomen, Mounts, Explorer, Act
     await assertNoOverflowAndScroll(page, `${testInfo.project.name} trait-vault`);
     await assertAxeClean(page, `${testInfo.project.name} trait-vault`);
     await page.screenshot({ path: path.join(shotDir, '06-trait-vault-ivs-dark.png'), fullPage: false });
+    await page.getByRole('button', { name: /Bekijk details van/i }).first().click();
+    await expect(page.getByTestId('pal-detail-drawer')).toBeVisible();
+    await assertAxeClean(page, `${testInfo.project.name} trait-vault-drawer`);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('pal-detail-drawer')).toHaveCount(0);
 
     // 7. Save & Sync (1-Click Folder Sync Panel)
     await navTo(page, 'save_sync', isMobile);
@@ -236,8 +250,9 @@ test.describe('Breeder Merge QA — Eggs, Ranch & Inkomen, Mounts, Explorer, Act
     await page.getByTestId('base-subtab-ranch').click();
     await expect(page.getByTestId('ranch-income-view')).toBeVisible();
 
-    // Open Quick Feedback Composer ('F' shortcut on desktop, 💬 trigger button on mobile)
+    // Open Quick Feedback Composer ('F' shortcut on desktop, Hamburger Menu -> Feedback geven on mobile)
     if (isMobile) {
+      await page.getByTestId('hamburger-menu-trigger').click();
       await page.getByTestId('quick-feedback-trigger').click();
     } else {
       await page.keyboard.press('f');

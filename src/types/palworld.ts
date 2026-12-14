@@ -14,6 +14,8 @@ export type WorkType =
 
 export type BaseRoleType = WorkType | 'breeding_pen' | 'ranch_specific' | 'aura_support';
 
+export type FreeWorkerReason = WorkType | 'aura_support' | 'breeding_pen';
+
 export type PalElement =
   | 'Neutral'
   | 'Fire'
@@ -234,6 +236,8 @@ export interface SaveSnapshot {
   version: number;
   sourceType: 'level_sav' | 'world_zip' | 'global_palbox' | 'json_import' | 'demo';
   fileName: string;
+  worldName?: string;    // In-game world name extracted from LevelMeta.sav when available
+  worldDirName?: string; // Folder identifier e.g. 'F4E29A1B7C8D405391A6B3E8C2D70419'
   importedAt: string; // ISO timestamp
   compressionDetected?: string; // e.g. 'PlZ (zlib)', 'PlM (Oodle)', 'Demo'
   isDedicatedServer: boolean;
@@ -245,6 +249,43 @@ export interface SaveSnapshot {
   eggOverview?: EggOverview;
   ranchOverview?: RanchOverview;
   warnings: string[];
+}
+
+export interface WorldProfileMeta {
+  id: string;
+  name: string;
+  customName?: boolean; // True once user manually renamed the profile
+  worldDirName?: string;
+  sourceType: SaveSnapshot['sourceType'];
+  fileName: string;
+  palCount: number;
+  baseCount: number;
+  eggCount: number;
+  importedAt: string;
+  lastSyncedAt: number | null;
+  lastSaveFileModifiedAt: number | null;
+  linkedFolderName?: string | null;
+  linkedSubDirName?: string | null;
+  isDemo?: boolean;
+}
+
+export interface WorldProfileConfig {
+  bases: BaseConfig[];
+  selectedBaseId: string | null;
+  activePens: ActiveBreedingPen[];
+  selectedActivePenId: string | null;
+  comfortableZoneIds: string[];
+  selectedPlayerUid: string | null;
+  includeGuildPals: boolean;
+  excludePartyPals: boolean;
+  protectedPalIds: string[];
+  nightMode247: boolean;
+  surgery: SurgeryConfig;
+  upgradeGoalProfile: UpgradeGoalPreference;
+  pinnedUpgradeIds: string[];
+  appliedSwapIds: string[];
+  checkedSwapIds: string[];
+  autoSyncEnabled: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -283,7 +324,7 @@ export interface BaseConfig {
   priority: number;          // 1 = highest priority in global allocation
   roles: BaseRoleSlotConfig[];
   defaultWorkTraits?: string[]; // Optional base-wide desired traits for work/production roles
-  freeWorkerRequirements?: Record<string, WorkType[]>; // Per-Pal required WorkTypes in Vrij beheer (keyed by palInstanceId)
+  freeWorkerRequirements?: Record<string, FreeWorkerReason[]>; // Per-Pal explicit reasons in Vrij beheer (keyed by palInstanceId)
   needsCapacitySync?: boolean; // Transient flag from v1->v2 migration for legacy placeholder bases
 }
 
@@ -344,6 +385,7 @@ export interface SwapActionItem {
   gainLabel?: string;
   reasonLine: string; // e.g. 'Mining Lv 3 → Lv 5 · 24/7 Dark'
   sourceCoord: string; // e.g. 'P.4 · S.12'
+  isSameSpeciesUpgrade?: boolean; // True when a "Blijft hier" Pal has a stronger same-species upgrade in Palbox
 }
 
 export interface FreeBaseWorker {
@@ -353,13 +395,17 @@ export interface FreeBaseWorker {
   desiredTraits?: string[];
   allSuitabilities: Array<{ workType: WorkType; effectiveLevel: number }>;
   topSuitabilities: Array<{ workType: WorkType; effectiveLevel: number }>;
-  requiredWorkTypes: WorkType[]; // User-selected required WorkTypes for targeted swaps & upgrades
+  requiredReasons: FreeWorkerReason[]; // All user-selected reasons (WorkTypes + aura_support / breeding_pen)
+  requiredWorkTypes: WorkType[]; // Filtered WorkTypes from requiredReasons (for multi-skill evaluation)
+  hasExplicitReason: boolean; // True once user indicated why this Pal is deployed here
+  availableExtraReasons: Array<'aura_support' | 'breeding_pen'>;
   isProtected: boolean;
   claimedByBaseId?: string;
   claimedByBaseName?: string;
-  // Optional direct swap suggestion when requiredWorkTypes.length > 0 and a stronger compatible Pal is free
+  // Optional direct swap suggestion when requiredReasons or "Blijft hier" same-species upgrade finds a stronger Pal
   recommendedReplacement?: ParsedPal;
   recommendedScore?: ScoreBreakdown;
+  isSameSpeciesSwap?: boolean;
   swapId?: string;
   swapGainPct?: number;
   swapGainLabel?: string;
@@ -524,6 +570,8 @@ export interface ActiveBreedingPenStep {
   parentBInstanceId?: string;
   parentACoord?: string;
   parentBCoord?: string;
+  targetPassives?: string[]; // Step-specific canonical passive IDs (e.g. Step 1 subset vs Step 2 full target)
+  neededChildGender?: DesiredGender; // Step-specific needed child gender (e.g. opposite of Step 2 partner)
   isUniqueCombo?: boolean;
   needsPalReverser?: boolean;
 }

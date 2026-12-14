@@ -962,4 +962,98 @@ describe('Palworld Binary .sav Decompressor & Selective Skip-Parser', () => {
     expect(decoded!.ivs).toEqual({ hp: 92, attack: 88, defense: 76 });
     expect(decoded!.disabledWorks).toEqual(['farming', 'transporting']);
   });
+
+  it('parses real Palworld Dimensional Pal Storage (*_dps.sav) SaveParameterArray with inline SaveParameter structs & skips empty slots', async () => {
+    const buildSaveParamEntry = (species: string | null, talentHp?: number): Uint8Array => {
+      const spBody = new BinWriter();
+      if (species) {
+        const cid = new BinWriter();
+        cid.writeFString(species);
+        const cidBuf = cid.toBytes();
+        spBody.writeFString('CharacterID');
+        spBody.writeFString('NameProperty');
+        spBody.writeUint64(cidBuf.length);
+        spBody.writeUint8(0);
+        spBody.writeBytes(cidBuf);
+
+        if (talentHp !== undefined) {
+          const hp = new BinWriter();
+          hp.writeInt32(talentHp);
+          const hpBuf = hp.toBytes();
+          spBody.writeFString('Talent_HP');
+          spBody.writeFString('IntProperty');
+          spBody.writeUint64(hpBuf.length);
+          spBody.writeUint8(0);
+          spBody.writeBytes(hpBuf);
+        }
+      }
+      spBody.writeFString('None');
+      const spBytes = spBody.toBytes();
+
+      const slotStruct = new BinWriter();
+      slotStruct.writeFString('SaveParameter');
+      slotStruct.writeFString('StructProperty');
+      slotStruct.writeUint64(spBytes.length);
+      slotStruct.writeFString('PalIndividualCharacterSaveParameter');
+      slotStruct.writeGuid([0, 0, 0, 0]);
+      slotStruct.writeUint8(0);
+      slotStruct.writeBytes(spBytes);
+      slotStruct.writeFString('None');
+      return slotStruct.toBytes();
+    };
+
+    const emptySlot = buildSaveParamEntry(null);
+    const filledSlot = buildSaveParamEntry('BlueDragon', 94); // Azurobe in slot index 1 (P.1 · S.02)
+    const body = new BinWriter();
+    body.writeBytes(emptySlot);
+    body.writeBytes(filledSlot);
+    const bodyBytes = body.toBytes();
+
+    const arr = new BinWriter();
+    arr.writeUint32(2);
+    arr.writeFString('SaveParameterArray');
+    arr.writeFString('StructProperty');
+    arr.writeUint64(bodyBytes.length);
+    arr.writeFString('PalDimensionPalStorageSaveParameter');
+    arr.writeGuid([0, 0, 0, 0]);
+    arr.writeUint8(0);
+    arr.writeBytes(bodyBytes);
+    const arrBytes = arr.toBytes();
+
+    const root = new BinWriter();
+    root.writeAscii('GVAS');
+    root.writeInt32(3);
+    root.writeInt32(522);
+    root.writeInt32(1008);
+    root.writeUint16(5);
+    root.writeUint16(1);
+    root.writeUint16(1);
+    root.writeUint32(0);
+    root.writeFString('++UE5');
+    root.writeInt32(3);
+    root.writeInt32(0);
+    root.writeFString('/Script/Pal.PalDimensionStorageSaveGame');
+    root.writeFString('SaveParameterArray');
+    root.writeFString('ArrayProperty');
+    root.writeUint64(arrBytes.length);
+    root.writeFString('StructProperty');
+    root.writeUint8(0);
+    root.writeBytes(arrBytes);
+    root.writeFString('None');
+
+    const dpsSav = wrapPlZ(root.toBytes(), false);
+    const levelSav = wrapPlZ(buildSyntheticLevelGvas(), false);
+
+    const snap = await parseSaveFiles([
+      { name: 'World/Level.sav', data: levelSav },
+      { name: 'World/Players/00000000000000000000000000000002_dps.sav', data: dpsSav },
+    ]);
+
+    const dpsPals = snap.pals.filter((p) => p.location.type === 'dps');
+    expect(dpsPals).toHaveLength(1);
+    expect(dpsPals[0]!.speciesId).toBe('BlueDragon');
+    expect(dpsPals[0]!.location.label).toBe('DPS P.1 · S.02');
+    expect(dpsPals[0]!.ivs?.hp).toBe(94);
+    expect(dpsPals[0]!.ownerPlayerUid).toBe('00000000-0000-0000-0000-000000000002');
+  });
 });

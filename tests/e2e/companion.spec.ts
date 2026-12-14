@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { zlibSync } from 'fflate';
 
 const SCREENSHOT_DIR = process.env.PW_SCREENSHOT_DIR || 'test-results/screenshots';
@@ -60,6 +61,30 @@ async function assertNoHorizontalOverflow(page: Page, context: string) {
 async function navigateTo(page: Page, tab: 'bases' | 'upgrade_lab' | 'palbox' | 'save_sync', isMobile: boolean) {
   const testId = isMobile ? `nav-mobile-${tab}` : `nav-desktop-${tab}`;
   await page.getByTestId(testId).click();
+}
+
+async function openBaseManageAction(page: Page, actionTestId: 'open-base-settings' | 'open-add-base-modal') {
+  await page.getByTestId('base-manage-menu-trigger').click();
+  await page.getByTestId(actionTestId).click();
+}
+
+async function selectUpgradeGoalProfile(page: Page, profile: 'achievable' | 'endgame') {
+  await page.getByTestId('mobile-lab-filters-toggle').click();
+  const btn = page.getByTestId(`goal-profile-${profile}`);
+  await btn.click();
+  await expect(btn).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+}
+
+async function setGlobalSurgery(page: Page, desired: boolean) {
+  await page.getByTestId('world-rules-trigger').click();
+  const toggle = page.getByTestId('toggle-surgery-global');
+  const current = (await toggle.getAttribute('aria-pressed')) === 'true';
+  if (current !== desired) {
+    await toggle.click();
+  }
+  await expect(toggle).toHaveAttribute('aria-pressed', desired ? 'true' : 'false');
+  await page.keyboard.press('Escape');
 }
 
 function buildMinimalPlZLevelSav(): Buffer {
@@ -257,8 +282,8 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     await expect(page.getByTestId('base-command-view')).toBeVisible();
     await expect(page.locator('[data-testid^="base-card-"]')).toHaveCount(3);
 
-    // Add a 4th Base via Template Modal
-    await page.getByTestId('open-add-base-modal').click();
+    // Add a 4th Base via Beheren menu -> Template Modal
+    await openBaseManageAction(page, 'open-add-base-modal');
     await expect(page.getByTestId('add-base-modal')).toBeVisible();
     await page.getByTestId('template-option-mining').click();
     await expect(page.locator('[data-testid^="base-card-"]')).toHaveCount(4);
@@ -305,15 +330,12 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
       await expect(page.getByTestId('applied-books-warning')).toBeVisible();
     }
 
-    // Verify Goal Profile toggle (Haalbaar Nu <-> Endgame BiS) switches cleanly
-    await page.getByTestId('goal-profile-achievable').click();
-    await expect(page.getByTestId('goal-profile-achievable')).toHaveAttribute('aria-pressed', 'true');
-    await page.getByTestId('goal-profile-endgame').click();
-    await expect(page.getByTestId('goal-profile-endgame')).toHaveAttribute('aria-pressed', 'true');
+    // Verify Goal Profile toggle (Haalbaar Nu <-> Endgame BiS) via Filters & Opties popover
+    await selectUpgradeGoalProfile(page, 'achievable');
+    await selectUpgradeGoalProfile(page, 'endgame');
 
-    // Toggle Surgery Table OFF and verify UI recalculates cleanly without errors
-    await page.getByTestId('lab-surgery-toggle').click();
-    await expect(page.getByTestId('lab-surgery-toggle')).toContainText('UIT');
+    // Toggle Surgery Table OFF via unified global Wereldregels popover and verify UI recalculates cleanly
+    await setGlobalSurgery(page, false);
   });
 
   test('3. Trait Vault search & Trait Donor Radar + Save Sync binary PlZ upload', async ({ page }, testInfo) => {
@@ -353,6 +375,24 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     // Verify Web Worker parsed the binary Level.sav and shows PlZ (double zlib) + 1 Pal!
     await expect(page.getByTestId('save-sync-view')).toContainText('PlZ (double zlib)', { timeout: 10000 });
     await expect(page.getByTestId('save-sync-view')).toContainText('Level.sav');
+
+    // Multi-World Save Switcher: Demo Save + uploaded Level.sav now coexist as 2 independent worlds!
+    await expect(page.getByTestId('world-switcher-section')).toBeVisible();
+    await expect(page.getByTestId('world-switcher-section')).toContainText('Mijn Werelden (2)');
+    await page.screenshot({
+      path: `${SCREENSHOT_DIR}/${testInfo.project.name}-3b-multi-world-save-sync.png`,
+      fullPage: false,
+    });
+
+    // Switch back to Endgame Demo via selector -> 79 Pals restored immediately
+    await page.getByTestId('select-world-world-demo').click();
+    await expect(page.getByTestId('save-sync-view')).toContainText('79');
+
+    // Verify quick world switcher inside the Hamburger menu also lists both worlds
+    await page.getByTestId('hamburger-menu-trigger').click();
+    await expect(page.getByTestId('menu-world-switcher')).toBeVisible();
+    await expect(page.getByTestId('menu-switch-world-world-demo')).toBeVisible();
+    await page.keyboard.press('Escape');
   });
 
   test('4. Mobile-Ready Layout & Touch Target Audit (0px horizontal overflow across all 4 views)', async ({ page }, testInfo) => {
@@ -390,13 +430,17 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
       }
 
       await navigateTo(page, 'bases', true);
+      // Inline mobile queue banner stays cleanly above the fold (no bottom floating overlay!)
+      const queueBarBox = await page.getByTestId('mobile-queue-trigger').boundingBox();
+      expect(queueBarBox).not.toBeNull();
+      expect(queueBarBox!.y + queueBarBox!.height).toBeLessThan(420);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.waitForTimeout(150);
       const lastCardBox = await page.locator('[data-testid^="worker-card-slot-"]').last().boundingBox();
-      const queueBarBox = await page.getByTestId('mobile-queue-trigger').boundingBox();
+      const navBox = await mobileNav.boundingBox();
       expect(lastCardBox).not.toBeNull();
-      expect(queueBarBox).not.toBeNull();
-      expect(lastCardBox!.y + lastCardBox!.height).toBeLessThanOrEqual(queueBarBox!.y + 2);
+      expect(navBox).not.toBeNull();
+      expect(lastCardBox!.y + lastCardBox!.height).toBeLessThanOrEqual(navBox!.y + 2);
     }
   });
 
@@ -530,8 +574,8 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
 
     await bootDemoSave(page);
 
-    // 1. Open "+ Base Template" -> click "Lege / Custom Base" -> BaseSettingsModal opens automatically with 0 roles
-    await page.getByTestId('open-add-base-modal').click();
+    // 1. Open Beheren -> "Base Template toevoegen" -> click "Lege / Custom Base" -> BaseSettingsModal opens automatically with 0 roles
+    await openBaseManageAction(page, 'open-add-base-modal');
     await expect(page.getByTestId('add-base-modal')).toBeVisible();
     await page.getByTestId('template-option-custom').click();
 
@@ -607,7 +651,7 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
 
     // 4. Reopen Base & Traits -> custom non-preset combo auto-expands the custom traits grid!
     //    Then test "Rollen leegmaken" -> verify honest empty-base state (badge "Leeg", chosen traits visible, 0px overflow)
-    await page.getByTestId('open-base-settings').click();
+    await openBaseManageAction(page, 'open-base-settings');
     await expect(settingsModal).toBeVisible();
     await expect(settingsModal.getByTestId('toggle-custom-base-traits')).toHaveAttribute('aria-expanded', 'true');
     await expect(settingsModal.getByTestId('custom-base-traits-grid')).toBeVisible();
@@ -623,14 +667,14 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     await assertNoHorizontalOverflow(page, `${testInfo.project.name}:empty-base-view`);
 
     if (isMobile) {
-      // P2-8: scrolling to bottom on mobile keeps empty-state CTA buttons clear of the floating queue bar
+      // Scrolling to bottom on mobile keeps empty-state CTA buttons clear of the bottom nav bar
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.waitForTimeout(120);
       const ranchBtnBox = await page.getByTestId('empty-base-add-ranch-btn').boundingBox();
-      const queueBarBox = await page.getByTestId('mobile-queue-trigger').boundingBox();
+      const navBox = await page.getByTestId('mobile-bottom-nav').boundingBox();
       expect(ranchBtnBox).not.toBeNull();
-      expect(queueBarBox).not.toBeNull();
-      expect(ranchBtnBox!.y + ranchBtnBox!.height).toBeLessThanOrEqual(queueBarBox!.y + 2);
+      expect(navBox).not.toBeNull();
+      expect(ranchBtnBox!.y + ranchBtnBox!.height).toBeLessThanOrEqual(navBox!.y + 2);
       await page.evaluate(() => window.scrollTo(0, 0));
     } else {
       // P2-6: right-hand Live Action Queue empty button renders cleanly without duplicate solid amber CTA
@@ -696,12 +740,10 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     await expect(deployEmptyCard).toContainText('Leeg base-slot');
     await expect(deployEmptyCard.getByTestId('swap-deploy-panel')).toContainText('Plaats');
     await expect(deployEmptyCard.locator('[data-testid^="pin-pal-"]')).toHaveCount(0);
-    // P1-2: cross-base replacement card keeps trailing '· S.12' slot suffix intact with zero overflow
-    const crossBaseCard = page
-      .locator('[data-testid^="worker-card-slot-"]')
-      .filter({ hasText: 'Main Production Base' })
-      .first();
-    await expect(crossBaseCard).toContainText('· S.12');
+    // Cross-base replacement coord ('Main Production Base · S.12') lives cleanly in Live Action Queue (no duplicate block on worker card!)
+    if (!isMobile) {
+      await expect(page.getByTestId('live-action-queue')).toContainText('Main Production Base · S.12');
+    }
     await assertNoHorizontalOverflow(page, `${testInfo.project.name}:active-first-dark`);
 
     // Scroll first replace card nicely into view for clean visual inspection screenshots
@@ -771,7 +813,7 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     await bootDemoSave(page);
 
     // Clear all fixed roles on the save-linked Mining Outpost -> must show ALL active base Pals under Vrij beheer!
-    await page.getByTestId('open-base-settings').click();
+    await openBaseManageAction(page, 'open-base-settings');
     const settingsModal = page.getByTestId('base-settings-modal');
     await expect(settingsModal).toBeVisible();
     await settingsModal.getByTestId('clear-base-roles-btn').click();
@@ -867,7 +909,7 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     await bootDemoSave(page);
 
     // Clear roles on Mining Outpost -> Vrij beheer with 14 active Pals
-    await page.getByTestId('open-base-settings').click();
+    await openBaseManageAction(page, 'open-base-settings');
     const settingsModal = page.getByTestId('base-settings-modal');
     await expect(settingsModal).toBeVisible();
     await settingsModal.getByTestId('clear-base-roles-btn').click();
@@ -1061,25 +1103,17 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     const labView = page.getByTestId('easy-upgrade-lab-view');
     await expect(labView).toBeVisible();
 
-    // Switch to "Haalbaar Nu" + "Upgrade naar betere soort" + "Pal Surgery Table: UIT"
-    await page.getByTestId('goal-profile-achievable').click();
-    await expect(page.getByTestId('goal-profile-achievable')).toHaveAttribute('aria-pressed', 'true');
+    // Switch to "Haalbaar Nu" + "Betere soort" + "Pal Surgery Table: UIT"
+    await selectUpgradeGoalProfile(page, 'achievable');
     await page.getByTestId('upgrade-mode-better').click();
     await expect(page.getByTestId('upgrade-mode-better')).toHaveAttribute('aria-selected', 'true');
+    await setGlobalSurgery(page, false);
 
-    const surgeryToggle = page.getByTestId('lab-surgery-toggle');
-    if ((await surgeryToggle.getAttribute('aria-pressed')) === 'true') {
-      await surgeryToggle.click();
-    }
-    await expect(surgeryToggle).toHaveAttribute('aria-pressed', 'false');
-
-    // P1: On mobile 390px, the accordion filter button MUST show the active base filter (never duplicate "Surgery UIT")
-    if (isMobile) {
-      const mobileFiltersBtn = page.getByTestId('mobile-lab-filters-toggle');
-      await expect(mobileFiltersBtn).toBeVisible();
-      await expect(mobileFiltersBtn).toContainText('Alle bases (');
-      await expect(mobileFiltersBtn).not.toContainText('Surgery UIT');
-    }
+    // Filter summary button shows active profile + base cleanly without duplicate "Surgery UIT"
+    const mobileFiltersBtn = page.getByTestId('mobile-lab-filters-toggle');
+    await expect(mobileFiltersBtn).toBeVisible();
+    await expect(mobileFiltersBtn).toContainText('Alle bases (');
+    await expect(mobileFiltersBtn).not.toContainText('Surgery UIT');
 
     // Left-hand ROI list MUST show 100% executable routes only (ZERO Trait ontbreekt / Geen fokroute!)
     const roiList = page.getByTestId('upgrade-roi-list');
@@ -1259,8 +1293,7 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     }
 
     // Switch cleanly to Endgame BiS and verify zero overflow / zero console errors
-    await page.getByTestId('goal-profile-endgame').click();
-    await expect(page.getByTestId('goal-profile-endgame')).toHaveAttribute('aria-pressed', 'true');
+    await selectUpgradeGoalProfile(page, 'endgame');
     await assertNoHorizontalOverflow(page, `${testInfo.project.name}:easy-upgrade-endgame`);
     expect(consoleErrors).toEqual([]);
   });
@@ -1277,7 +1310,7 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     await navigateTo(page, 'upgrade_lab', isMobile);
     await expect(page.getByTestId('easy-upgrade-lab-view')).toBeVisible();
 
-    await page.getByTestId('goal-profile-achievable').click();
+    await selectUpgradeGoalProfile(page, 'achievable');
     await page.getByTestId('upgrade-mode-better').click();
 
     // 1. Open Catch Zones selector modal (starts opt-in at 0 zones)
@@ -1522,6 +1555,121 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
     await page.getByTestId('zone-preset-none').click();
     await page.getByTestId('catch-zones-done-btn').click();
     await expect(openBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('13. Zelf Instellen (Why is this Pal here?), "Blijft hier" Direct Upgrades & Ranch Upgrade CTA (Desktop + Mobile + WCAG)', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    const shotBucket = isMobile ? 'mobile' : 'desktop';
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await bootDemoSave(page);
+
+    // 1. Convert ALL template bases to "Zelf instellen" (Vrij beheer) via Beheren ▾
+    await openBaseManageAction(page, 'convert-all-bases-free');
+    await expect(page.getByTestId('free-manage-banner')).toBeVisible();
+    await expect(page.getByTestId('free-configured-progress')).toContainText('Ingesteld: 0/');
+    await expect(page.getByTestId('filter-missing-reason')).toBeVisible();
+
+    // 2. Verify Easy Upgrade does NOT fabricate speculative breed upgrades when 0 reasons are chosen
+    await navigateTo(page, 'upgrade_lab', isMobile);
+    await expect(page.getByTestId('upgrade-empty-state')).toBeVisible();
+    await expect(page.getByTestId('upgrade-empty-state')).toContainText('Geef eerst per Pal aan waarom hij in je base staat');
+    await page.getByTestId('empty-go-base-command').click();
+    await expect(page.getByTestId('base-command-view')).toBeVisible();
+
+    // 3. Switch to Farm, Breed & Ranch base (contains Mozzarina, Chikipi, Beegarde)
+    const farmCard = page.locator('[data-testid^="base-card-"]').filter({ hasText: 'Farm, Breed & Ranch' }).first();
+    await farmCard.click();
+    await expect(page.getByTestId('free-manage-banner')).toBeVisible();
+
+    // Verify Ranch-drop labels appear directly on farming chips & Breeding chip is available
+    const mozzCard = page.locator('[data-testid^="free-worker-card-"]').filter({ hasText: 'Mozzarina' }).first();
+    await expect(mozzCard).toBeVisible();
+    await expect(mozzCard).toContainText('Waarom staat deze Pal hier?');
+    await expect(mozzCard.locator('[data-testid$="-farming"]')).toContainText('Ranch · Milk');
+    await expect(mozzCard.locator('[data-testid$="-breeding_pen"]')).toContainText('Breeding');
+
+    const beeCard = page.locator('[data-testid^="free-worker-card-"]').filter({ hasText: 'Beegarde' }).first();
+    await expect(beeCard).toBeVisible();
+    await expect(beeCard.locator('[data-testid$="-farming"]')).toContainText('Ranch · Honey');
+
+    // 4. Mark Beegarde as "Blijft hier" -> MUST stay visible AND surface direct same-species Palbox upgrade ("Betere kopie Beegarde")!
+    await beeCard.locator('[data-testid^="protect-free-pal-"]').click();
+    await expect(beeCard).toContainText('Blijft hier');
+    await expect(page.getByTestId('free-configured-progress')).toContainText('Ingesteld: 1/');
+    await expect(beeCard.getByTestId('free-swap-replace-panel')).toContainText('Betere kopie');
+    await expect(beeCard.getByTestId('free-swap-replace-panel')).toContainText('Beegarde');
+
+    // Mark Mozzarina as "Blijft hier" + explicit Ranch · Milk -> no stronger Palbox copy, so shows "Directe upgrade" CTA!
+    await mozzCard.locator('[data-testid^="protect-free-pal-"]').click();
+    await mozzCard.locator('[data-testid$="-farming"]').click();
+    await expect(mozzCard.locator('[data-testid$="-farming"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(mozzCard.locator('[data-testid^="free-upgrade-btn-"]')).toContainText('Directe upgrade');
+    await expect(page.getByTestId('free-configured-progress')).toContainText('Ingesteld: 2/');
+
+    // Verify "Zonder reden" filter hides the 2 configured Pals and shows only unconfigured ones
+    const totalFreeCards = await page.locator('[data-testid^="free-worker-card-"]').count();
+    await page.getByTestId('filter-missing-reason').click();
+    await expect(page.getByTestId('filter-missing-reason')).toHaveAttribute('aria-pressed', 'true');
+    const filteredCount = await page.locator('[data-testid^="free-worker-card-"]').count();
+    expect(filteredCount).toBe(totalFreeCards - 2);
+    // Turn filter back off so Beegarde & Mozzarina are visible for screenshot & WCAG audit
+    await page.getByTestId('filter-missing-reason').click();
+
+    // Check Live Action Queue -> Swaps shows "Blijft hier · Betere kopie" badge AND Upgrades shows Beegarde ("Ranch (Honey)")
+    if (isMobile) {
+      await page.getByTestId('mobile-queue-trigger').click();
+    }
+    const queueRoot = isMobile ? page.getByTestId('mobile-queue-drawer') : page.getByTestId('live-action-queue');
+    await expect(queueRoot.getByTestId('swap-same-species-badge')).toBeVisible();
+    await queueRoot.getByTestId('queue-tab-upgrades').click();
+    await expect(queueRoot).toContainText('Beegarde');
+    await expect(queueRoot).toContainText('Ranch (Honey)');
+    if (isMobile) {
+      await page.keyboard.press('Escape');
+    }
+
+    await assertAllImagesLoaded(page);
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:custom-base-stay-upgrades`);
+
+    // Axe WCAG 2.1 AA check on Zelf instellen + Blijft hier view
+    const axeFree = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    const seriousFree = axeFree.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+    expect(seriousFree, `WCAG violations on Zelf instellen view: ${JSON.stringify(seriousFree, null, 2)}`).toEqual([]);
+
+    await page.screenshot({
+      path: `e2e/screenshots/${shotBucket}/16-custom-base-stay-upgrades.png`,
+      fullPage: false,
+    });
+
+    // 5. Verify BaseSettingsModal shows Base-modus & Optionele Templates switcher cleanly
+    await openBaseManageAction(page, 'open-base-settings');
+    const settingsModal = page.getByTestId('base-settings-modal');
+    await expect(settingsModal.getByTestId('base-mode-section')).toBeVisible();
+    await expect(settingsModal.getByTestId('base-mode-custom')).toHaveAttribute('aria-pressed', 'true');
+    await page.screenshot({
+      path: `e2e/screenshots/${shotBucket}/17-base-mode-settings-modal.png`,
+      fullPage: false,
+    });
+    await settingsModal.getByTestId('base-settings-done-btn').click();
+
+    // 6. Verify Ranch & Inkomen active Pal "Upgrade" button opens Easy Upgrade directly on Huidige soort
+    await page.getByTestId('base-subtab-ranch').click();
+    await expect(page.getByTestId('ranch-income-view')).toBeVisible();
+    const firstRanchUpgradeBtn = page.locator('[data-testid^="ranch-active-upgrade-"]').first();
+    await expect(firstRanchUpgradeBtn).toBeVisible();
+    await firstRanchUpgradeBtn.click();
+    await expect(page.getByTestId('easy-upgrade-lab-view')).toBeVisible();
+    await expect(page.getByTestId('upgrade-mode-same')).toHaveAttribute('aria-selected', 'true');
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:ranch-to-easy-upgrade`);
+
     expect(consoleErrors).toEqual([]);
   });
 });

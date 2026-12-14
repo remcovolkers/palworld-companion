@@ -1,6 +1,11 @@
 import { evaluatePalForRole, evaluatePalForWorkSet, WORK_TYPE_PRIORITY } from './workScore';
 import { resolveDesiredTraitsForSlot, resolveDesiredTraitsForWorkSet } from '../data/baseTemplates';
-import { areRanchDropsCompatible, resolveSpecies, WORK_TYPE_LABELS } from '../data/registry';
+import {
+  areRanchDropsCompatible,
+  getRanchDropLabel,
+  resolveSpecies,
+  WORK_TYPE_LABELS,
+} from '../data/registry';
 import { formatRoiGain } from '../utils/formatters';
 import type {
   AssignedSlotResult,
@@ -9,6 +14,7 @@ import type {
   BaseRoleSlotConfig,
   BaseRoleType,
   FreeBaseWorker,
+  FreeWorkerReason,
   GlobalOptimizationResult,
   ParsedPal,
   ScoreBreakdown,
@@ -610,26 +616,52 @@ export function optimizeMultiBase(
           a.instanceId.localeCompare(b.instanceId),
       )
       .map((pal) => {
+        const sp = resolveSpecies(pal.speciesId);
         const { inferredRole, allSuitabilities, topSuitabilities } = inferPrimaryRoleForPal(pal);
         const ownedWorkSet = new Set<WorkType>(allSuitabilities.map((s) => s.workType));
+        const availableExtraReasons: Array<'aura_support' | 'breeding_pen'> = [
+          ...(sp.auraEffect ? (['aura_support'] as const) : []),
+          'breeding_pen',
+        ];
         const rawReqs = base.freeWorkerRequirements?.[pal.instanceId] ?? [];
         const requiredWorkTypes = Array.from(
-          new Set(rawReqs.filter((wt): wt is WorkType => ownedWorkSet.has(wt))),
+          new Set(rawReqs.filter((wt): wt is WorkType => ownedWorkSet.has(wt as WorkType))),
         ).sort((a, b) => (WORK_TIE_PRIORITY[a] ?? 99) - (WORK_TIE_PRIORITY[b] ?? 99));
+        const extraReqs: Array<'aura_support' | 'breeding_pen'> = [];
+        if (rawReqs.includes('aura_support') && sp.auraEffect) extraReqs.push('aura_support');
+        if (rawReqs.includes('breeding_pen')) extraReqs.push('breeding_pen');
+        const requiredReasons: FreeWorkerReason[] = [...requiredWorkTypes, ...extraReqs];
+        const hasExplicitReason = requiredReasons.length > 0;
+        const isProtected = options.protectedPalIds.has(pal.instanceId);
+
+        const isRanchPalProtectedWithoutReason =
+          !hasExplicitReason &&
+          isProtected &&
+          (sp.workSuitabilities.farming ?? 0) > 0 &&
+          (sp.ranchDrops?.length ?? 0) > 0 &&
+          !pal.disabledWorks?.includes('farming');
 
         const activeRole: BaseRoleType =
-          requiredWorkTypes.length > 0 ? requiredWorkTypes[0]! : inferredRole;
+          requiredWorkTypes.length > 0
+            ? requiredWorkTypes[0]!
+            : requiredReasons.includes('aura_support')
+              ? 'aura_support'
+              : requiredReasons.includes('breeding_pen')
+                ? 'breeding_pen'
+                : isRanchPalProtectedWithoutReason
+                  ? 'farming'
+                  : inferredRole;
         const desiredTraits =
           requiredWorkTypes.length > 0
             ? resolveDesiredTraitsForWorkSet(base, requiredWorkTypes)
-            : resolveDesiredTraitsForSlot(base, { role: inferredRole });
+            : resolveDesiredTraitsForSlot(base, { role: activeRole });
         const inferredScore =
           requiredWorkTypes.length > 0
             ? evaluatePalForWorkSet(pal, requiredWorkTypes, {
                 nightMode247: options.nightMode247,
                 customDesiredTraits: desiredTraits,
               })
-            : evaluatePalForRole(pal, inferredRole, {
+            : evaluatePalForRole(pal, activeRole, {
                 nightMode247: options.nightMode247,
                 customDesiredTraits: desiredTraits,
               });
@@ -641,18 +673,23 @@ export function optimizeMultiBase(
           desiredTraits,
           allSuitabilities,
           topSuitabilities,
+          requiredReasons,
           requiredWorkTypes,
-          isProtected: options.protectedPalIds.has(pal.instanceId),
+          hasExplicitReason,
+          availableExtraReasons,
+          isProtected,
         };
       });
 
-    // Step 4: Targeted multi-skill swap matching for free active workers with user-selected requirements
-    // - Strict AND condition across all `requiredWorkTypes`
-    // - Same-drop compatibility whenever 'farming' is required (never replace Mozzarina with Depresso!)
-    // - Anti-self-cannibalization: never recruit another active Pal from THIS same base
-    // - Conflict-free Hungarian matching so 2 free workers never claim the same Palbox replacement
+    // Step 4: Targeted swap matching for free active workers:
+    // - Workers with explicit reasons (`hasExplicitReason`): strict AND across work skills, same-drop compatibility for Ranch,
+    //   same-aura for SAN Aura, same-species+gender for Breeding Pen.
+    // - Workers marked "Blijft hier" (`isProtected`): protected from other bases & cross-species swaps,
+    //   yet STILL receive direct SAME-SPECIES Palbox upgrades (better passives / ★-condense / output >= +4%)!
+    // - Anti-self-cannibalization: never recruit another active Pal from THIS same base.
+    // - Conflict-free Hungarian matching so 2 free workers never claim the same Palbox replacement.
     const reqWorkers = freeActiveWorkers.filter(
-      (fw) => fw.requiredWorkTypes.length > 0 && !fw.isProtected,
+      (fw) => (fw.hasExplicitReason || fw.isProtected) && fw.inferredScore.totalScore > 0,
     );
     if (reqWorkers.length > 0) {
       const externalCandidates = eligiblePool.filter(
@@ -670,20 +707,50 @@ export function optimizeMultiBase(
         rowMap.set(fw.pal.instanceId, fw.inferredScore);
 
         const scoredExt: Array<{ id: string; score: number }> = [];
-        const requiresFarming = fw.requiredWorkTypes.includes('farming');
+        const curSp = resolveSpecies(fw.pal.speciesId);
+        const isBreedingPenReason =
+          fw.requiredWorkTypes.length === 0 && fw.requiredReasons.includes('breeding_pen');
+        const isAuraReason =
+          fw.requiredWorkTypes.length === 0 && fw.requiredReasons.includes('aura_support');
+        const isSameSpeciesOnly = fw.isProtected || isBreedingPenReason;
+        const requiresSameGender =
+          isBreedingPenReason && !fw.isProtected && fw.pal.gender !== 'Unknown';
+        const requiresFarming =
+          fw.requiredWorkTypes.includes('farming') ||
+          (fw.requiredWorkTypes.length === 0 && fw.inferredRole === 'farming');
 
         for (const cand of externalCandidates) {
           const spCand = resolveSpecies(cand.speciesId);
-          if (!fw.requiredWorkTypes.every((wt) => (spCand.workSuitabilities[wt] ?? 0) > 0)) {
+          if (isSameSpeciesOnly && spCand.id !== curSp.id) {
             continue;
           }
-          if (requiresFarming && !areRanchDropsCompatible(fw.pal.speciesId, cand.speciesId)) {
+          if (requiresSameGender && cand.gender !== fw.pal.gender) {
             continue;
           }
-          const bd = evaluatePalForWorkSet(cand, fw.requiredWorkTypes, {
-            nightMode247: options.nightMode247,
-            customDesiredTraits: fw.desiredTraits,
-          });
+          if (fw.requiredWorkTypes.length > 0) {
+            if (!fw.requiredWorkTypes.every((wt) => (spCand.workSuitabilities[wt] ?? 0) > 0)) {
+              continue;
+            }
+            if (requiresFarming && !areRanchDropsCompatible(fw.pal.speciesId, cand.speciesId)) {
+              continue;
+            }
+          } else if (isAuraReason) {
+            if (!spCand.auraEffect) continue;
+            if (curSp.auraEffect && spCand.auraEffect !== curSp.auraEffect) continue;
+          } else if (requiresFarming && !areRanchDropsCompatible(fw.pal.speciesId, cand.speciesId)) {
+            continue;
+          }
+
+          const bd =
+            fw.requiredWorkTypes.length > 0
+              ? evaluatePalForWorkSet(cand, fw.requiredWorkTypes, {
+                  nightMode247: options.nightMode247,
+                  customDesiredTraits: fw.desiredTraits,
+                })
+              : evaluatePalForRole(cand, fw.inferredRole, {
+                  nightMode247: options.nightMode247,
+                  customDesiredTraits: fw.desiredTraits,
+                });
           if (bd.totalScore > 0) {
             rowMap.set(cand.instanceId, bd);
             scoredExt.push({ id: cand.instanceId, score: bd.totalScore });
@@ -746,17 +813,30 @@ export function optimizeMultiBase(
 
             const gainLabel = formatRoiGain(deltaPct, 'output');
             const swapId = `${base.id}:free:${fw.pal.instanceId}:${chosen.instanceId}`;
-            const reasonLine = buildMultiSkillSwapReasonLine(
-              fw.requiredWorkTypes,
-              fw.pal,
-              chosen,
-              fw.inferredScore,
-              chosenScore,
-            );
-            const roleLabel = `${fw.requiredWorkTypes.map((wt) => WORK_TYPE_LABELS[wt]).join(' + ')} · Vereist`;
+            const curSp = resolveSpecies(fw.pal.speciesId);
+            const chosenSp = resolveSpecies(chosen.speciesId);
+            const reasonLine =
+              fw.requiredWorkTypes.length > 0
+                ? buildMultiSkillSwapReasonLine(
+                    fw.requiredWorkTypes,
+                    fw.pal,
+                    chosen,
+                    fw.inferredScore,
+                    chosenScore,
+                  )
+                : buildSwapReasonLine(
+                    fw.inferredRole,
+                    fw.inferredScore,
+                    chosenScore,
+                    chosenSp.name,
+                    curSp.name,
+                  );
+            const roleLabel = buildFreeWorkerRoleLabel(fw);
+            const isSameSpeciesSwap = fw.isProtected || chosenSp.id === curSp.id;
 
             fw.recommendedReplacement = chosen;
             fw.recommendedScore = chosenScore;
+            fw.isSameSpeciesSwap = isSameSpeciesSwap;
             fw.swapId = swapId;
             fw.swapGainPct = deltaPct;
             fw.swapGainLabel = gainLabel;
@@ -778,6 +858,7 @@ export function optimizeMultiBase(
               gainLabel,
               reasonLine,
               sourceCoord: chosen.location.label,
+              ...(fw.isProtected ? { isSameSpeciesUpgrade: true } : {}),
             });
             totalSwaps += 1;
             continue;
@@ -785,7 +866,7 @@ export function optimizeMultiBase(
         }
 
         // Keep current free worker reserved for this base so lower-priority bases don't steal it
-        if (!usedPalIds.has(fw.pal.instanceId)) {
+        if (!fw.isProtected && !usedPalIds.has(fw.pal.instanceId)) {
           usedPalIds.add(fw.pal.instanceId);
           assignedPalIds[fw.pal.instanceId] = base.id;
         }
@@ -1004,6 +1085,29 @@ export function buildSwapReasonLine(
   }
 
   return parts.join(' · ') || rec.whySummary;
+}
+
+export function buildFreeWorkerRoleLabel(fw: Pick<FreeBaseWorker, 'pal' | 'inferredRole' | 'requiredReasons' | 'requiredWorkTypes' | 'isProtected'>): string {
+  const dropLabel = getRanchDropLabel(fw.pal.speciesId);
+  let baseLabel: string;
+  if (fw.requiredWorkTypes.length > 0) {
+    baseLabel = fw.requiredWorkTypes
+      .map((wt) => (wt === 'farming' && dropLabel ? `Ranch (${dropLabel})` : WORK_TYPE_LABELS[wt]))
+      .join(' + ');
+  } else if (fw.requiredReasons.includes('aura_support')) {
+    baseLabel = 'SAN Aura';
+  } else if (fw.requiredReasons.includes('breeding_pen')) {
+    baseLabel = 'Breeding Pen';
+  } else if (fw.inferredRole === 'farming' || fw.inferredRole === 'ranch_specific') {
+    baseLabel = dropLabel ? `Ranch (${dropLabel})` : 'Ranch';
+  } else if (fw.inferredRole === 'aura_support') {
+    baseLabel = 'SAN Aura';
+  } else if (fw.inferredRole === 'breeding_pen') {
+    baseLabel = 'Breeding Pen';
+  } else {
+    baseLabel = WORK_TYPE_LABELS[fw.inferredRole as WorkType] ?? fw.inferredRole;
+  }
+  return fw.isProtected ? `${baseLabel} · Blijft hier` : `${baseLabel} · Vereist`;
 }
 
 export function buildMultiSkillSwapReasonLine(

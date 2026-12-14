@@ -1,6 +1,17 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
-import { ArrowRight, Check, CheckCircle2, Compass, MapPin, RotateCcw, Sliders, Sparkles, Users, Wrench, Zap } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Compass,
+  MapPin,
+  RotateCcw,
+  Sliders,
+  Sparkles,
+  Users,
+  Zap,
+} from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { resolveSpecies } from '../../data/registry';
 import { formatRoiGain, formatSwapGainBadge } from '../../utils/formatters';
@@ -28,12 +39,29 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
   const toggleSwapChecked = useAppStore((s) => s.toggleSwapChecked);
   const applySelectedSwaps = useAppStore((s) => s.applySelectedSwaps);
   const resetAppliedSwaps = useAppStore((s) => s.resetAppliedSwaps);
-  const surgery = useAppStore((s) => s.surgery);
-  const setSurgeryEnabled = useAppStore((s) => s.setSurgeryEnabled);
   const openUpgradeForPal = useAppStore((s) => s.openUpgradeForPal);
+  const highlightedSwapId = useAppStore((s) => s.highlightedSwapId);
+  const setHighlightedSwapId = useAppStore((s) => s.setHighlightedSwapId);
+
+  const swapRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
+  useEffect(() => {
+    if (!highlightedSwapId) return;
+    const node = swapRefs.current.get(highlightedSwapId);
+    if (node) {
+      node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    const timer = window.setTimeout(() => {
+      setHighlightedSwapId(null);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [highlightedSwapId, setHighlightedSwapId]);
 
   const pendingSwaps = baseResult.swaps.filter((s) => !appliedSwapIds.includes(s.id));
   const completedSwaps = baseResult.swaps.filter((s) => appliedSwapIds.includes(s.id));
+  const unconfiguredFreeCount = baseResult.freeActiveWorkers.filter(
+    (fw) => !fw.hasExplicitReason && !fw.isProtected,
+  ).length;
   const selectedPendingIds = pendingSwaps
     .filter((s) => checkedSwapIds.includes(s.id))
     .map((s) => s.id);
@@ -56,37 +84,32 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
           : 'rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col overflow-hidden'
       }
     >
-      {/* Queue Header (omitted when embedded inside mobile Drawer which owns the single header) */}
+      {/* Queue Header (omitted when embedded inside mobile Drawer) */}
       {!embeddedInDrawer && (
-        <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
+        <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <h2 className="font-display font-semibold text-base text-[var(--text-primary)]">
-              Live Action Queue
+            <h2 className="font-display font-semibold text-sm text-[var(--text-primary)]">
+              Action Queue
             </h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5 truncate">
-              {baseResult.baseName}
-            </p>
+            <p className="text-xs text-[var(--text-secondary)] truncate">{baseResult.baseName}</p>
           </div>
-
-          {/* Inline Surgery Table Shortcut Toggle */}
-          <button
-            type="button"
-            onClick={() => setSurgeryEnabled(!surgery.enabled)}
-            className={`min-h-9 px-2.5 rounded-md border text-xs font-mono-tabular inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 ${
-              surgery.enabled
-                ? 'border-[var(--sem-optimal-border)] bg-[var(--sem-optimal-soft)] text-[var(--sem-optimal)]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]'
-            }`}
-          >
-            <Wrench className="h-3.5 w-3.5" />
-            <span>Surgery {surgery.enabled ? 'ON' : 'OFF'}</span>
-          </button>
+          {baseResult.configuredSlotCount > 0 && (
+            <span className="font-mono-tabular text-xs font-semibold text-[var(--text-secondary)] shrink-0">
+              {liveEfficiencyPct}%
+              {baseResult.projectedEfficiencyPct > liveEfficiencyPct && (
+                <span style={{ color: 'var(--sem-optimal)' }}>
+                  {' '}
+                  → {baseResult.projectedEfficiencyPct}%
+                </span>
+              )}
+            </span>
+          )}
         </div>
       )}
 
-      {/* Strict Separated Tabs: Swaps vs Easy Upgrades */}
+      {/* Separated Tabs: Swaps vs Easy Upgrades */}
       <Tabs.Root defaultValue="swaps" className="flex flex-col flex-1 min-h-0 overflow-hidden">
-        <Tabs.List className="shrink-0 grid grid-cols-2 p-2 gap-1.5 bg-[var(--bg-surface-elevated)] border-b border-[var(--border-subtle)]">
+        <Tabs.List className="shrink-0 grid grid-cols-2 p-1.5 gap-1 bg-[var(--bg-surface-elevated)] border-b border-[var(--border-subtle)]">
           <Tabs.Trigger
             value="swaps"
             data-testid="queue-tab-swaps"
@@ -99,7 +122,7 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
             data-testid="queue-tab-upgrades"
             className="min-h-10 rounded-md text-xs font-semibold font-mono-tabular transition-colors cursor-pointer text-[var(--text-secondary)] data-[state=active]:bg-[var(--bg-surface)] data-[state=active]:text-[var(--text-primary)] data-[state=active]:border data-[state=active]:border-[var(--border-strong)]"
           >
-            Easy Upgrades ({baseUpgrades.length})
+            Upgrades ({baseUpgrades.length})
           </Tabs.Trigger>
         </Tabs.List>
 
@@ -109,46 +132,46 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
           className={
             embeddedInDrawer
               ? 'flex-1 min-h-0 flex flex-col overflow-hidden data-[state=inactive]:hidden'
-              : 'p-3.5 space-y-2.5 flex-1 data-[state=inactive]:hidden'
+              : 'p-3 space-y-2.5 flex-1 data-[state=inactive]:hidden'
           }
         >
           {baseResult.configuredSlotCount === 0 &&
           baseResult.freeActiveWorkers.length > 0 &&
           baseResult.swaps.length === 0 ? (
             <div className="py-8 px-4 text-center space-y-2.5" data-testid="queue-free-manage-state">
-              <Users className="h-8 w-8 mx-auto text-[var(--sem-paldium)]" />
+              <Users className="h-7 w-7 mx-auto text-[var(--text-muted)]" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">
                 Vrij beheer actief ({baseResult.freeActiveWorkers.length} Pals)
               </div>
-              <p className="text-xs text-[var(--text-secondary)] max-w-[270px] mx-auto leading-relaxed">
-                Klik werkskills op je actieve Pals aan als vereiste voor gerichte swaps, check &quot;Easy Upgrades&quot;, of voeg optioneel vaste rollen toe.
+              <p className="text-xs text-[var(--text-secondary)] max-w-[260px] mx-auto leading-relaxed">
+                Geef op de Pal-kaarten aan waarom elke Pal hier staat voor gerichte swaps en breed-upgrades, of voeg optioneel vaste rollen toe.
               </p>
               {onOpenBaseSettings && (
                 <button
                   type="button"
                   data-testid="queue-free-configure-btn"
                   onClick={onOpenBaseSettings}
-                  className="mt-1 min-h-9 px-3.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--sem-accent)] font-medium text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="mt-1 min-h-10 px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--text-secondary)] font-medium text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Sliders className="h-3.5 w-3.5 text-[var(--text-secondary)]" /> Optioneel rollen toevoegen
+                  <Sliders className="h-3.5 w-3.5 text-[var(--text-secondary)]" /> Rollen toevoegen
                 </button>
               )}
             </div>
           ) : baseResult.configuredSlotCount === 0 && baseResult.swaps.length === 0 ? (
             <div className="py-8 px-4 text-center space-y-2.5" data-testid="queue-empty-base-state">
-              <Sliders className="h-8 w-8 mx-auto text-[var(--sem-paldium)]" />
+              <Sliders className="h-7 w-7 mx-auto text-[var(--text-muted)]" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">
                 Base heeft nog geen rollen
               </div>
-              <p className="text-xs text-[var(--text-secondary)] max-w-[260px] mx-auto">
-                Voeg eerst rollen of een bouwsteen (zoals Eigen food productie) toe om swaps en upgrades voor deze base te berekenen.
+              <p className="text-xs text-[var(--text-secondary)] max-w-[250px] mx-auto">
+                Voeg eerst rollen of een bouwsteen toe om swaps en upgrades te berekenen.
               </p>
               {onOpenBaseSettings && (
                 <button
                   type="button"
                   data-testid="queue-empty-configure-btn"
                   onClick={onOpenBaseSettings}
-                  className="mt-1 min-h-9 px-3.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--sem-accent)] font-medium text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="mt-1 min-h-10 px-3.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--text-secondary)] font-medium text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Sliders className="h-3.5 w-3.5 text-[var(--text-secondary)]" /> Base inrichten
                 </button>
@@ -156,18 +179,18 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
             </div>
           ) : pendingSwaps.length === 0 ? (
             <div className="py-8 px-4 text-center space-y-2">
-              <CheckCircle2 className="h-8 w-8 mx-auto text-[var(--sem-optimal)]" />
+              <CheckCircle2 className="h-7 w-7 mx-auto text-[var(--sem-optimal)]" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">
-                Alle directe swaps uitgevoerd!
+                Alle directe swaps uitgevoerd
               </div>
-              <p className="text-xs text-[var(--text-secondary)] max-w-[260px] mx-auto">
-                Deze base gebruikt nu je sterkste beschikbare Pals uit de save. Check &quot;Easy Upgrades&quot; voor trait-groei.
+              <p className="text-xs text-[var(--text-secondary)] max-w-[250px] mx-auto">
+                Deze base gebruikt nu je sterkste beschikbare Pals. Bekijk &quot;Upgrades&quot; voor trait-groei.
               </p>
               {completedSwaps.length > 0 && (
                 <button
                   type="button"
                   onClick={resetAppliedSwaps}
-                  className="mt-2 min-h-9 px-3 rounded border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="mt-2 min-h-10 px-3 rounded-lg border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" /> Reset afgevinkte swaps ({completedSwaps.length})
                 </button>
@@ -179,17 +202,22 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                 className={
                   embeddedInDrawer
                     ? 'flex-1 min-h-0 overflow-y-auto px-3.5 py-3 space-y-2'
-                    : 'space-y-2 max-h-[54dvh] overflow-y-auto pr-0.5'
+                    : 'space-y-2 max-h-[58dvh] overflow-y-auto pr-0.5'
                 }
               >
                 {pendingSwaps.map((swap) => {
                   const isChecked = checkedSwapIds.includes(swap.id);
+                  const isHighlighted = highlightedSwapId === swap.id;
                   const deploySp = resolveSpecies(swap.deployPal.speciesId);
                   const removeSp = swap.removePal ? resolveSpecies(swap.removePal.speciesId) : null;
 
                   return (
                     <div
                       key={swap.id}
+                      ref={(el) => {
+                        if (el) swapRefs.current.set(swap.id, el);
+                        else swapRefs.current.delete(swap.id);
+                      }}
                       data-testid={`swap-card-${swap.slotNumber}`}
                       onClick={() => toggleSwapChecked(swap.id)}
                       role="checkbox"
@@ -201,14 +229,15 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                           toggleSwapChecked(swap.id);
                         }
                       }}
-                      className={`p-3 rounded-lg border transition-colors cursor-pointer select-none ${
-                        isChecked
-                          ? 'border-[var(--sem-optimal-border)] bg-[var(--sem-optimal-soft)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)]'
+                      className={`p-2.5 rounded-lg border transition-all cursor-pointer select-none ${
+                        isHighlighted
+                          ? 'ring-2 ring-[var(--sem-accent)] border-[var(--sem-accent)] bg-[var(--bg-surface-elevated)]'
+                          : isChecked
+                            ? 'border-[var(--sem-optimal-border)] bg-[var(--sem-optimal-soft)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)]'
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
-                        {/* Touch-friendly custom checkbox */}
                         <div
                           className={`mt-1 h-5 w-5 rounded border flex items-center justify-center shrink-0 ${
                             isChecked
@@ -227,9 +256,22 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                         />
 
                         <div className="min-w-0 flex-1 space-y-1">
-                          {/* Row 1: High-Contrast Coordinate Pill + Honest Gain Badge */}
                           <div className="flex items-center justify-between gap-2 min-w-0">
-                            <CoordPill label={swap.sourceCoord} size="sm" />
+                            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                              <CoordPill label={swap.sourceCoord} size="sm" />
+                              {swap.isSameSpeciesUpgrade && (
+                                <span
+                                  data-testid="swap-same-species-badge"
+                                  className="font-mono-tabular text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap"
+                                  style={{
+                                    backgroundColor: 'var(--sem-paldium-soft)',
+                                    color: 'var(--sem-paldium-text)',
+                                  }}
+                                >
+                                  Blijft hier · Betere kopie
+                                </span>
+                              )}
+                            </div>
                             <span
                               className="font-mono-tabular text-[11px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap shrink-0"
                               style={{
@@ -241,7 +283,6 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                             </span>
                           </div>
 
-                          {/* Row 2: Concrete Action Line */}
                           <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center flex-wrap gap-1 leading-snug">
                             <span className="text-[var(--text-secondary)] font-normal text-xs">
                               {removeSp ? removeSp.name : `Open Slot ${swap.slotNumber}`}
@@ -255,7 +296,6 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                             </span>
                           </div>
 
-                          {/* Row 3: Transparent 1-line why */}
                           <div className="text-[11px] font-mono-tabular text-[var(--text-secondary)]">
                             {swap.reasonLine}
                           </div>
@@ -266,12 +306,12 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                 })}
               </div>
 
-              {/* Primary Apply Selected Action (pinned footer with safe-area padding inside drawer) */}
+              {/* Single Primary Action on Base Command */}
               <div
                 className={
                   embeddedInDrawer
                     ? 'shrink-0 px-3.5 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2'
-                    : 'pt-2 border-t border-[var(--border-subtle)] space-y-2.5'
+                    : 'pt-2.5 border-t border-[var(--border-subtle)] space-y-2'
                 }
               >
                 <div className="flex items-center justify-between text-xs font-mono-tabular">
@@ -309,8 +349,8 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                   style={
                     selectedPendingIds.length > 0
                       ? {
-                          backgroundColor: 'var(--sem-optimal)',
-                          color: 'var(--sem-optimal-fg)',
+                          backgroundColor: 'var(--sem-accent)',
+                          color: 'var(--sem-accent-fg)',
                         }
                       : undefined
                   }
@@ -329,13 +369,22 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
           value="upgrades"
           className={
             embeddedInDrawer
-              ? 'flex-1 min-h-0 overflow-y-auto p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2.5 data-[state=inactive]:hidden'
-              : 'p-3.5 space-y-2.5 flex-1 data-[state=inactive]:hidden'
+              ? 'flex-1 min-h-0 overflow-y-auto p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2 data-[state=inactive]:hidden'
+              : 'p-3 space-y-2 flex-1 data-[state=inactive]:hidden'
           }
         >
           {baseUpgrades.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
-              Geen openstaande trait-upgrades voor deze base gevonden.
+            <div className="py-8 px-3 text-center text-xs text-[var(--text-secondary)] space-y-1.5">
+              <div>
+                {unconfiguredFreeCount > 0
+                  ? `${unconfiguredFreeCount} actieve ${unconfiguredFreeCount === 1 ? 'Pal heeft' : 'Pals hebben'} nog geen gekozen reden.`
+                  : 'Geen openstaande trait-upgrades voor deze base gevonden.'}
+              </div>
+              {unconfiguredFreeCount > 0 && (
+                <p className="text-[11px] text-[var(--text-muted)] max-w-[260px] mx-auto leading-relaxed">
+                  Kies op de Pal-kaarten waarom elke Pal hier staat (of zet op &ldquo;Blijft hier&rdquo;) voor directe en breed-upgrades.
+                </p>
+              )}
             </div>
           ) : (
             baseUpgrades.slice(0, 6).map((opp) => {
@@ -353,10 +402,10 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                   key={opp.id}
                   type="button"
                   onClick={() => {
-                    openUpgradeForPal(opp.currentPal.instanceId);
+                    openUpgradeForPal(opp.currentPal.instanceId, 'same_species');
                     onAfterNavigate?.();
                   }}
-                  className="w-full text-left p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--sem-accent)] transition-colors flex items-start gap-2.5 cursor-pointer"
+                  className="w-full text-left p-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)] transition-colors flex items-start gap-2.5 cursor-pointer"
                 >
                   <PalAvatar
                     speciesId={opp.currentPal.speciesId}
@@ -388,9 +437,9 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                                     color: 'var(--text-secondary)',
                                   }
                                 : {
-                                    backgroundColor: 'var(--sem-action-soft)',
-                                    borderColor: 'var(--sem-action-border)',
-                                    color: 'var(--sem-action)',
+                                    backgroundColor: 'var(--bg-surface)',
+                                    borderColor: 'var(--border-strong)',
+                                    color: 'var(--text-primary)',
                                   }
                         }
                       >
@@ -430,10 +479,15 @@ export const LiveActionQueue: React.FC<LiveActionQueueProps> = ({
                     <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
                       {curSp.name}
                       {opp.targetSpeciesId !== opp.currentPal.speciesId && (
-                        <span className="text-[var(--text-secondary)]"> → {opp.targetSpeciesName}</span>
+                        <span className="text-[var(--text-secondary)]">
+                          {' '}
+                          → {opp.targetSpeciesName}
+                        </span>
                       )}
                     </div>
-                    <div className="text-xs text-[var(--text-secondary)] truncate">{opp.roleLabel}</div>
+                    <div className="text-xs text-[var(--text-secondary)] truncate">
+                      {opp.roleLabel}
+                    </div>
                   </div>
                 </button>
               );

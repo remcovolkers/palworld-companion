@@ -3,7 +3,6 @@ import { Sparkles, UploadCloud, Compass, FlaskConical, ShieldCheck } from 'lucid
 import { useAppStore } from './store/useAppStore';
 import { useDerivedCompanionData } from './hooks/useDerivedData';
 import { useFolderSync } from './hooks/useSaveParser';
-import { ALL_SPECIES } from './data/registry';
 import { AppShell } from './components/layout/AppShell';
 import { BaseCommandView } from './components/bases/BaseCommandView';
 import { BreedingWorkspaceView } from './components/breeding/BreedingWorkspaceView';
@@ -13,16 +12,6 @@ import { SaveSyncView } from './components/upload/SaveSyncView';
 import { FeedbackHubView } from './components/feedback/FeedbackHubView';
 import { FeedbackComposerModal } from './components/feedback/FeedbackComposerModal';
 import { PalforgeLogo } from './components/common/PalforgeLogo';
-import { PalAvatar } from './components/common/PalAvatar';
-
-const SHOWCASE_PALS = [
-  'Anubis',
-  'Umihebi_Fire',
-  'ThunderDragonMan',
-  'BlackMetalDragon',
-  'CowPal',
-  'SheepBall',
-];
 
 export const App: React.FC = () => {
   const activeTab = useAppStore((s) => s.activeTab);
@@ -101,6 +90,7 @@ export const App: React.FC = () => {
           ownedPals={filteredPals}
           effectiveGoalProfile={effectiveUpgradeGoalProfile}
           hasAnyBaseRainbowTrait={hasAnyBaseRainbowTrait}
+          optimization={optimization}
           eggsBySpecies={snapshot?.eggsBySpecies}
           ranchOverview={snapshot?.ranchOverview}
           onRefreshFolder={() => void refreshLinkedFolder()}
@@ -140,77 +130,70 @@ const EmptyOnboardingState: React.FC<EmptyOnboardingStateProps> = ({
     className="max-w-3xl mx-auto py-8 sm:py-12 space-y-6"
   >
     <div className="palworld-hero-surface rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 sm:p-10 text-center space-y-5">
-      <div className="flex flex-col items-center gap-3">
+      <div className="flex justify-center">
         <PalforgeLogo variant="hero" />
-
-        <div
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono-tabular text-xs font-semibold border"
-          style={{
-            backgroundColor: 'var(--sem-optimal-soft)',
-            borderColor: 'var(--sem-optimal-border)',
-            color: 'var(--sem-optimal)',
-          }}
-        >
-          <ShieldCheck className="h-3.5 w-3.5" /> 100% Client-Side · Palworld v1.0.5 Data ({ALL_SPECIES.length} Pals)
-        </div>
       </div>
 
-      <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight">
-        Optimaliseer al je Bases &amp; Breeding-upgrades vanuit je eigen save
+      <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+        Optimaliseer je Bases &amp; Breeding vanuit je eigen save
       </h1>
-      <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-xl mx-auto leading-relaxed">
-        Upload je <code className="font-mono-tabular px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]">Level.sav</code> (Singleplayer of Dedicated Server), of start direct met onze realistische endgame demo-server om alle features live te ervaren.
+      <p className="text-sm text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed">
+        100% lokaal in je browser — laad je{' '}
+        <code className="font-mono-tabular px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]">
+          Level.sav
+        </code>{' '}
+        of World-map, of bekijk eerst de demo.
       </p>
 
-      {/* Iconic Pal Showcase Strip */}
-      <div className="flex items-center justify-center gap-2 pt-1 flex-wrap" aria-hidden="true">
-        {SHOWCASE_PALS.map((id) => (
-          <PalAvatar key={id} speciesId={id} size="md" />
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <button
-          type="button"
-          data-testid="hero-demo-btn"
-          onClick={() => void onLoadDemo()}
-          className="min-h-12 px-6 rounded-lg font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
-          style={{ backgroundColor: 'var(--sem-accent)', color: 'var(--sem-accent-fg)' }}
-        >
-          <Sparkles className="h-4 w-4" /> Start met Endgame Demo-Save
-        </button>
-
+      {/* Single Primary CTA + Calm Secondary Demo Option */}
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
         <button
           type="button"
           data-testid="hero-upload-btn"
           onClick={onGoUpload}
-          className="min-h-12 px-6 rounded-lg border border-[var(--sem-paldium-border)] bg-[var(--bg-surface-elevated)] hover:border-[var(--sem-paldium)] font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+          className="w-full sm:w-auto min-h-12 px-6 rounded-lg font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+          style={{ backgroundColor: 'var(--sem-accent)', color: 'var(--sem-accent-fg)' }}
         >
-          <UploadCloud className="h-4 w-4" style={{ color: 'var(--sem-paldium)' }} /> Eigen Level.sav / .zip uploaden
+          <UploadCloud className="h-4 w-4" /> Eigen Level.sav / .zip uploaden
+        </button>
+
+        <button
+          type="button"
+          data-testid="hero-demo-btn"
+          onClick={() => void onLoadDemo()}
+          className="w-full sm:w-auto min-h-12 px-5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] hover:border-[var(--text-secondary)] text-[var(--text-primary)] font-medium text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <Sparkles className="h-4 w-4 text-[var(--text-secondary)]" /> Probeer Endgame Demo
         </button>
       </div>
     </div>
 
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-1.5">
-        <Compass className="h-5 w-5 text-[var(--sem-paldium)]" />
-        <div className="font-display font-semibold text-sm">Multi-Base Allocator</div>
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-1">
+        <div className="flex items-center gap-2 font-display font-semibold text-sm">
+          <Compass className="h-4 w-4 text-[var(--sem-paldium)] shrink-0" />
+          <span>Multi-Base Allocator</span>
+        </div>
         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-          Verdeel je beste Pals conflict-vrij over al je bases met exacte Palbox-coördinaten en eerlijke Roster Fit.
+          Conflict-vrije worker-verdeling met exacte Palbox-coördinaten.
         </p>
       </div>
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-1.5">
-        <FlaskConical className="h-5 w-5 text-[var(--sem-optimal)]" />
-        <div className="font-display font-semibold text-sm">Easy Upgrade + Surgery</div>
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-1">
+        <div className="flex items-center gap-2 font-display font-semibold text-sm">
+          <FlaskConical className="h-4 w-4 text-[var(--sem-optimal)] shrink-0" />
+          <span>Breeding &amp; Surgery</span>
+        </div>
         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-          Scheidt directe 20-sec Surgery Table fixes van schone 1- &amp; 2-staps breeding-paden uit je eigen Palbox.
+          Scheidt 20-sec Surgery fixes van 1- &amp; 2-staps fokroutes en actieve pennen.
         </p>
       </div>
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-1.5">
-        <ShieldCheck className="h-5 w-5 text-[var(--sem-gold)]" />
-        <div className="font-display font-semibold text-sm">Trait Donor Radar</div>
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-1">
+        <div className="flex items-center gap-2 font-display font-semibold text-sm">
+          <ShieldCheck className="h-4 w-4 text-[var(--sem-gold)] shrink-0" />
+          <span>Trait Donor Radar</span>
+        </div>
         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-          Beschermt zeldzame Rainbow trait-dragers tegen per ongeluk condensen en toont veilige ★4 fodder.
+          Beschermt zeldzame Rainbow-dragers en toont veilige ★4 fodder.
         </p>
       </div>
     </div>

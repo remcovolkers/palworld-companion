@@ -59,6 +59,7 @@ export function buildFeedbackContextSnapshot(params: {
   selectedBaseName?: string;
   explorerTargetSpeciesId?: string | null;
   snapshot: SaveSnapshot | null;
+  activeWorldName?: string | null;
   nightMode247: boolean;
   surgeryEnabled: boolean;
   theme: ThemeMode;
@@ -82,7 +83,9 @@ export function buildFeedbackContextSnapshot(params: {
   const saveSource = params.snapshot
     ? params.snapshot.sourceType === 'demo'
       ? 'Demo-save'
-      : params.snapshot.fileName
+      : params.activeWorldName
+        ? `${params.activeWorldName} (${params.snapshot.fileName})`
+        : params.snapshot.fileName
     : 'Geen save geladen';
 
   return {

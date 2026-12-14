@@ -134,10 +134,10 @@ export const AddBaseTemplateModal: React.FC<AddBaseTemplateModalProps> = ({
           <div className="shrink-0 flex items-center justify-between gap-2 px-5 py-4 border-b border-[var(--border-subtle)]">
             <div>
               <Dialog.Title className="font-display text-lg font-semibold">
-                Base Template Toevoegen
+                Nieuwe Base Toevoegen
               </Dialog.Title>
               <Dialog.Description className="text-xs text-[var(--text-secondary)]">
-                Start blanco naar eigen wens of kies een 1-klik blauwdruk (achteraf altijd aanpasbaar).
+                Start standaard met Zelf instellen (0 vaste rollen) of kies optioneel een 1-klik blauwdruk.
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -221,6 +221,7 @@ export const BaseSettingsModal: React.FC<BaseSettingsModalProps> = ({
   const updateBaseBreedingPens = useAppStore((s) => s.updateBaseBreedingPens);
   const updateBaseDefaultWorkTraits = useAppStore((s) => s.updateBaseDefaultWorkTraits);
   const applyBaseModule = useAppStore((s) => s.applyBaseModule);
+  const applyTemplateToBase = useAppStore((s) => s.applyTemplateToBase);
   const clearBaseRoles = useAppStore((s) => s.clearBaseRoles);
   const updateRoleCount = useAppStore((s) => s.updateRoleCount);
   const updateRoleCustomTraits = useAppStore((s) => s.updateRoleCustomTraits);
@@ -379,6 +380,67 @@ export const BaseSettingsModal: React.FC<BaseSettingsModalProps> = ({
                     Over capaciteit (extra slots worden afgekapt)
                   </span>
                 )}
+              </div>
+            </section>
+
+            {/* 1B. Base Mode & Optional Templates (1-click switch between Zelf instellen & Template) */}
+            <section data-testid="base-mode-section" className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-mono-tabular uppercase tracking-wider text-[var(--text-muted)]">
+                  Base-modus &amp; Templates
+                </div>
+                <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)] whitespace-nowrap shrink-0">
+                  {base.roles.length === 0 ? 'Vrij beheer' : 'Vaste rollen'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(
+                  [
+                    {
+                      key: 'custom' as BaseTemplateKey,
+                      label: 'Zelf instellen',
+                      sub: '0 vaste rollen · kies per Pal',
+                      active: base.roles.length === 0,
+                    },
+                    {
+                      key: 'mining' as BaseTemplateKey,
+                      label: 'Mining',
+                      sub: 'Ore, Coal & Transport',
+                      active: base.roles.length > 0 && base.template === 'mining',
+                    },
+                    {
+                      key: 'farm_breed_ranch' as BaseTemplateKey,
+                      label: 'Farm & Ranch',
+                      sub: 'Cake, Crops & Ranch',
+                      active: base.roles.length > 0 && base.template === 'farm_breed_ranch',
+                    },
+                    {
+                      key: 'main_production' as BaseTemplateKey,
+                      label: 'Main Prod',
+                      sub: 'Handiwork, Smelt & Power',
+                      active: base.roles.length > 0 && base.template === 'main_production',
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    data-testid={`base-mode-${opt.key}`}
+                    aria-pressed={opt.active}
+                    onClick={() => {
+                      applyTemplateToBase(base.id, opt.key);
+                      if (opt.key === 'custom') setExpandedRoleId(null);
+                    }}
+                    className={`min-h-12 p-2.5 rounded-lg border text-left flex flex-col items-start justify-start transition-colors cursor-pointer ${
+                      opt.active
+                        ? 'border-[var(--sem-paldium-border)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium-text)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold leading-tight">{opt.label}</div>
+                    <div className="text-[11px] leading-snug opacity-80 mt-0.5">{opt.sub}</div>
+                  </button>
+                ))}
               </div>
             </section>
 

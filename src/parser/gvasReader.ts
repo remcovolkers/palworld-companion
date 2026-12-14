@@ -417,6 +417,7 @@ export interface DetectedMapContainerObject {
   mapObjectId: string;
   baseCampId?: string;
   itemContainerIds: string[];
+  characterContainerIds?: string[];
 }
 
 export interface StreamedMapObjectsSummary {
@@ -480,6 +481,7 @@ function scanMapObjectsStreaming(
     let baseCampId: string | undefined;
     let modelBaseCampId: string | undefined;
     const itemContainerIds: string[] = [];
+    const characterContainerIds: string[] = [];
 
     while (!sub.eof) {
       const propName = sub.readFString();
@@ -533,11 +535,16 @@ function scanMapObjectsStreaming(
             if (Array.isArray(modMap)) {
               for (const entry of modMap as Array<{ key?: unknown; value?: unknown }>) {
                 const k = String(entry?.key ?? '');
-                if (!k.includes('ItemContainer')) continue;
+                const isItemCont = k.includes('ItemContainer');
+                const isCharCont = k.includes('CharacterContainer');
+                if (!isItemCont && !isCharCont) continue;
                 const val = entry?.value as PropertyDict | undefined;
                 if (val?.RawData instanceof Uint8Array) {
                   const tcid = decodeFirstGuidFromRawData(val.RawData);
-                  if (tcid) itemContainerIds.push(tcid);
+                  if (tcid) {
+                    if (isItemCont) itemContainerIds.push(tcid);
+                    if (isCharCont) characterContainerIds.push(tcid);
+                  }
                 }
               }
             }
@@ -568,12 +575,13 @@ function scanMapObjectsStreaming(
       isIncubator ||
       isPenEgg ||
       isGuildChest ||
-      (effectiveBaseId && itemContainerIds.length > 0)
+      (effectiveBaseId && (itemContainerIds.length > 0 || characterContainerIds.length > 0))
     ) {
       summary.containers.push({
         mapObjectId,
         baseCampId: effectiveBaseId,
         itemContainerIds,
+        ...(characterContainerIds.length > 0 ? { characterContainerIds } : {}),
       });
     }
   };

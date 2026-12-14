@@ -195,6 +195,7 @@ export async function parseSaveFiles(
   // Check JSON import (.palcomp.json OR palworld-save-tools Level.sav.json)
   const jsonFile = expanded.find((f) => f.name.toLowerCase().endsWith('.json'));
   const levelFile = expanded.find((f) => /(^|[\\/])level\.sav$/i.test(f.name));
+  const levelMetaFile = expanded.find((f) => /(^|[\\/])levelmeta\.sav$/i.test(f.name));
   const globalPalboxFile = expanded.find((f) => /globalpalstorage\.sav$/i.test(f.name));
   const playerSavFiles = expanded.filter(
     (f) =>
@@ -259,6 +260,13 @@ export async function parseSaveFiles(
   onProgress?.(84, 'Containers, Bases, Guilds en Spelers koppelen...');
 
   const warnings: string[] = [];
+
+  // 0. Optional LevelMeta.sav for authentic in-game WorldName (never blocks Level.sav parsing)
+  let worldName: string | undefined;
+  if (levelMetaFile) {
+    worldName = await parseLevelMetaWorldName(levelMetaFile.data);
+  }
+  const worldDirName = extractWorldDirName(primarySav.name);
 
   // 1. Parse optional Players/<GUID>.sav for exact Party, Palbox & Inventory ContainerIds
   const playerContainerMap = new Map<
@@ -475,8 +483,25 @@ export async function parseSaveFiles(
     if (p.palboxContainerId) palboxContainerIds.add(p.palboxContainerId);
   }
 
+  // Link base-bound CharacterContainers (e.g. Viewing Cages / shared base Pal displays) to their base & guild
+  const characterContainerToBase = new Map<string, ParsedBaseCamp>();
+  if (mapSummary) {
+    const baseByLowerId = new Map(baseCamps.map((b) => [b.baseId.toLowerCase(), b]));
+    for (const obj of mapSummary.containers) {
+      if (!obj.baseCampId || !obj.characterContainerIds?.length) continue;
+      const camp = baseByLowerId.get(obj.baseCampId.toLowerCase());
+      if (!camp) continue;
+      for (const ccid of obj.characterContainerIds) {
+        if (!workerContainerToBase.has(ccid)) {
+          characterContainerToBase.set(ccid, camp);
+        }
+      }
+    }
+  }
+
   // Assemble ParsedPal[]
   const pals: ParsedPal[] = [];
+  const seenInstanceIds = new Set<string>();
   for (const ch of decodedChars) {
     if (ch.isPlayer) continue;
     // Skip wild/unowned Pals that are not in any container or base
@@ -493,6 +518,7 @@ export async function parseSaveFiles(
       workerContainerToBase,
       partyContainerIds,
       palboxContainerIds,
+      characterContainerToBase,
     );
 
     if (location.type === 'base' && location.baseId) {
@@ -505,6 +531,7 @@ export async function parseSaveFiles(
     const ownerInfo = ch.ownerPlayerUid ? playerMap.get(ch.ownerPlayerUid) : undefined;
     if (ownerInfo) ownerInfo.palCount += 1;
 
+    seenInstanceIds.add(ch.instanceId);
     pals.push({
       instanceId: ch.instanceId,
       speciesId: ch.speciesId,
@@ -530,6 +557,7 @@ export async function parseSaveFiles(
   }
 
   // 7. Parse optional Dimensional Pal Storage (*_dps.sav) & GlobalPalStorage.sav
+  const multiDpsFiles = dpsSavFiles.length > 1;
   for (let dpsIdx = 0; dpsIdx < dpsSavFiles.length; dpsIdx++) {
     const dpsFile = dpsSavFiles[dpsIdx]!;
     try {
@@ -541,9 +569,16 @@ export async function parseSaveFiles(
         fallbackOwnerUid: ownerFromFile,
         fallbackOwnerName: ownerInfo?.playerName,
         fallbackGuildId: ownerInfo?.guildId,
+        storageOwnerLabel: multiDpsFiles && ownerInfo?.playerName ? ownerInfo.playerName : undefined,
+        playerMap,
+        seenInstanceIds,
       });
-      if (ownerInfo) ownerInfo.palCount += extraPals.length;
-      pals.push(...extraPals);
+      for (const ep of extraPals) {
+        const pOwner = ep.ownerPlayerUid ? playerMap.get(ep.ownerPlayerUid) : ownerInfo;
+        if (pOwner) pOwner.palCount += 1;
+        seenInstanceIds.add(ep.instanceId);
+        pals.push(ep);
+      }
     } catch {
       warnings.push(`Dimensional Pal Storage (${dpsFile.name}) kon niet worden gelezen.`);
     }
@@ -553,8 +588,13 @@ export async function parseSaveFiles(
       const { gvasBytes: globalGvas } = await decompressPalworldSav(globalPalboxFile.data);
       const extraPals = parseSidecarStorageGvas(globalGvas, 'global_palbox', {
         fileKey: 'global',
+        playerMap,
+        seenInstanceIds,
       });
-      pals.push(...extraPals);
+      for (const ep of extraPals) {
+        seenInstanceIds.add(ep.instanceId);
+        pals.push(ep);
+      }
     } catch {
       warnings.push(`GlobalPalStorage.sav kon niet worden gelezen.`);
     }
@@ -565,10 +605,10 @@ export async function parseSaveFiles(
     players.length > 1 ||
     (players.length === 1 && players[0]?.playerUid !== SINGLEPLAYER_HOST_UID);
 
-  // Reconcile player palCount consistently with guild/singleplayer base-workers
+  // Reconcile player palCount & guildId consistently with base-workers and base Viewing Cages
   const baseCampGuildById = new Map(baseCamps.map((b) => [b.baseId, b.guildId]));
   for (const pal of pals) {
-    if (!pal.ownerPlayerUid && pal.location.type === 'base') {
+    if (!pal.ownerPlayerUid && (pal.location.type === 'base' || pal.location.type === 'viewing_cage')) {
       const baseGid = pal.location.baseId ? baseCampGuildById.get(pal.location.baseId) : undefined;
       if (!pal.guildId && baseGid) pal.guildId = baseGid;
 
@@ -609,6 +649,8 @@ export async function parseSaveFiles(
     version: 1,
     sourceType: wasZip ? 'world_zip' : 'level_sav',
     fileName: primarySav.name,
+    ...(worldName ? { worldName } : {}),
+    ...(worldDirName ? { worldDirName } : {}),
     importedAt: new Date().toISOString(),
     compressionDetected: compressionLabel,
     isDedicatedServer,
@@ -937,6 +979,7 @@ function classifyPalLocation(
   workerContainerToBase: Map<string, ParsedBaseCamp>,
   partyContainerIds: Set<string>,
   palboxContainerIds: Set<string>,
+  characterContainerToBase?: Map<string, ParsedBaseCamp>,
 ): PalLocation {
   if (containerId) {
     const camp = workerContainerToBase.get(containerId);
@@ -948,6 +991,17 @@ function classifyPalLocation(
         slot: slotIndex + 1,
         containerId,
         label: `${camp.name} · ${formatSlotNumber(slotIndex + 1)}`,
+      };
+    }
+    const cageCamp = characterContainerToBase?.get(containerId);
+    if (cageCamp) {
+      return {
+        type: 'viewing_cage',
+        baseId: cageCamp.baseId,
+        baseName: cageCamp.name,
+        slot: slotIndex + 1,
+        containerId,
+        label: `Cage (${cageCamp.name}) · ${formatSlotNumber(slotIndex + 1)}`,
       };
     }
     if (partyContainerIds.has(containerId) || (containerSize !== undefined && containerSize <= 5)) {
@@ -1023,6 +1077,26 @@ async function parseStandaloneGlobalPalbox(
   };
 }
 
+function extractSidecarSlotArray(val: unknown): PropertyDict[] {
+  if (Array.isArray(val)) return val as PropertyDict[];
+  if (val && typeof val === 'object') {
+    const rec = val as PropertyDict;
+    if (Array.isArray(rec.values)) return rec.values as PropertyDict[];
+    for (const key of ['SaveParameterArray', 'Slots', 'PalDataArray', 'DataList']) {
+      const candidate = rec[key];
+      if (Array.isArray(candidate)) return candidate as PropertyDict[];
+      if (
+        candidate &&
+        typeof candidate === 'object' &&
+        Array.isArray((candidate as PropertyDict).values)
+      ) {
+        return (candidate as PropertyDict).values as PropertyDict[];
+      }
+    }
+  }
+  return [];
+}
+
 function parseSidecarStorageGvas(
   gvasBytes: Uint8Array,
   locationType: 'dps' | 'global_palbox',
@@ -1031,38 +1105,79 @@ function parseSidecarStorageGvas(
     fallbackOwnerUid?: string;
     fallbackOwnerName?: string;
     fallbackGuildId?: string;
+    storageOwnerLabel?: string;
+    playerMap?: Map<string, ParsedPlayer>;
+    seenInstanceIds?: ReadonlySet<string>;
   },
 ): ParsedPal[] {
   const props = parseFullSmallGvas(gvasBytes);
-  const entries = (props.SaveData ?? props.GlobalPalStorageData ?? props) as PropertyDict;
-  const slots = Array.isArray(entries?.Slots)
-    ? (entries.Slots as PropertyDict[])
-    : Array.isArray(props.Slots)
-      ? (props.Slots as PropertyDict[])
-      : [];
+  // Real Palworld `*_dps.sav` (Dimensional Pal Storage) stores up to 9,600 entries in `SaveParameterArray`
+  // (at root or under `SaveData`), while `GlobalPalStorage.sav` uses `GlobalPalStorageData` / `SaveData` / `Slots`.
+  const candidateContainers = [props.SaveData, props.GlobalPalStorageData, props];
+  let slots: PropertyDict[] = [];
+  for (const container of candidateContainers) {
+    const found = extractSidecarSlotArray(container);
+    if (found.length > 0) {
+      slots = found;
+      break;
+    }
+  }
 
-  const prefix = locationType === 'dps' ? 'DPS' : 'Global';
+  const prefix =
+    locationType === 'dps'
+      ? meta.storageOwnerLabel
+        ? `DPS (${meta.storageOwnerLabel})`
+        : 'DPS'
+      : 'Global';
   const pals: ParsedPal[] = [];
 
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i];
-    if (!slot) continue;
-    const raw = slot.RawData ?? slot.SaveParameter;
+    if (!slot || typeof slot !== 'object') continue;
+
+    const individualIdObj =
+      slot.IndividualId && typeof slot.IndividualId === 'object'
+        ? (slot.IndividualId as PropertyDict)
+        : undefined;
     const slotInstanceId =
+      extractGuidField(individualIdObj?.InstanceId) ??
       extractGuidField(slot.InstanceId) ??
       extractNestedId(slot.CharacterId) ??
       `${locationType}-${meta.fileKey}-${i}`;
-    const dec =
-      raw instanceof Uint8Array
-        ? decodeCharacterRawData(slotInstanceId, meta.fallbackOwnerUid, raw)
-        : raw && typeof raw === 'object'
-          ? extractCharacterFromObject(slotInstanceId, meta.fallbackOwnerUid, raw as PropertyDict)
-          : null;
+    const slotPlayerUid =
+      extractGuidField(individualIdObj?.PlayerUId) ?? meta.fallbackOwnerUid;
+
+    const saveParamField = slot.SaveParameter;
+    const rawField =
+      slot.RawData ??
+      (saveParamField && typeof saveParamField === 'object' && !(saveParamField instanceof Uint8Array)
+        ? (saveParamField as PropertyDict).RawData
+        : undefined);
+
+    let dec: DecodedCharacterParam | null = null;
+    if (rawField instanceof Uint8Array) {
+      dec = decodeCharacterRawData(slotInstanceId, slotPlayerUid, rawField);
+    } else if (saveParamField instanceof Uint8Array) {
+      dec = decodeCharacterRawData(slotInstanceId, slotPlayerUid, saveParamField);
+    } else if (saveParamField && typeof saveParamField === 'object') {
+      const spObj = saveParamField as PropertyDict;
+      const innerSp =
+        spObj.SaveParameter && typeof spObj.SaveParameter === 'object' && !(spObj.SaveParameter instanceof Uint8Array)
+          ? (spObj.SaveParameter as PropertyDict)
+          : spObj;
+      dec = extractCharacterFromObject(slotInstanceId, slotPlayerUid, innerSp);
+    } else if ('CharacterID' in slot) {
+      dec = extractCharacterFromObject(slotInstanceId, slotPlayerUid, slot);
+    }
+
     if (!dec || dec.isPlayer) continue;
+    if (meta.seenInstanceIds?.has(dec.instanceId)) continue;
 
     const page = Math.floor(i / PALBOX_SLOTS_PER_PAGE) + 1;
     const slotNum = (i % PALBOX_SLOTS_PER_PAGE) + 1;
-    const effectiveOwnerUid = normalizeGuid(dec.ownerPlayerUid) ?? meta.fallbackOwnerUid;
+    const effectiveOwnerUid =
+      normalizeGuid(dec.ownerPlayerUid) ?? normalizeGuid(slotPlayerUid) ?? meta.fallbackOwnerUid;
+    const ownerInfo = effectiveOwnerUid ? meta.playerMap?.get(effectiveOwnerUid) : undefined;
 
     pals.push({
       instanceId: dec.instanceId,
@@ -1075,10 +1190,12 @@ function parseSidecarStorageGvas(
       condenseRank: dec.condenseRank,
       workSpeedSoulRank: dec.workSpeedSoulRank,
       passives: dec.passives,
+      ivs: dec.ivs,
+      disabledWorks: dec.disabledWorks,
       appliedBooks: dec.appliedBooks,
       ownerPlayerUid: effectiveOwnerUid,
-      ownerPlayerName: meta.fallbackOwnerName,
-      guildId: dec.groupId ?? meta.fallbackGuildId,
+      ownerPlayerName: ownerInfo?.playerName ?? meta.fallbackOwnerName,
+      guildId: dec.groupId ?? ownerInfo?.guildId ?? meta.fallbackGuildId,
       location: {
         type: locationType,
         page,
@@ -1240,4 +1357,32 @@ function extractUidFromFileName(fileName: string): string | undefined {
   if (!m?.[1]) return undefined;
   const h = m[1].toLowerCase();
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
+
+function extractWorldDirName(filePath: string): string | undefined {
+  const normalized = filePath.replace(/\\/g, '/').split('/').filter(Boolean);
+  if (normalized.length < 2) return undefined;
+  const dir = normalized[normalized.length - 2]?.trim();
+  if (!dir || /^(players|backup|backups|savegames)$/i.test(dir)) return undefined;
+  return dir;
+}
+
+/**
+ * Extracts the player-chosen in-game `WorldName` from Palworld's small `LevelMeta.sav` file.
+ * Returns undefined gracefully if missing, unreadable, or empty.
+ */
+export async function parseLevelMetaWorldName(bytes: Uint8Array): Promise<string | undefined> {
+  try {
+    const { gvasBytes } = await decompressPalworldSav(bytes);
+    const props = parseFullSmallGvas(gvasBytes);
+    const saveData = (props.SaveData ?? props) as PropertyDict;
+    const raw = saveData.WorldName ?? props.WorldName;
+    if (typeof raw === 'string') {
+      const cleaned = raw.trim();
+      if (cleaned && cleaned.toLowerCase() !== 'none') return cleaned;
+    }
+  } catch {
+    // Graceful fallback: LevelMeta.sav is optional metadata
+  }
+  return undefined;
 }

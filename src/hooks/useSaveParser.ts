@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import {
   clearSavedFolderHandle,
+  discoverWorldsInFolderHandle,
   getSavedFolderHandle,
+  getSharedParentFolderHandle,
   peekLevelSavLastModified,
+  persistSharedParentFolderHandle,
   persistWorldFolderHandle,
   pickWorldFolder,
   queryFolderReadPermission,
@@ -49,7 +52,18 @@ export function useSaveParser() {
   const importPortableJson = useAppStore((s) => s.importPortableJson);
 
   const parseFiles = useCallback(
-    async (fileList: FileList | File[] | NamedSaveFile[]): Promise<SaveSnapshot | null> => {
+    async (
+      fileList: FileList | File[] | NamedSaveFile[],
+      opts?: {
+        forceNewProfile?: boolean;
+        profileId?: string;
+        profileName?: string;
+        linkedFolderName?: string | null;
+        linkedSubDirName?: string | null;
+        lastSyncedAt?: number | null;
+        lastSaveFileModifiedAt?: number | null;
+      },
+    ): Promise<SaveSnapshot | null> => {
       const rawItems = Array.from(fileList as ArrayLike<File | NamedSaveFile>);
       if (rawItems.length === 0) return null;
 
@@ -116,7 +130,7 @@ export function useSaveParser() {
               setParseProgress(data.event);
             } else if (data.type === 'success') {
               terminateActiveWorker();
-              await applyParsedSnapshot(data.snapshot, false);
+              await applyParsedSnapshot(data.snapshot, false, opts);
               resolve(data.snapshot);
             } else if (data.type === 'error') {
               terminateActiveWorker();
@@ -164,6 +178,7 @@ const AUTO_SYNC_INTERVAL_MS = 15_000;
  */
 export function useFolderSync(enableBackgroundRunner = false) {
   const { parseFiles } = useSaveParser();
+  const activeWorldId = useAppStore((s) => s.activeWorldId);
   const linkedFolderName = useAppStore((s) => s.linkedFolderName);
   const autoSyncEnabled = useAppStore((s) => s.autoSyncEnabled);
   const folderPermissionState = useAppStore((s) => s.folderPermissionState);
@@ -173,6 +188,7 @@ export function useFolderSync(enableBackgroundRunner = false) {
   const setLastSyncTimestamps = useAppStore((s) => s.setLastSyncTimestamps);
   const setSyncToast = useAppStore((s) => s.setSyncToast);
   const setParseError = useAppStore((s) => s.setParseError);
+  const setDiscoveredFolderWorlds = useAppStore((s) => s.setDiscoveredFolderWorlds);
 
   const toastTimerRef = useRef<number | null>(null);
 
@@ -198,63 +214,189 @@ export function useFolderSync(enableBackgroundRunner = false) {
     };
   }, []);
 
-  // Hydrate saved directory handle & check read permission once at app root
+  // Hydrate saved directory handle & check read permission for the active world profile
   useEffect(() => {
     if (!enableBackgroundRunner) return;
     let cancelled = false;
-    void getSavedFolderHandle().then(async (h) => {
-      if (cancelled || !h) return;
-      setLinkedFolderName(h.name);
-      const perm = await queryFolderReadPermission(h);
-      if (!cancelled) {
-        setFolderPermissionState(perm === 'granted' ? 'granted' : 'prompt');
+
+    const hydrate = async () => {
+      const state = useAppStore.getState();
+      const activeProfile = state.worldProfiles.find((p) => p.id === state.activeWorldId);
+      const profileHandle = await getSavedFolderHandle(state.activeWorldId);
+      const parentHandle = await getSharedParentFolderHandle();
+
+      if (cancelled) return;
+
+      if (profileHandle && (activeProfile?.linkedFolderName || !state.activeWorldId)) {
+        const perm = await queryFolderReadPermission(profileHandle);
+        if (!cancelled) {
+          setLinkedFolderName(activeProfile?.linkedFolderName ?? profileHandle.name);
+          setFolderPermissionState(perm === 'granted' ? 'granted' : 'prompt');
+          if (perm === 'granted') {
+            const worlds = await discoverWorldsInFolderHandle(profileHandle);
+            if (!cancelled && worlds.length > 1) {
+              setDiscoveredFolderWorlds(worlds);
+            }
+          }
+        }
+      } else if (activeProfile && !activeProfile.linkedFolderName) {
+        setFolderPermissionState('unknown');
       }
-    });
+
+      if (parentHandle && !cancelled) {
+        const parentPerm = await queryFolderReadPermission(parentHandle);
+        if (!cancelled && parentPerm === 'granted') {
+          const worlds = await discoverWorldsInFolderHandle(parentHandle);
+          if (!cancelled && worlds.length > 1) {
+            setDiscoveredFolderWorlds(worlds);
+          }
+        }
+      }
+    };
+
+    void hydrate();
     return () => {
       cancelled = true;
     };
-  }, [enableBackgroundRunner, setFolderPermissionState, setLinkedFolderName]);
-
-  const linkFolder = useCallback(async () => {
-    setParseError(null);
-    try {
-      const handle = await pickWorldFolder();
-      if (!handle) return;
-
-      setFolderRefreshing(true);
-      const res = await readSavFilesFromDirectoryHandle(handle, true);
-      await persistWorldFolderHandle(handle);
-      setLinkedFolderName(res.resolvedWorldName || handle.name);
-      setFolderPermissionState('granted');
-
-      const snap = await parseFiles(res.files);
-      const now = Date.now();
-      setLastSyncTimestamps(now, res.levelLastModified ?? null);
-      if (snap) {
-        const eggTotal = snap.eggOverview?.bredTotal ?? 0;
-        const saveTime = res.levelLastModified ? ` · save van ${formatHMS(res.levelLastModified)}` : '';
-        showToast(
-          'success',
-          `Map gekoppeld! ${snap.pals.length} Pals · ${eggTotal} eieren${saveTime}`,
-          7000,
-        );
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Kon world-map niet koppelen.';
-      setParseError(msg);
-      showToast('error', msg, 8000);
-    } finally {
-      setFolderRefreshing(false);
-    }
   }, [
-    parseFiles,
+    enableBackgroundRunner,
+    activeWorldId,
+    setDiscoveredFolderWorlds,
     setFolderPermissionState,
-    setFolderRefreshing,
-    setLastSyncTimestamps,
     setLinkedFolderName,
-    setParseError,
-    showToast,
   ]);
+
+  const linkFolder = useCallback(
+    async (opts?: { asNewWorld?: boolean }) => {
+      setParseError(null);
+      try {
+        const handle = await pickWorldFolder();
+        if (!handle) return;
+
+        setFolderRefreshing(true);
+        const res = await readSavFilesFromDirectoryHandle(handle, true);
+        const now = Date.now();
+        const folderLabel = res.resolvedWorldName || handle.name;
+
+        const snap = await parseFiles(res.files, {
+          forceNewProfile: opts?.asNewWorld,
+          linkedFolderName: folderLabel,
+          linkedSubDirName: res.resolvedWorldName,
+          lastSyncedAt: now,
+          lastSaveFileModifiedAt: res.levelLastModified ?? null,
+        });
+
+        const newActiveId = useAppStore.getState().activeWorldId;
+        await persistWorldFolderHandle(handle, newActiveId);
+        if (res.discoveredWorlds.length > 1) {
+          await persistSharedParentFolderHandle(handle);
+          setDiscoveredFolderWorlds(res.discoveredWorlds);
+        }
+
+        setLinkedFolderName(folderLabel);
+        setFolderPermissionState('granted');
+        setLastSyncTimestamps(now, res.levelLastModified ?? null);
+
+        if (snap) {
+          const eggTotal = snap.eggOverview?.bredTotal ?? 0;
+          const saveTime = res.levelLastModified ? ` · save van ${formatHMS(res.levelLastModified)}` : '';
+          const extraMsg =
+            res.discoveredWorlds.length > 1
+              ? ` (+ ${res.discoveredWorlds.length - 1} andere wereld(en) gevonden!)`
+              : '';
+          showToast(
+            'success',
+            `Map gekoppeld! ${snap.pals.length} Pals · ${eggTotal} eieren${saveTime}${extraMsg}`,
+            7000,
+          );
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Kon world-map niet koppelen.';
+        setParseError(msg);
+        showToast('error', msg, 8000);
+      } finally {
+        setFolderRefreshing(false);
+      }
+    },
+    [
+      parseFiles,
+      setDiscoveredFolderWorlds,
+      setFolderPermissionState,
+      setFolderRefreshing,
+      setLastSyncTimestamps,
+      setLinkedFolderName,
+      setParseError,
+      showToast,
+    ],
+  );
+
+  const loadDiscoveredWorld = useCallback(
+    async (worldDirName: string) => {
+      setParseError(null);
+      try {
+        const state = useAppStore.getState();
+        const handle =
+          (await getSharedParentFolderHandle()) ??
+          (await getSavedFolderHandle(state.activeWorldId));
+        if (!handle) {
+          const msg = 'Gekoppelde SaveGames-map niet gevonden. Koppel de map opnieuw.';
+          setParseError(msg);
+          showToast('error', msg, 7000);
+          return;
+        }
+
+        setFolderRefreshing(true);
+        const res = await readSavFilesFromDirectoryHandle(handle, true, worldDirName);
+        const now = Date.now();
+        const folderLabel = res.resolvedWorldName || worldDirName;
+
+        const snap = await parseFiles(res.files, {
+          linkedFolderName: folderLabel,
+          linkedSubDirName: res.resolvedWorldName,
+          lastSyncedAt: now,
+          lastSaveFileModifiedAt: res.levelLastModified ?? null,
+        });
+
+        const newActiveId = useAppStore.getState().activeWorldId;
+        await persistWorldFolderHandle(handle, newActiveId);
+        if (res.discoveredWorlds.length > 1) {
+          await persistSharedParentFolderHandle(handle);
+          setDiscoveredFolderWorlds(res.discoveredWorlds);
+        }
+
+        setLinkedFolderName(folderLabel);
+        setFolderPermissionState('granted');
+        setLastSyncTimestamps(now, res.levelLastModified ?? null);
+
+        if (snap) {
+          const worldTitle =
+            useAppStore.getState().worldProfiles.find((p) => p.id === newActiveId)?.name ??
+            folderLabel;
+          showToast(
+            'success',
+            `Wereld "${worldTitle}" geladen (${snap.pals.length} Pals · ${snap.bases.length} bases)`,
+            5500,
+          );
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Kon wereld niet uit gekoppelde map laden.';
+        setParseError(msg);
+        showToast('error', msg, 8000);
+      } finally {
+        setFolderRefreshing(false);
+      }
+    },
+    [
+      parseFiles,
+      setDiscoveredFolderWorlds,
+      setFolderPermissionState,
+      setFolderRefreshing,
+      setLastSyncTimestamps,
+      setLinkedFolderName,
+      setParseError,
+      showToast,
+    ],
+  );
 
   const refreshLinkedFolder = useCallback(
     async (opts?: { silentAuto?: boolean }) => {
@@ -263,26 +405,31 @@ export function useFolderSync(enableBackgroundRunner = false) {
       if (!isAuto) setParseError(null);
 
       try {
-        const handle = await getSavedFolderHandle();
+        const state = useAppStore.getState();
+        const activeId = state.activeWorldId;
+        const activeProfile = state.worldProfiles.find((p) => p.id === activeId);
+        const preferredSubDir = activeProfile?.linkedSubDirName ?? activeProfile?.worldDirName ?? null;
+
+        const handle = await getSavedFolderHandle(activeId);
         if (!handle) {
           setLinkedFolderName(null);
           setFolderPermissionState('unknown');
           if (!isAuto) {
-            const msg = 'Geen gekoppelde world-map gevonden. Koppel je map opnieuw onder Save & Sync.';
+            const msg = 'Geen gekoppelde world-map gevonden voor deze wereld. Koppel je map opnieuw onder Save & Sync.';
             setParseError(msg);
             showToast('error', msg, 7000);
           }
           return;
         }
 
-        // For background auto-sync, peek Level.sav lastModified in <2ms and skip if unchanged
+        // For background auto-sync, peek Level.sav + *_dps.sav lastModified in <2ms and skip if unchanged
         if (isAuto) {
           const perm = await queryFolderReadPermission(handle);
           if (perm !== 'granted') {
             setFolderPermissionState('prompt');
             return;
           }
-          const latestMod = await peekLevelSavLastModified(handle);
+          const latestMod = await peekLevelSavLastModified(handle, preferredSubDir);
           const prevMod = useAppStore.getState().lastSaveFileModifiedAt;
           if (!latestMod || (prevMod !== null && latestMod <= prevMod)) {
             return;
@@ -291,12 +438,24 @@ export function useFolderSync(enableBackgroundRunner = false) {
 
         setFolderRefreshing(true);
         const prevMod = useAppStore.getState().lastSaveFileModifiedAt;
-        const res = await readSavFilesFromDirectoryHandle(handle, !isAuto);
-        setLinkedFolderName(res.resolvedWorldName || handle.name);
+        const res = await readSavFilesFromDirectoryHandle(handle, !isAuto, preferredSubDir);
+        const folderLabel = res.resolvedWorldName || handle.name;
+        setLinkedFolderName(folderLabel);
         setFolderPermissionState('granted');
+        if (res.discoveredWorlds.length > 1) {
+          await persistSharedParentFolderHandle(handle);
+          setDiscoveredFolderWorlds(res.discoveredWorlds);
+        }
 
-        const snap = await parseFiles(res.files);
         const now = Date.now();
+        const snap = await parseFiles(res.files, {
+          profileId: activeId ?? undefined,
+          linkedFolderName: folderLabel,
+          linkedSubDirName: res.resolvedWorldName,
+          lastSyncedAt: now,
+          lastSaveFileModifiedAt: res.levelLastModified ?? null,
+        });
+
         const isUnchanged =
           !isAuto &&
           prevMod !== null &&
@@ -334,6 +493,7 @@ export function useFolderSync(enableBackgroundRunner = false) {
     },
     [
       parseFiles,
+      setDiscoveredFolderWorlds,
       setFolderPermissionState,
       setFolderRefreshing,
       setLastSyncTimestamps,
@@ -364,12 +524,13 @@ export function useFolderSync(enableBackgroundRunner = false) {
   ]);
 
   const unlinkFolder = useCallback(async () => {
-    await clearSavedFolderHandle();
+    const activeId = useAppStore.getState().activeWorldId;
+    await clearSavedFolderHandle(activeId);
     setLinkedFolderName(null);
     setFolderPermissionState('unknown');
     setLastSyncTimestamps(null, null);
-    showToast('info', 'Map-koppeling verwijderd.', 3500);
+    showToast('info', 'Map-koppeling verwijderd voor deze wereld.', 3500);
   }, [setFolderPermissionState, setLastSyncTimestamps, setLinkedFolderName, showToast]);
 
-  return { linkFolder, refreshLinkedFolder, unlinkFolder };
+  return { linkFolder, loadDiscoveredWorld, refreshLinkedFolder, unlinkFolder };
 }

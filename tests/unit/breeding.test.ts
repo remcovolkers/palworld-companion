@@ -452,7 +452,7 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
     expect(upgrades).toHaveLength(0);
   });
 
-  it('generates Easy Upgrade opportunities for quota-free active base workers using base.defaultWorkTraits without duplicating fixed-slot workers', () => {
+  it('requires explicit reason on quota-free workers before suggesting breed upgrades and uses base.defaultWorkTraits once selected', () => {
     const freeWorker: ParsedPal = {
       instanceId: 'free-farmer',
       speciesId: 'LilyQueen',
@@ -470,13 +470,34 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
     const freeBase = createBaseFromTemplate('custom', 1, 'cfg-free-1', 'save-free-1');
     freeBase.defaultWorkTraits = ['CraftSpeed_up2', 'PAL_Sanity_Down_2', 'PAL_FullStomach_Down_2', 'Nocturnal'];
 
+    // 1. Without an explicit reason ("Waarom staat deze Pal hier?"), ZERO speculative upgrades are generated
+    const optUnconfigured = optimizeMultiBase([freeBase], [freeWorker], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+    });
+    expect(optUnconfigured.bases[0]!.configuredSlotCount).toBe(0);
+    expect(optUnconfigured.bases[0]!.freeActiveWorkers).toHaveLength(1);
+    expect(optUnconfigured.bases[0]!.freeActiveWorkers[0]!.hasExplicitReason).toBe(false);
+
+    const noReasonUpgrades = computeEasyUpgrades(optUnconfigured.bases, [freeWorker], {
+      mode: 'same_species',
+      goalProfile: 'endgame_bis',
+      nightMode247: true,
+      surgery: {
+        enabled: true,
+        unlockedVendorImplants: ['CraftSpeed_up2'],
+      },
+    });
+    expect(noReasonUpgrades).toHaveLength(0);
+
+    // 2. Once the player picks why this Pal is deployed (planting), Easy Upgrade uses base.defaultWorkTraits
+    freeBase.freeWorkerRequirements = { 'free-farmer': ['planting'] };
     const opt = optimizeMultiBase([freeBase], [freeWorker], {
       nightMode247: true,
       excludePartyPals: true,
       protectedPalIds: new Set(),
     });
-    expect(opt.bases[0]!.configuredSlotCount).toBe(0);
-    expect(opt.bases[0]!.freeActiveWorkers).toHaveLength(1);
 
     const upgrades = computeEasyUpgrades(opt.bases, [freeWorker], {
       mode: 'same_species',
@@ -490,9 +511,55 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
 
     const freeOpp = upgrades.find((u) => u.currentPal.instanceId === 'free-farmer');
     expect(freeOpp).toBeDefined();
-    expect(freeOpp!.roleLabel).toContain('Vrij actief');
+    expect(freeOpp!.roleLabel).toContain('Planting');
     expect(freeOpp!.targetTraits).toContain('PAL_Sanity_Down_2');
     expect(freeOpp!.targetTraits).toContain('PAL_FullStomach_Down_2');
+  });
+
+  it('keeps showing direct same_species passive/output upgrades for "Blijft hier" Ranch Pals while blocking better_species species swaps', () => {
+    const mozzarina: ParsedPal = {
+      instanceId: 'ranch-mozz',
+      speciesId: 'CowPal',
+      gender: 'Female',
+      level: 25,
+      isAlpha: false,
+      isLucky: false,
+      condenseRank: 1,
+      workSpeedSoulRank: 0,
+      passives: [],
+      appliedBooks: {},
+      location: { type: 'base', baseId: 'save-ranch-stay', baseName: 'Base 4', slot: 1, label: 'Base 4 · S.01' },
+    };
+
+    const ranchBase = createBaseFromTemplate('custom', 1, 'cfg-ranch-stay', 'save-ranch-stay');
+    const opt = optimizeMultiBase([ranchBase], [mozzarina], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(['ranch-mozz']),
+    });
+
+    // Even when ONLY "Blijft hier" is toggled on a Ranch Pal, same_species Easy Upgrade MUST show direct passive/Surgery upgrades!
+    const sameSpecies = computeEasyUpgrades(opt.bases, [mozzarina], {
+      mode: 'same_species',
+      goalProfile: 'achievable_now',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+    });
+    const mozzUpgrade = sameSpecies.find((u) => u.currentPal.instanceId === 'ranch-mozz');
+    expect(mozzUpgrade).toBeDefined();
+    expect(mozzUpgrade!.targetSpeciesId).toBe('CowPal');
+    expect(mozzUpgrade!.routeType).toBe('instant_surgery');
+    expect(mozzUpgrade!.roleLabel).toContain('Milk');
+    expect(mozzUpgrade!.roleLabel).toContain('Blijft hier');
+
+    // In better_species mode, "Blijft hier" must NOT suggest replacing the Pal with another species
+    const betterSpecies = computeEasyUpgrades(opt.bases, [mozzarina], {
+      mode: 'better_species',
+      goalProfile: 'endgame_bis',
+      nightMode247: true,
+      surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2'] },
+    });
+    expect(betterSpecies.find((u) => u.currentPal.instanceId === 'ranch-mozz')).toBeUndefined();
   });
 
   it('respects multi-skill AND filter (Mining + Kindling) and same-drop Ranch compatibility in better_species Easy Upgrade', () => {
@@ -751,6 +818,11 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
     ];
 
     const earlyBase = createBaseFromTemplate('custom', 1, 'cfg-b2', 'b2');
+    earlyBase.freeWorkerRequirements = {
+      'e-flambelle': ['kindling'],
+      'e-tanzee': ['planting'],
+      'e-celaray': ['watering'],
+    };
     const opt = optimizeMultiBase([earlyBase], earlyPals, {
       nightMode247: true,
       excludePartyPals: true,
@@ -810,6 +882,7 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
       { ...flambelle, instanceId: 'g-m2', speciesId: 'NegativeOctopus_Neutral', gender: 'Male', passives: ['CraftSpeed_up1'], location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' } },
     ];
     const baseG = createBaseFromTemplate('custom', 1, 'cfg-g', 'b-g');
+    baseG.freeWorkerRequirements = { 'g-flam': ['kindling'] };
     const optMales = optimizeMultiBase([baseG], allMales, {
       nightMode247: true,
       excludePartyPals: true,
@@ -868,6 +941,7 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
       { ...flambelle, instanceId: 'w-partner', speciesId: 'NegativeOctopus_Neutral', gender: 'Female', passives: [], location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' } },
     ];
     const baseW = createBaseFromTemplate('custom', 1, 'cfg-w', 'b-w');
+    baseW.freeWorkerRequirements = { 'w-flam': ['kindling'] };
     const optZero = optimizeMultiBase([baseW], zeroTraitPool, {
       nightMode247: true,
       excludePartyPals: true,
@@ -986,6 +1060,7 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
       location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
     };
     const baseEg = createBaseFromTemplate('custom', 1, 'cfg-eg', 'b-eg');
+    baseEg.freeWorkerRequirements = { 'eg-flam': ['kindling'] };
     const opt = optimizeMultiBase([baseEg], [basePal, traitHolder], {
       nightMode247: true,
       excludePartyPals: true,

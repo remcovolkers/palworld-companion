@@ -19,6 +19,7 @@ import {
   buildFeedbackContextSnapshot,
   mapAppStateToFeedbackPage,
 } from '../engines/feedbackPrompts';
+import type { GuideSectionId } from '../data/userGuide';
 import type {
   ActiveBreedingPen,
   BaseConfig,
@@ -29,12 +30,15 @@ import type {
   FeedbackItem,
   FeedbackPage,
   FeedbackStatus,
+  FreeWorkerReason,
   ParserProgressEvent,
   SaveSnapshot,
   SurgeryConfig,
   UpgradeGoalPreference,
-  WorkType,
+  WorldProfileConfig,
+  WorldProfileMeta,
 } from '../types/palworld';
+import { clearSavedFolderHandle, type DiscoveredWorldSummary } from '../utils/folderSync';
 
 export type ActiveTab = 'bases' | 'upgrade_lab' | 'eggs' | 'palbox' | 'save_sync' | 'feedback';
 export type BaseSubTab = 'bases' | 'ranch' | 'mounts';
@@ -43,6 +47,184 @@ export type ThemeMode = 'dark' | 'light';
 
 const SNAPSHOT_IDB_KEY = 'palforge:save-snapshot:v1';
 const FEEDBACK_IDB_KEY = 'palforge:feedback-items:v1';
+
+function snapshotProfileIdbKey(profileId: string): string {
+  return `palforge:save-snapshot:v2:${profileId}`;
+}
+
+// In-memory snapshot cache per profileId so switching worlds is instant and works even without IndexedDB
+const snapshotMemoryCache = new Map<string, SaveSnapshot>();
+
+async function saveProfileSnapshot(profileId: string, snapshot: SaveSnapshot): Promise<void> {
+  snapshotMemoryCache.set(profileId, snapshot);
+  if (typeof indexedDB === 'undefined') return;
+  try {
+    await idbSet(snapshotProfileIdbKey(profileId), snapshot);
+    await idbSet(SNAPSHOT_IDB_KEY, snapshot);
+  } catch {
+    // Ignore IDB quota/private-mode errors gracefully
+  }
+}
+
+async function loadProfileSnapshot(profileId: string): Promise<SaveSnapshot | null> {
+  const mem = snapshotMemoryCache.get(profileId);
+  if (mem) return mem;
+  if (typeof indexedDB === 'undefined') return null;
+  try {
+    const saved = await idbGet<SaveSnapshot>(snapshotProfileIdbKey(profileId));
+    if (saved && Array.isArray(saved.pals)) {
+      const clean = sanitizeSaveSnapshot(saved);
+      snapshotMemoryCache.set(profileId, clean);
+      return clean;
+    }
+  } catch {
+    // Ignore IDB errors
+  }
+  return null;
+}
+
+async function deleteProfileSnapshot(profileId: string): Promise<void> {
+  snapshotMemoryCache.delete(profileId);
+  if (typeof indexedDB === 'undefined') return;
+  try {
+    await idbDel(snapshotProfileIdbKey(profileId));
+  } catch {
+    // Ignore IDB errors
+  }
+}
+
+function makeWorldProfileId(snapshot: SaveSnapshot): string {
+  if (snapshot.sourceType === 'demo') return 'world-demo';
+  const rand = Math.random().toString(36).slice(2, 7);
+  const slug = (snapshot.worldDirName ?? snapshot.fileName)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24);
+  return `world-${slug || 'save'}-${Date.now().toString(36)}-${rand}`;
+}
+
+function deriveDefaultWorldName(
+  snapshot: SaveSnapshot,
+  existingProfiles: WorldProfileMeta[],
+  overrideName?: string,
+): string {
+  if (overrideName?.trim()) return overrideName.trim();
+  if (snapshot.sourceType === 'demo') return 'Endgame Demo';
+  if (snapshot.worldName?.trim()) return snapshot.worldName.trim();
+  const guildName = snapshot.guilds[0]?.guildName?.trim();
+  if (guildName && !/^unnamed/i.test(guildName)) return guildName;
+  const playerName = snapshot.players[0]?.playerName?.trim();
+  if (playerName && !/^player\b/i.test(playerName)) {
+    const candidate = `${playerName}'s Wereld`;
+    if (!existingProfiles.some((p) => p.name.toLowerCase() === candidate.toLowerCase())) {
+      return candidate;
+    }
+  }
+  if (snapshot.worldDirName) {
+    return `Wereld ${snapshot.worldDirName.slice(0, 8)}`;
+  }
+  const cleanFile = snapshot.fileName.replace(/\.(sav|zip|json|palcomp\.json)$/i, '').trim();
+  if (cleanFile && !/^level$/i.test(cleanFile)) return cleanFile;
+  return `Wereld ${existingProfiles.filter((p) => !p.isDemo).length + 1}`;
+}
+
+function defaultWorldConfig(snapshot: SaveSnapshot): WorldProfileConfig {
+  const bases =
+    snapshot.bases.length > 0
+      ? buildDefaultBasesForSnapshot(snapshot)
+      : [
+          createBaseFromTemplate('main_production', 1, 'base-init-1'),
+          createBaseFromTemplate('mining', 2, 'base-init-2'),
+          createBaseFromTemplate('farm_breed_ranch', 3, 'base-init-3'),
+        ];
+  return {
+    bases,
+    selectedBaseId: bases[0]?.id ?? null,
+    activePens: [],
+    selectedActivePenId: null,
+    comfortableZoneIds: [],
+    selectedPlayerUid: snapshot.players[0]?.playerUid ?? null,
+    includeGuildPals: true,
+    excludePartyPals: true,
+    protectedPalIds: [],
+    nightMode247: true,
+    surgery: {
+      enabled: true,
+      unlockedVendorImplants: ['CraftSpeed_up2', 'MoveSpeed_up_2'],
+    },
+    upgradeGoalProfile: 'auto',
+    pinnedUpgradeIds: [],
+    appliedSwapIds: [],
+    checkedSwapIds: [],
+    autoSyncEnabled: true,
+  };
+}
+
+function extractCurrentWorldConfig(state: AppState): WorldProfileConfig {
+  return {
+    bases: state.bases,
+    selectedBaseId: state.selectedBaseId,
+    activePens: state.activePens,
+    selectedActivePenId: state.selectedActivePenId,
+    comfortableZoneIds: state.comfortableZoneIds,
+    selectedPlayerUid: state.selectedPlayerUid,
+    includeGuildPals: state.includeGuildPals,
+    excludePartyPals: state.excludePartyPals,
+    protectedPalIds: state.protectedPalIds,
+    nightMode247: state.nightMode247,
+    surgery: state.surgery,
+    upgradeGoalProfile: state.upgradeGoalProfile,
+    pinnedUpgradeIds: state.pinnedUpgradeIds,
+    appliedSwapIds: state.appliedSwapIds,
+    checkedSwapIds: state.checkedSwapIds,
+    autoSyncEnabled: state.autoSyncEnabled,
+  };
+}
+
+function buildProfileMeta(
+  id: string,
+  name: string,
+  snapshot: SaveSnapshot,
+  existing?: WorldProfileMeta,
+  overrides?: {
+    customName?: boolean;
+    linkedFolderName?: string | null;
+    linkedSubDirName?: string | null;
+    lastSyncedAt?: number | null;
+    lastSaveFileModifiedAt?: number | null;
+  },
+): WorldProfileMeta {
+  return {
+    id,
+    name,
+    customName: overrides?.customName ?? existing?.customName,
+    worldDirName: snapshot.worldDirName ?? existing?.worldDirName,
+    sourceType: snapshot.sourceType,
+    fileName: snapshot.fileName,
+    palCount: snapshot.pals.length,
+    baseCount: snapshot.bases.length,
+    eggCount: snapshot.eggOverview?.bredTotal ?? 0,
+    importedAt: snapshot.importedAt,
+    lastSyncedAt:
+      overrides?.lastSyncedAt !== undefined
+        ? overrides.lastSyncedAt
+        : (existing?.lastSyncedAt ?? null),
+    lastSaveFileModifiedAt:
+      overrides?.lastSaveFileModifiedAt !== undefined
+        ? overrides.lastSaveFileModifiedAt
+        : (existing?.lastSaveFileModifiedAt ?? null),
+    linkedFolderName:
+      overrides?.linkedFolderName !== undefined
+        ? overrides.linkedFolderName
+        : (existing?.linkedFolderName ?? null),
+    linkedSubDirName:
+      overrides?.linkedSubDirName !== undefined
+        ? overrides.linkedSubDirName
+        : (existing?.linkedSubDirName ?? null),
+    isDemo: snapshot.sourceType === 'demo',
+  };
+}
 
 function persistFeedbackItems(items: FeedbackItem[]): void {
   if (typeof indexedDB === 'undefined') return;
@@ -54,6 +236,12 @@ function persistFeedbackItems(items: FeedbackItem[]): void {
 }
 
 export interface AppState {
+  // --- Multi-World Profiles Slice ---
+  worldProfiles: WorldProfileMeta[];
+  activeWorldId: string | null;
+  worldConfigsById: Record<string, WorldProfileConfig>;
+  discoveredFolderWorlds: DiscoveredWorldSummary[];
+
   // --- Save Slice ---
   snapshot: SaveSnapshot | null;
   snapshotHydrated: boolean;
@@ -99,11 +287,30 @@ export interface AppState {
   upgradeModeTab: 'same_species' | 'better_species';
   upgradeGoalProfile: UpgradeGoalPreference;
   mobileQueueOpen: boolean;
+  guideModalOpen: boolean;
+  guideModalSection: GuideSectionId;
+  highlightedSwapId: string | null;
 
   // --- Actions ---
   hydrateSnapshotFromIdb: () => Promise<void>;
   loadDemoSave: () => Promise<void>;
-  applyParsedSnapshot: (snapshot: SaveSnapshot, autoSyncBases?: boolean) => Promise<void>;
+  applyParsedSnapshot: (
+    snapshot: SaveSnapshot,
+    autoSyncBases?: boolean,
+    opts?: {
+      forceNewProfile?: boolean;
+      profileId?: string;
+      profileName?: string;
+      linkedFolderName?: string | null;
+      linkedSubDirName?: string | null;
+      lastSyncedAt?: number | null;
+      lastSaveFileModifiedAt?: number | null;
+    },
+  ) => Promise<string>;
+  switchWorldProfile: (profileId: string) => Promise<boolean>;
+  renameWorldProfile: (profileId: string, newName: string) => void;
+  deleteWorldProfile: (profileId: string) => Promise<void>;
+  setDiscoveredFolderWorlds: (worlds: DiscoveredWorldSummary[]) => void;
   clearSnapshot: () => Promise<void>;
   setParseProgress: (ev: ParserProgressEvent | null) => void;
   setParseError: (err: string | null) => void;
@@ -119,8 +326,14 @@ export interface AppState {
   updateBaseBreedingPens: (id: string, pens: number) => void;
   updateBaseDefaultWorkTraits: (id: string, traits: string[] | undefined) => void;
   applyBaseModule: (id: string, moduleKey: BaseModuleKey) => void;
+  applyTemplateToBase: (id: string, template: BaseTemplateKey) => void;
+  convertAllBasesToFreeManage: () => void;
   clearBaseRoles: (id: string) => void;
-  toggleFreeWorkerRequirement: (baseId: string, palInstanceId: string, workType: WorkType) => void;
+  toggleFreeWorkerRequirement: (
+    baseId: string,
+    palInstanceId: string,
+    reason: FreeWorkerReason,
+  ) => void;
   clearFreeWorkerRequirements: (baseId: string, palInstanceId: string) => void;
   moveBasePriority: (id: string, direction: 'up' | 'down') => void;
   updateRoleCount: (baseId: string, roleConfigId: string, count: number) => void;
@@ -199,10 +412,16 @@ export interface AppState {
   clearDoneFeedbackItems: () => void;
   toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
-  openUpgradeForPal: (palInstanceId: string | null) => void;
+  openUpgradeForPal: (
+    palInstanceId: string | null,
+    preferredMode?: 'same_species' | 'better_species',
+  ) => void;
   setUpgradeModeTab: (mode: 'same_species' | 'better_species') => void;
   setUpgradeGoalProfile: (profile: UpgradeGoalPreference) => void;
   setMobileQueueOpen: (open: boolean) => void;
+  openUserGuide: (section?: GuideSectionId) => void;
+  closeUserGuide: () => void;
+  setHighlightedSwapId: (swapId: string | null) => void;
 
   // Portable .palcomp.json export/import
   exportPortableJson: () => string;
@@ -223,16 +442,28 @@ function applyThemeAtomically(theme: ThemeMode): void {
 }
 
 function buildDefaultBasesForSnapshot(snapshot: SaveSnapshot): BaseConfig[] {
-  const templates: BaseTemplateKey[] = ['main_production', 'mining', 'farm_breed_ranch'];
+  const demoTemplates: BaseTemplateKey[] = ['main_production', 'mining', 'farm_breed_ranch'];
   if (snapshot.bases.length === 0) {
-    return templates.map((t, i) => createBaseFromTemplate(t, i + 1, `base-default-${i + 1}`));
+    if (snapshot.sourceType === 'demo') {
+      return demoTemplates.map((t, i) => createBaseFromTemplate(t, i + 1, `base-default-${i + 1}`));
+    }
+    return [createBaseFromTemplate('custom', 1, 'base-default-1')];
   }
 
   const ownedSpeciesIds = new Set(snapshot.pals.map((p) => p.speciesId.toLowerCase()));
 
+  // Real user saves default to Zelf instellen (Vrij beheer / custom, roles: []) so players
+  // decide per Pal why it is deployed instead of receiving forced base-template quotas.
+  // The built-in Endgame Demo keeps its 3 showcase templates so visitors immediately see swaps & queues.
+  if (snapshot.sourceType !== 'demo') {
+    return snapshot.bases.map((sb, idx) =>
+      createScaledBaseForSaveCamp(sb, idx + 1, 'custom', ownedSpeciesIds),
+    );
+  }
+
   return snapshot.bases.map((sb, idx) => {
     const lower = sb.name.toLowerCase();
-    let tpl: BaseTemplateKey = templates[idx % templates.length] ?? 'custom';
+    let tpl: BaseTemplateKey = demoTemplates[idx % demoTemplates.length] ?? 'custom';
     if (/mine|mining|ore|coal|quartz|oil/.test(lower)) tpl = 'mining';
     else if (/farm|breed|ranch|cake|cook/.test(lower)) tpl = 'farm_breed_ranch';
     else if (/main|prod|craft|hub|factory/.test(lower)) tpl = 'main_production';
@@ -252,22 +483,26 @@ function buildDefaultBasesForSnapshot(snapshot: SaveSnapshot): BaseConfig[] {
  */
 const DEFAULT_AURA_SUPPORT_SPECIES = ['MushroomDragon_Dark', 'MushroomDragon'];
 
-const VALID_WORK_TYPES = new Set<string>(Object.keys(WORK_TYPE_LABELS));
+const VALID_FREE_WORKER_REASONS = new Set<string>([
+  ...Object.keys(WORK_TYPE_LABELS),
+  'aura_support',
+  'breeding_pen',
+]);
 
 function sanitizeFreeWorkerRequirements(
   raw: unknown,
-): Record<string, WorkType[]> | undefined {
+): Record<string, FreeWorkerReason[]> | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const out: Record<string, WorkType[]> = {};
+  const out: Record<string, FreeWorkerReason[]> = {};
   let count = 0;
   for (const [palId, list] of Object.entries(raw as Record<string, unknown>)) {
     if (!palId || !Array.isArray(list)) continue;
-    const cleaned: WorkType[] = [];
+    const cleaned: FreeWorkerReason[] = [];
     const seen = new Set<string>();
     for (const wt of list) {
-      if (typeof wt === 'string' && VALID_WORK_TYPES.has(wt) && !seen.has(wt)) {
+      if (typeof wt === 'string' && VALID_FREE_WORKER_REASONS.has(wt) && !seen.has(wt)) {
         seen.add(wt);
-        cleaned.push(wt as WorkType);
+        cleaned.push(wt as FreeWorkerReason);
       }
     }
     if (cleaned.length > 0) {
@@ -279,8 +514,8 @@ function sanitizeFreeWorkerRequirements(
 }
 
 function recordOfArraysEqual(
-  a: Record<string, WorkType[]> | undefined,
-  b: Record<string, WorkType[]> | undefined,
+  a: Record<string, string[]> | undefined,
+  b: Record<string, string[]> | undefined,
 ): boolean {
   if (!a && !b) return true;
   if (!a || !b) return false;
@@ -416,6 +651,11 @@ export function sanitizePersistedBases(
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
+      worldProfiles: [],
+      activeWorldId: null,
+      worldConfigsById: {},
+      discoveredFolderWorlds: [],
+
       snapshot: null,
       snapshotHydrated: false,
       parseProgress: null,
@@ -464,6 +704,9 @@ export const useAppStore = create<AppState>()(
       upgradeModeTab: 'same_species',
       upgradeGoalProfile: 'auto',
       mobileQueueOpen: false,
+      guideModalOpen: false,
+      guideModalSection: 'quickstart',
+      highlightedSwapId: null,
 
       hydrateSnapshotFromIdb: async () => {
         let savedFeedback: FeedbackItem[] = [];
@@ -476,20 +719,79 @@ export const useAppStore = create<AppState>()(
           // Ignore IDB errors
         }
 
+        const currentState = get();
+
+        // 1. Multi-world v2 path: hydrate activeWorldId snapshot from per-profile IDB key
+        if (currentState.activeWorldId && currentState.worldProfiles.length > 0) {
+          const activeProfile = currentState.worldProfiles.find(
+            (p) => p.id === currentState.activeWorldId,
+          );
+          let loaded = await loadProfileSnapshot(currentState.activeWorldId);
+          if (!loaded && activeProfile?.isDemo) {
+            loaded = createDemoSaveSnapshot();
+            await saveProfileSnapshot(activeProfile.id, loaded);
+          }
+          if (!loaded) {
+            try {
+              const legacy = await idbGet<SaveSnapshot>(SNAPSHOT_IDB_KEY);
+              if (legacy && Array.isArray(legacy.pals)) {
+                loaded = sanitizeSaveSnapshot(legacy);
+                await saveProfileSnapshot(currentState.activeWorldId, loaded);
+              }
+            } catch {
+              // Ignore IDB errors
+            }
+          }
+          if (loaded) {
+            set((state) => ({
+              snapshot: loaded,
+              snapshotHydrated: true,
+              feedbackItems: savedFeedback.length > 0 ? savedFeedback : state.feedbackItems,
+              bases: sanitizePersistedBases(state.bases, loaded),
+              selectedPlayerUid: state.selectedPlayerUid ?? loaded!.players[0]?.playerUid ?? null,
+              linkedFolderName: activeProfile?.linkedFolderName ?? state.linkedFolderName,
+              lastSyncedAt: activeProfile?.lastSyncedAt ?? state.lastSyncedAt,
+              lastSaveFileModifiedAt:
+                activeProfile?.lastSaveFileModifiedAt ?? state.lastSaveFileModifiedAt,
+            }));
+            return;
+          }
+        }
+
+        // 2. Legacy v1 -> v2 auto-migration: preserve existing snapshot & all bases/pens as profile #1
         try {
           const saved = await idbGet<SaveSnapshot>(SNAPSHOT_IDB_KEY);
           if (saved && Array.isArray(saved.pals)) {
             const cleanSnapshot = sanitizeSaveSnapshot(saved);
-            if (cleanSnapshot !== saved) {
-              void idbSet(SNAPSHOT_IDB_KEY, cleanSnapshot).catch(() => undefined);
-            }
-            set((state) => ({
-              snapshot: cleanSnapshot,
-              snapshotHydrated: true,
-              feedbackItems: savedFeedback.length > 0 ? savedFeedback : state.feedbackItems,
-              bases: sanitizePersistedBases(state.bases, cleanSnapshot),
-              selectedPlayerUid: state.selectedPlayerUid ?? cleanSnapshot.players[0]?.playerUid ?? null,
-            }));
+            const migratedId = makeWorldProfileId(cleanSnapshot);
+            const migratedName = deriveDefaultWorldName(cleanSnapshot, []);
+            const cleanBases = sanitizePersistedBases(currentState.bases, cleanSnapshot);
+            const migratedProfile = buildProfileMeta(migratedId, migratedName, cleanSnapshot, undefined, {
+              linkedFolderName: currentState.linkedFolderName,
+              linkedSubDirName: cleanSnapshot.worldDirName ?? currentState.linkedFolderName,
+              lastSyncedAt: currentState.lastSyncedAt,
+              lastSaveFileModifiedAt: currentState.lastSaveFileModifiedAt,
+            });
+            await saveProfileSnapshot(migratedId, cleanSnapshot);
+
+            set((state) => {
+              const cfg = {
+                ...extractCurrentWorldConfig(state),
+                bases: cleanBases,
+                selectedPlayerUid:
+                  state.selectedPlayerUid ?? cleanSnapshot.players[0]?.playerUid ?? null,
+              };
+              return {
+                worldProfiles: [migratedProfile],
+                activeWorldId: migratedId,
+                worldConfigsById: { [migratedId]: cfg },
+                snapshot: cleanSnapshot,
+                snapshotHydrated: true,
+                feedbackItems: savedFeedback.length > 0 ? savedFeedback : state.feedbackItems,
+                bases: cleanBases,
+                selectedPlayerUid: cfg.selectedPlayerUid,
+              };
+            });
           } else {
             set((state) => ({
               snapshotHydrated: true,
@@ -514,18 +816,77 @@ export const useAppStore = create<AppState>()(
         if (miningBase) set({ selectedBaseId: miningBase.id });
       },
 
-      applyParsedSnapshot: async (rawSnapshot, autoSyncBases = false) => {
+      applyParsedSnapshot: async (rawSnapshot, autoSyncBases = false, opts) => {
         const snapshot = sanitizeSaveSnapshot(rawSnapshot);
-        try {
-          await idbSet(SNAPSHOT_IDB_KEY, snapshot);
-        } catch {
-          // Ignore IDB quota/private-mode errors gracefully
+        const prevState = get();
+
+        // Flush currently active world's live config into worldConfigsById before switching/updating
+        const nextConfigsById: Record<string, WorldProfileConfig> = {
+          ...prevState.worldConfigsById,
+        };
+        if (prevState.activeWorldId) {
+          nextConfigsById[prevState.activeWorldId] = extractCurrentWorldConfig(prevState);
         }
 
-        const prevState = get();
-        let nextBases = sanitizePersistedBases(prevState.bases, snapshot);
+        // Smart profile matching:
+        // - `forceNewProfile` always creates a fresh profile
+        // - `opts.profileId` targets a specific profile
+        // - Demo saves always match the dedicated Demo profile (never overwriting real worlds!)
+        // - Real saves match existing profile by worldDirName or overlapping baseIds
+        let matchedProfile: WorldProfileMeta | undefined;
+        if (!opts?.forceNewProfile) {
+          if (opts?.profileId) {
+            matchedProfile = prevState.worldProfiles.find((p) => p.id === opts.profileId);
+          } else if (snapshot.sourceType === 'demo') {
+            matchedProfile = prevState.worldProfiles.find((p) => p.isDemo);
+          } else {
+            const nonDemoProfiles = prevState.worldProfiles.filter((p) => !p.isDemo);
+            if (snapshot.worldDirName) {
+              const lowerDir = snapshot.worldDirName.toLowerCase();
+              matchedProfile = nonDemoProfiles.find(
+                (p) =>
+                  p.worldDirName?.toLowerCase() === lowerDir ||
+                  p.linkedSubDirName?.toLowerCase() === lowerDir,
+              );
+            }
+            if (!matchedProfile && snapshot.bases.length > 0) {
+              const snapBaseIds = new Set(snapshot.bases.map((sb) => sb.baseId));
+              matchedProfile = nonDemoProfiles.find((p) => {
+                const cfg = nextConfigsById[p.id];
+                return cfg?.bases.some((b) => b.linkedSaveBaseId && snapBaseIds.has(b.linkedSaveBaseId));
+              });
+            }
+            // Fallback for synthetic/JSON uploads without worldDirName or matching bases when updating same file
+            if (!matchedProfile && prevState.activeWorldId) {
+              const cur = prevState.worldProfiles.find((p) => p.id === prevState.activeWorldId);
+              if (
+                cur &&
+                !cur.isDemo &&
+                !snapshot.worldDirName &&
+                cur.fileName === snapshot.fileName
+              ) {
+                matchedProfile = cur;
+              }
+            }
+          }
+        }
 
-        // Re-upload preserves user bases, priorities & pins unless autoSyncBases or no linked bases match
+        const isNewProfile = !matchedProfile;
+        const targetProfileId = matchedProfile?.id ?? makeWorldProfileId(snapshot);
+
+        // Determine base config for the target profile
+        const targetPrevConfig: WorldProfileConfig = matchedProfile
+          ? (nextConfigsById[matchedProfile.id] ?? extractCurrentWorldConfig(prevState))
+          : defaultWorldConfig(snapshot);
+
+        // If this is the very first profile ever loaded AND prevState already had custom persisted bases
+        // (e.g. legacy localStorage before first upload in tests/migrations), keep them for linked-base check
+        const candidateBasesSource =
+          isNewProfile && prevState.worldProfiles.length === 0
+            ? prevState.bases
+            : targetPrevConfig.bases;
+
+        let nextBases = sanitizePersistedBases(candidateBasesSource, snapshot);
         const hasAnyLinkedBase = nextBases.some((b) =>
           snapshot.bases.some((sb) => sb.baseId === b.linkedSaveBaseId),
         );
@@ -535,7 +896,6 @@ export const useAppStore = create<AppState>()(
             nextBases = buildDefaultBasesForSnapshot(snapshot);
           }
         } else if (snapshot.bases.length > 0) {
-          // Preserve existing linked bases, priorities & pins while appending any brand-new save bases
           const existingLinkedIds = new Set(
             nextBases.map((b) => b.linkedSaveBaseId).filter((id): id is string => Boolean(id)),
           );
@@ -552,30 +912,230 @@ export const useAppStore = create<AppState>()(
           }
         }
 
-        const validPlayer = snapshot.players.some((p) => p.playerUid === prevState.selectedPlayerUid)
-          ? prevState.selectedPlayerUid
+        const validPlayer = snapshot.players.some((p) => p.playerUid === targetPrevConfig.selectedPlayerUid)
+          ? targetPrevConfig.selectedPlayerUid
           : snapshot.players[0]?.playerUid ?? null;
 
-        const validBaseId = nextBases.some((b) => b.id === prevState.selectedBaseId)
-          ? prevState.selectedBaseId
+        const validBaseId = nextBases.some((b) => b.id === targetPrevConfig.selectedBaseId)
+          ? targetPrevConfig.selectedBaseId
           : nextBases[0]?.id ?? null;
 
-        const isDifferentWorld = autoSyncBases || !hasAnyLinkedBase;
+        const isDifferentWorld = isNewProfile || autoSyncBases || !hasAnyLinkedBase;
+
+        const resolvedName = matchedProfile?.customName
+          ? matchedProfile.name
+          : deriveDefaultWorldName(snapshot, prevState.worldProfiles, opts?.profileName);
+
+        const nextProfileMeta = buildProfileMeta(
+          targetProfileId,
+          resolvedName,
+          snapshot,
+          matchedProfile,
+          {
+            linkedFolderName: opts?.linkedFolderName,
+            linkedSubDirName: opts?.linkedSubDirName ?? snapshot.worldDirName,
+            lastSyncedAt: opts?.lastSyncedAt,
+            lastSaveFileModifiedAt: opts?.lastSaveFileModifiedAt,
+          },
+        );
+
+        const nextConfig: WorldProfileConfig = {
+          ...targetPrevConfig,
+          bases: nextBases,
+          selectedBaseId: validBaseId,
+          selectedPlayerUid: validPlayer,
+          checkedSwapIds: [],
+          appliedSwapIds: [],
+          upgradeGoalProfile: isDifferentWorld ? 'auto' : targetPrevConfig.upgradeGoalProfile,
+        };
+        nextConfigsById[targetProfileId] = nextConfig;
+
+        const nextProfiles = matchedProfile
+          ? prevState.worldProfiles.map((p) => (p.id === targetProfileId ? nextProfileMeta : p))
+          : [...prevState.worldProfiles, nextProfileMeta];
+
+        await saveProfileSnapshot(targetProfileId, snapshot);
+
         set({
+          worldProfiles: nextProfiles,
+          activeWorldId: targetProfileId,
+          worldConfigsById: nextConfigsById,
           snapshot,
           snapshotHydrated: true,
           parseError: null,
           parseProgress: null,
-          selectedPlayerUid: validPlayer,
-          bases: nextBases,
+          bases: nextConfig.bases,
+          selectedBaseId: nextConfig.selectedBaseId,
+          activePens: nextConfig.activePens,
+          selectedActivePenId: nextConfig.selectedActivePenId,
+          comfortableZoneIds: nextConfig.comfortableZoneIds,
+          selectedPlayerUid: nextConfig.selectedPlayerUid,
+          includeGuildPals: nextConfig.includeGuildPals,
+          excludePartyPals: nextConfig.excludePartyPals,
+          protectedPalIds: nextConfig.protectedPalIds,
+          nightMode247: nextConfig.nightMode247,
+          surgery: nextConfig.surgery,
+          upgradeGoalProfile: nextConfig.upgradeGoalProfile,
+          pinnedUpgradeIds: nextConfig.pinnedUpgradeIds,
+          appliedSwapIds: nextConfig.appliedSwapIds,
+          checkedSwapIds: nextConfig.checkedSwapIds,
+          autoSyncEnabled: nextConfig.autoSyncEnabled,
+          linkedFolderName: nextProfileMeta.linkedFolderName ?? null,
+          lastSyncedAt: nextProfileMeta.lastSyncedAt ?? null,
+          lastSaveFileModifiedAt: nextProfileMeta.lastSaveFileModifiedAt ?? null,
+          selectedUpgradePalId: null,
+          highlightedSwapId: null,
+        });
+
+        return targetProfileId;
+      },
+
+      switchWorldProfile: async (profileId) => {
+        const prevState = get();
+        if (prevState.activeWorldId === profileId && prevState.snapshot) return true;
+        const targetMeta = prevState.worldProfiles.find((p) => p.id === profileId);
+        if (!targetMeta) return false;
+
+        // Flush current active world's config before switching
+        const nextConfigsById: Record<string, WorldProfileConfig> = {
+          ...prevState.worldConfigsById,
+        };
+        if (prevState.activeWorldId) {
+          nextConfigsById[prevState.activeWorldId] = extractCurrentWorldConfig(prevState);
+        }
+
+        let targetSnapshot = await loadProfileSnapshot(profileId);
+        if (!targetSnapshot && targetMeta.isDemo) {
+          targetSnapshot = createDemoSaveSnapshot();
+          await saveProfileSnapshot(profileId, targetSnapshot);
+        }
+        if (!targetSnapshot) {
+          set({
+            parseError: `Opgeslagen snapshot voor "${targetMeta.name}" niet meer gevonden in browser-opslag. Upload of ververs de map opnieuw.`,
+          });
+          return false;
+        }
+
+        const storedCfg = nextConfigsById[profileId] ?? defaultWorldConfig(targetSnapshot);
+        const cleanBases = sanitizePersistedBases(storedCfg.bases, targetSnapshot);
+        const validBaseId = cleanBases.some((b) => b.id === storedCfg.selectedBaseId)
+          ? storedCfg.selectedBaseId
+          : cleanBases[0]?.id ?? null;
+        const validPlayer = targetSnapshot.players.some(
+          (p) => p.playerUid === storedCfg.selectedPlayerUid,
+        )
+          ? storedCfg.selectedPlayerUid
+          : targetSnapshot.players[0]?.playerUid ?? null;
+
+        const nextCfg: WorldProfileConfig = {
+          ...storedCfg,
+          bases: cleanBases,
           selectedBaseId: validBaseId,
+          selectedPlayerUid: validPlayer,
+        };
+        nextConfigsById[profileId] = nextCfg;
+
+        // Also update legacy SNAPSHOT_IDB_KEY pointer to active world
+        if (typeof indexedDB !== 'undefined') {
+          void idbSet(SNAPSHOT_IDB_KEY, targetSnapshot).catch(() => undefined);
+        }
+
+        set({
+          activeWorldId: profileId,
+          worldConfigsById: nextConfigsById,
+          snapshot: targetSnapshot,
+          snapshotHydrated: true,
+          parseError: null,
+          bases: nextCfg.bases,
+          selectedBaseId: nextCfg.selectedBaseId,
+          activePens: nextCfg.activePens,
+          selectedActivePenId: nextCfg.selectedActivePenId,
+          comfortableZoneIds: nextCfg.comfortableZoneIds,
+          selectedPlayerUid: nextCfg.selectedPlayerUid,
+          includeGuildPals: nextCfg.includeGuildPals,
+          excludePartyPals: nextCfg.excludePartyPals,
+          protectedPalIds: nextCfg.protectedPalIds,
+          nightMode247: nextCfg.nightMode247,
+          surgery: nextCfg.surgery,
+          upgradeGoalProfile: nextCfg.upgradeGoalProfile,
+          pinnedUpgradeIds: nextCfg.pinnedUpgradeIds,
+          appliedSwapIds: nextCfg.appliedSwapIds,
+          checkedSwapIds: nextCfg.checkedSwapIds,
+          autoSyncEnabled: nextCfg.autoSyncEnabled,
+          linkedFolderName: targetMeta.linkedFolderName ?? null,
+          lastSyncedAt: targetMeta.lastSyncedAt ?? null,
+          lastSaveFileModifiedAt: targetMeta.lastSaveFileModifiedAt ?? null,
+          selectedUpgradePalId: null,
+          highlightedSwapId: null,
+        });
+        return true;
+      },
+
+      renameWorldProfile: (profileId, newName) => {
+        const trimmed = newName.trim();
+        if (!trimmed) return;
+        set((state) => ({
+          worldProfiles: state.worldProfiles.map((p) =>
+            p.id === profileId ? { ...p, name: trimmed, customName: true } : p,
+          ),
+        }));
+      },
+
+      deleteWorldProfile: async (profileId) => {
+        const prevState = get();
+        const remaining = prevState.worldProfiles.filter((p) => p.id !== profileId);
+        const nextConfigsById = { ...prevState.worldConfigsById };
+        delete nextConfigsById[profileId];
+
+        await deleteProfileSnapshot(profileId);
+        await clearSavedFolderHandle(profileId);
+
+        if (prevState.activeWorldId !== profileId) {
+          set({
+            worldProfiles: remaining,
+            worldConfigsById: nextConfigsById,
+          });
+          return;
+        }
+
+        const fallback = remaining[0];
+        if (fallback) {
+          set({
+            worldProfiles: remaining,
+            worldConfigsById: nextConfigsById,
+            activeWorldId: null,
+          });
+          await get().switchWorldProfile(fallback.id);
+          return;
+        }
+
+        try {
+          await idbDel(SNAPSHOT_IDB_KEY);
+        } catch {
+          // Ignore
+        }
+        set({
+          worldProfiles: [],
+          activeWorldId: null,
+          worldConfigsById: {},
+          snapshot: null,
+          selectedPlayerUid: null,
+          linkedFolderName: null,
+          lastSyncedAt: null,
+          lastSaveFileModifiedAt: null,
           checkedSwapIds: [],
           appliedSwapIds: [],
-          ...(isDifferentWorld ? { upgradeGoalProfile: 'auto' as const } : {}),
         });
       },
 
+      setDiscoveredFolderWorlds: (worlds) => set({ discoveredFolderWorlds: worlds }),
+
       clearSnapshot: async () => {
+        const activeId = get().activeWorldId;
+        if (activeId) {
+          await get().deleteWorldProfile(activeId);
+          return;
+        }
         try {
           await idbDel(SNAPSHOT_IDB_KEY);
         } catch {
@@ -668,22 +1228,73 @@ export const useAppStore = create<AppState>()(
           ),
         })),
 
-      clearBaseRoles: (id) =>
+      applyTemplateToBase: (id, template) =>
+        set((state) => {
+          const ownedSpeciesIds = state.snapshot
+            ? new Set(state.snapshot.pals.map((p) => p.speciesId.toLowerCase()))
+            : undefined;
+          return {
+            bases: state.bases.map((b) => {
+              if (b.id !== id) return b;
+              if (template === 'custom') {
+                return {
+                  ...b,
+                  template: 'custom',
+                  roles: [],
+                };
+              }
+              const linkedSaveBase = b.linkedSaveBaseId
+                ? state.snapshot?.bases.find((sb) => sb.baseId === b.linkedSaveBaseId)
+                : undefined;
+              const generated = linkedSaveBase
+                ? createScaledBaseForSaveCamp(linkedSaveBase, b.priority, template, ownedSpeciesIds)
+                : createBaseFromTemplate(template, b.priority, b.id, b.linkedSaveBaseId, b.maxSlots);
+              return {
+                ...b,
+                template,
+                roles: generated.roles,
+                breedingPens:
+                  linkedSaveBase && linkedSaveBase.detectedBreedingPens > 0
+                    ? b.breedingPens
+                    : generated.breedingPens,
+              };
+            }),
+          };
+        }),
+
+      convertAllBasesToFreeManage: () =>
         set((state) => ({
-          bases: state.bases.map((b) => (b.id === id ? { ...b, roles: [] } : b)),
+          bases: state.bases.map((b) => ({
+            ...b,
+            template: 'custom',
+            roles: [],
+          })),
         })),
 
-      toggleFreeWorkerRequirement: (baseId, palInstanceId, workType) =>
+      clearBaseRoles: (id) =>
+        set((state) => ({
+          bases: state.bases.map((b) =>
+            b.id === id ? { ...b, template: 'custom', roles: [] } : b,
+          ),
+        })),
+
+      toggleFreeWorkerRequirement: (baseId, palInstanceId, reason) =>
         set((state) => ({
           bases: state.bases.map((b) => {
             if (b.id !== baseId) return b;
             const prevMap = b.freeWorkerRequirements ?? {};
             const prevList = prevMap[palInstanceId] ?? [];
-            const exists = prevList.includes(workType);
-            const nextList = exists
-              ? prevList.filter((w) => w !== workType)
-              : [...prevList, workType];
-            const nextMap: Record<string, WorkType[]> = { ...prevMap };
+            const exists = prevList.includes(reason);
+            let nextList: FreeWorkerReason[];
+            if (exists) {
+              nextList = prevList.filter((w) => w !== reason);
+            } else if (reason === 'breeding_pen') {
+              // A Pal assigned to a Breeding Pen does not perform other base jobs simultaneously
+              nextList = ['breeding_pen'];
+            } else {
+              nextList = [...prevList.filter((w) => w !== 'breeding_pen'), reason];
+            }
+            const nextMap: Record<string, FreeWorkerReason[]> = { ...prevMap };
             if (nextList.length > 0) {
               nextMap[palInstanceId] = nextList;
             } else {
@@ -962,21 +1573,41 @@ export const useAppStore = create<AppState>()(
           };
         }),
 
-      setLinkedFolderName: (name) => set({ linkedFolderName: name }),
+      setLinkedFolderName: (name) =>
+        set((state) => ({
+          linkedFolderName: name,
+          worldProfiles: state.activeWorldId
+            ? state.worldProfiles.map((p) =>
+                p.id === state.activeWorldId ? { ...p, linkedFolderName: name } : p,
+              )
+            : state.worldProfiles,
+        })),
       setFolderRefreshing: (val) => set({ folderRefreshing: val }),
       setAutoSyncEnabled: (val) => set({ autoSyncEnabled: val }),
       setFolderPermissionState: (st) => set({ folderPermissionState: st }),
       setLastSyncTimestamps: (syncedAt, fileModifiedAt) =>
-        set((state) => ({
-          lastSyncedAt: syncedAt,
-          lastSaveFileModifiedAt:
-            fileModifiedAt !== undefined ? fileModifiedAt : state.lastSaveFileModifiedAt,
-        })),
+        set((state) => {
+          const nextMod =
+            fileModifiedAt !== undefined ? fileModifiedAt : state.lastSaveFileModifiedAt;
+          return {
+            lastSyncedAt: syncedAt,
+            lastSaveFileModifiedAt: nextMod,
+            worldProfiles: state.activeWorldId
+              ? state.worldProfiles.map((p) =>
+                  p.id === state.activeWorldId
+                    ? { ...p, lastSyncedAt: syncedAt, lastSaveFileModifiedAt: nextMod }
+                    : p,
+                )
+              : state.worldProfiles,
+          };
+        }),
       setSyncToast: (toast) => set({ syncToast: toast }),
 
       openFeedbackComposer: (overridePage) => {
         const s = get();
         const selectedBase = s.bases.find((b) => b.id === s.selectedBaseId);
+        const activeWorldName =
+          s.worldProfiles.find((p) => p.id === s.activeWorldId)?.name ?? null;
         const context = buildFeedbackContextSnapshot({
           activeTab: s.activeTab,
           baseSubTab: s.baseSubTab,
@@ -984,6 +1615,7 @@ export const useAppStore = create<AppState>()(
           selectedBaseName: selectedBase?.name,
           explorerTargetSpeciesId: s.explorerTargetSpeciesId,
           snapshot: s.snapshot,
+          activeWorldName,
           nightMode247: s.nightMode247,
           surgeryEnabled: s.surgery.enabled,
           theme: s.theme,
@@ -1109,25 +1741,32 @@ export const useAppStore = create<AppState>()(
         set({ theme });
       },
 
-      openUpgradeForPal: (palInstanceId) =>
-        set({
+      openUpgradeForPal: (palInstanceId, preferredMode) =>
+        set((state) => ({
           selectedUpgradePalId: palInstanceId,
           activeTab: 'upgrade_lab',
           breedingSubTab: 'easy_upgrade',
-        }),
+          upgradeModeTab: preferredMode ?? state.upgradeModeTab,
+        })),
 
       setUpgradeModeTab: (mode) => set({ upgradeModeTab: mode }),
       setUpgradeGoalProfile: (profile) => set({ upgradeGoalProfile: profile }),
       setMobileQueueOpen: (open) => set({ mobileQueueOpen: open }),
+      openUserGuide: (section = 'quickstart') =>
+        set({ guideModalOpen: true, guideModalSection: section }),
+      closeUserGuide: () => set({ guideModalOpen: false }),
+      setHighlightedSwapId: (swapId) => set({ highlightedSwapId: swapId }),
 
       exportPortableJson: () => {
         const s = get();
+        const activeProfile = s.worldProfiles.find((p) => p.id === s.activeWorldId);
         const payload = {
           format: 'palforge-snapshot',
           schemaVersion: 1,
           exportedAt: new Date().toISOString(),
           snapshot: s.snapshot,
           config: {
+            worldProfileName: activeProfile?.name,
             bases: s.bases,
             nightMode247: s.nightMode247,
             excludePartyPals: s.excludePartyPals,
@@ -1168,13 +1807,11 @@ export const useAppStore = create<AppState>()(
           throw new Error('Ongeldig .palcomp.json snapshot bestand (pals/bases ontbreken).');
         }
         const snap = sanitizeSaveSnapshot(rawSnap as SaveSnapshot);
-        try {
-          await idbSet(SNAPSHOT_IDB_KEY, snap);
-        } catch {
-          // Ignore IDB quota/private-mode/SSR errors gracefully
-        }
-
         const cfg = (parsed.config ?? {}) as Record<string, unknown>;
+        const importedProfileId = await get().applyParsedSnapshot(snap, false, {
+          profileName: typeof cfg.worldProfileName === 'string' ? cfg.worldProfileName : undefined,
+        });
+
         set((state) => {
           const importedBases = Array.isArray(cfg.bases)
             ? sanitizePersistedBases(cfg.bases as BaseConfig[], snap)
@@ -1187,49 +1824,92 @@ export const useAppStore = create<AppState>()(
           if (Array.isArray(cfg.feedbackItems)) {
             persistFeedbackItems(importedFeedback);
           }
+          const nextNight =
+            typeof cfg.nightMode247 === 'boolean' ? cfg.nightMode247 : state.nightMode247;
+          const nextExclude =
+            typeof cfg.excludePartyPals === 'boolean'
+              ? cfg.excludePartyPals
+              : state.excludePartyPals;
+          const nextProtected = Array.isArray(cfg.protectedPalIds)
+            ? (cfg.protectedPalIds as string[])
+            : state.protectedPalIds;
+          const nextSurgery = cfg.surgery ? (cfg.surgery as SurgeryConfig) : state.surgery;
+          const nextApplied = Array.isArray(cfg.appliedSwapIds)
+            ? (cfg.appliedSwapIds as string[])
+            : [];
+          const nextPinned = Array.isArray(cfg.pinnedUpgradeIds)
+            ? (cfg.pinnedUpgradeIds as string[])
+            : [];
+          const nextZones = Array.isArray(cfg.comfortableZoneIds)
+            ? sanitizeComfortableZoneIds(cfg.comfortableZoneIds)
+            : state.comfortableZoneIds;
+          const nextPens = Array.isArray(cfg.activePens)
+            ? (cfg.activePens as ActiveBreedingPen[])
+            : state.activePens;
+          const nextPlayer =
+            typeof cfg.selectedPlayerUid === 'string'
+              ? cfg.selectedPlayerUid
+              : (snap.players[0]?.playerUid ?? null);
+          const nextGuild =
+            typeof cfg.includeGuildPals === 'boolean'
+              ? cfg.includeGuildPals
+              : state.includeGuildPals;
+          const nextGoal: UpgradeGoalPreference =
+            cfg.upgradeGoalProfile === 'auto' ||
+            cfg.upgradeGoalProfile === 'achievable_now' ||
+            cfg.upgradeGoalProfile === 'endgame_bis'
+              ? cfg.upgradeGoalProfile
+              : state.upgradeGoalProfile;
+          const nextSelectedBaseId = importedBases[0]?.id ?? state.selectedBaseId;
+
+          const updatedConfig: WorldProfileConfig = {
+            bases: importedBases,
+            selectedBaseId: nextSelectedBaseId,
+            activePens: nextPens,
+            selectedActivePenId: nextPens[0]?.id ?? null,
+            comfortableZoneIds: nextZones,
+            selectedPlayerUid: nextPlayer,
+            includeGuildPals: nextGuild,
+            excludePartyPals: nextExclude,
+            protectedPalIds: nextProtected,
+            nightMode247: nextNight,
+            surgery: nextSurgery,
+            upgradeGoalProfile: nextGoal,
+            pinnedUpgradeIds: nextPinned,
+            appliedSwapIds: nextApplied,
+            checkedSwapIds: [],
+            autoSyncEnabled: state.autoSyncEnabled,
+          };
+
           return {
             snapshot: snap,
             snapshotHydrated: true,
             feedbackItems: importedFeedback,
             bases: importedBases,
-            selectedBaseId: importedBases[0]?.id ?? state.selectedBaseId,
-          nightMode247: typeof cfg.nightMode247 === 'boolean' ? cfg.nightMode247 : state.nightMode247,
-          excludePartyPals:
-            typeof cfg.excludePartyPals === 'boolean' ? cfg.excludePartyPals : state.excludePartyPals,
-          protectedPalIds: Array.isArray(cfg.protectedPalIds)
-            ? (cfg.protectedPalIds as string[])
-            : state.protectedPalIds,
-          surgery: cfg.surgery ? (cfg.surgery as SurgeryConfig) : state.surgery,
-          appliedSwapIds: Array.isArray(cfg.appliedSwapIds)
-            ? (cfg.appliedSwapIds as string[])
-            : [],
-          pinnedUpgradeIds: Array.isArray(cfg.pinnedUpgradeIds)
-            ? (cfg.pinnedUpgradeIds as string[])
-            : [],
-          comfortableZoneIds: Array.isArray(cfg.comfortableZoneIds)
-            ? sanitizeComfortableZoneIds(cfg.comfortableZoneIds)
-            : state.comfortableZoneIds,
-          activePens: Array.isArray(cfg.activePens)
-            ? (cfg.activePens as ActiveBreedingPen[])
-            : state.activePens,
-          selectedPlayerUid:
-            typeof cfg.selectedPlayerUid === 'string' ? cfg.selectedPlayerUid : snap.players[0]?.playerUid ?? null,
-          includeGuildPals:
-            typeof cfg.includeGuildPals === 'boolean' ? cfg.includeGuildPals : state.includeGuildPals,
-          upgradeGoalProfile:
-            cfg.upgradeGoalProfile === 'auto' ||
-            cfg.upgradeGoalProfile === 'achievable_now' ||
-            cfg.upgradeGoalProfile === 'endgame_bis'
-              ? cfg.upgradeGoalProfile
-              : state.upgradeGoalProfile,
-          parseError: null,
-        };
+            selectedBaseId: nextSelectedBaseId,
+            nightMode247: nextNight,
+            excludePartyPals: nextExclude,
+            protectedPalIds: nextProtected,
+            surgery: nextSurgery,
+            appliedSwapIds: nextApplied,
+            pinnedUpgradeIds: nextPinned,
+            comfortableZoneIds: nextZones,
+            activePens: nextPens,
+            selectedPlayerUid: nextPlayer,
+            includeGuildPals: nextGuild,
+            upgradeGoalProfile: nextGoal,
+            worldConfigsById: {
+              ...state.worldConfigsById,
+              [importedProfileId]: updatedConfig,
+            },
+            parseError: null,
+          };
         });
       },
     }),
     {
       name: 'palforge-config-v1',
-      version: 2,
+      version: 3,
       migrate: (persistedState, fromVersion) => {
         if (!persistedState || typeof persistedState !== 'object') {
           return persistedState as AppState;
@@ -1247,26 +1927,44 @@ export const useAppStore = create<AppState>()(
         if (Array.isArray(rec.comfortableZoneIds)) {
           rec.comfortableZoneIds = sanitizeComfortableZoneIds(rec.comfortableZoneIds);
         }
+        if (!Array.isArray(rec.worldProfiles)) {
+          rec.worldProfiles = [];
+        }
+        if (!rec.worldConfigsById || typeof rec.worldConfigsById !== 'object') {
+          rec.worldConfigsById = {};
+        }
         return rec as AppState;
       },
-      partialize: (state) => ({
-        bases: state.bases,
-        selectedBaseId: state.selectedBaseId,
-        nightMode247: state.nightMode247,
-        excludePartyPals: state.excludePartyPals,
-        protectedPalIds: state.protectedPalIds,
-        surgery: state.surgery,
-        checkedSwapIds: state.checkedSwapIds,
-        appliedSwapIds: state.appliedSwapIds,
-        pinnedUpgradeIds: state.pinnedUpgradeIds,
-        comfortableZoneIds: state.comfortableZoneIds,
-        activePens: state.activePens,
-        selectedPlayerUid: state.selectedPlayerUid,
-        includeGuildPals: state.includeGuildPals,
-        upgradeGoalProfile: state.upgradeGoalProfile,
-        autoSyncEnabled: state.autoSyncEnabled,
-        theme: state.theme,
-      }),
+      partialize: (state) => {
+        // Keep active world's config synced in worldConfigsById on every persist!
+        const syncedConfigs = state.activeWorldId
+          ? {
+              ...state.worldConfigsById,
+              [state.activeWorldId]: extractCurrentWorldConfig(state),
+            }
+          : state.worldConfigsById;
+        return {
+          worldProfiles: state.worldProfiles,
+          activeWorldId: state.activeWorldId,
+          worldConfigsById: syncedConfigs,
+          bases: state.bases,
+          selectedBaseId: state.selectedBaseId,
+          nightMode247: state.nightMode247,
+          excludePartyPals: state.excludePartyPals,
+          protectedPalIds: state.protectedPalIds,
+          surgery: state.surgery,
+          checkedSwapIds: state.checkedSwapIds,
+          appliedSwapIds: state.appliedSwapIds,
+          pinnedUpgradeIds: state.pinnedUpgradeIds,
+          comfortableZoneIds: state.comfortableZoneIds,
+          activePens: state.activePens,
+          selectedPlayerUid: state.selectedPlayerUid,
+          includeGuildPals: state.includeGuildPals,
+          upgradeGoalProfile: state.upgradeGoalProfile,
+          autoSyncEnabled: state.autoSyncEnabled,
+          theme: state.theme,
+        };
+      },
     },
   ),
 );

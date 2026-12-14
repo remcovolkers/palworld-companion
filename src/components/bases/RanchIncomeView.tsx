@@ -4,11 +4,11 @@ import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
-  Coins,
+  ChevronDown,
+  ChevronUp,
   Home,
   Moon,
   Package,
-  RefreshCw,
   Search,
   Sparkles,
   Wrench,
@@ -25,12 +25,12 @@ import { useAppStore } from '../../store/useAppStore';
 import { PalAvatar } from '../common/PalAvatar';
 import { CoordPill } from '../common/TraitPill';
 import { WorkIcon } from '../common/PalworldIcons';
+import { MetricFilterBar } from '../common/CalmPrimitives';
 import type { ParsedPal, RanchOverview, WorkType } from '../../types/palworld';
 
 interface RanchIncomeViewProps {
   ownedPals: ParsedPal[];
   ranchOverview?: RanchOverview;
-  onRefreshFolder?: () => void;
 }
 
 type StatusFilter = 'all' | 'inactive' | 'active' | 'upgradeable';
@@ -41,7 +41,7 @@ const STATUS_BADGE: Record<
   { label: string; style: React.CSSProperties }
 > = {
   active: {
-    label: 'Actief in Ranch',
+    label: 'Actief',
     style: {
       backgroundColor: 'var(--sem-optimal-soft)',
       borderColor: 'var(--sem-optimal-border)',
@@ -57,7 +57,7 @@ const STATUS_BADGE: Record<
     },
   },
   in_palbox: {
-    label: 'In Palbox (zet in Ranch)',
+    label: 'In Palbox',
     style: {
       backgroundColor: 'var(--sem-gold-soft)',
       borderColor: 'var(--sem-gold-border)',
@@ -87,15 +87,30 @@ function workLabel(w: WorkType): string {
 export const RanchIncomeView: React.FC<RanchIncomeViewProps> = ({
   ownedPals,
   ranchOverview,
-  onRefreshFolder,
 }) => {
   const openBreedingExplorer = useAppStore((s) => s.openBreedingExplorer);
-  const linkedFolderName = useAppStore((s) => s.linkedFolderName);
-  const folderRefreshing = useAppStore((s) => s.folderRefreshing);
+  const openUpgradeForPal = useAppStore((s) => s.openUpgradeForPal);
+  const bases = useAppStore((s) => s.bases);
+  const toggleFreeWorkerRequirement = useAppStore((s) => s.toggleFreeWorkerRequirement);
+
+  const handleOpenRanchPalUpgrade = (palInstanceId: string) => {
+    const pal = ownedPals.find((p) => p.instanceId === palInstanceId);
+    if (pal?.location.type === 'base' && pal.location.baseId) {
+      const linkedBase = bases.find((b) => b.linkedSaveBaseId === pal.location.baseId);
+      if (linkedBase && linkedBase.roles.length === 0) {
+        const existingReqs = linkedBase.freeWorkerRequirements?.[palInstanceId] ?? [];
+        if (existingReqs.length === 0) {
+          toggleFreeWorkerRequirement(linkedBase.id, palInstanceId, 'farming');
+        }
+      }
+    }
+    openUpgradeForPal(palInstanceId, 'same_species');
+  };
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [search, setSearch] = useState('');
+  const [basesExpanded, setBasesExpanded] = useState(false);
 
   const evaluation = useMemo(
     () => evaluateRanchOverview(ownedPals, ranchOverview),
@@ -144,147 +159,97 @@ export const RanchIncomeView: React.FC<RanchIncomeViewProps> = ({
       ? Math.min(100, Math.round((evaluation.occupiedRanchSlots / evaluation.totalRanchSlots) * 100))
       : 0;
   const inactiveCount = evaluation.counts.total - evaluation.counts.active;
+  const basesWithRanch = evaluation.bases.filter((b) => b.ranchCount > 0);
 
   return (
-    <div className="space-y-5" data-testid="ranch-income-view">
-      {/* Header & KPI Strip */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 space-y-1">
-            <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-              MonsterFarm Slots · Monitoring Stand · Voorraad
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight">
-                Ranch &amp; Passief Inkomen
-              </h2>
-              <span
-                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold"
+    <div className="space-y-3.5" data-testid="ranch-income-view">
+      {/* Compact Single Summary & Filter Card (keeps Ranch item cards above the fold on mobile!) */}
+      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 sm:p-4 space-y-3">
+        {/* Row 1: Compact Telemetry Strip + Expandable Per-Base Ranch Capacity */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-mono-tabular">
+            <span className="inline-flex items-center gap-1.5" data-testid="ranch-kpi-essential">
+              <span className="text-[var(--text-secondary)]">Essentieel</span>
+              <strong
                 style={{
-                  backgroundColor: 'var(--sem-gold-soft)',
-                  borderColor: 'var(--sem-gold-border)',
-                  color: 'var(--sem-gold)',
+                  color:
+                    evaluation.counts.essentialMissingOrInactive === 0
+                      ? 'var(--sem-optimal)'
+                      : 'var(--sem-gold)',
                 }}
               >
-                <Coins className="h-3.5 w-3.5" aria-hidden="true" />
-                Alle {evaluation.counts.total} v1.0.5 Ranch-items
+                {evaluation.counts.essentialActive}/{evaluation.counts.essentialTotal}
+              </strong>
+            </span>
+
+            <span className="inline-flex items-center gap-2">
+              <span className="text-[var(--text-secondary)]">Ranch-slots</span>
+              <strong className="text-[var(--text-primary)]">
+                {evaluation.occupiedRanchSlots}/{evaluation.totalRanchSlots}
+              </strong>
+              <span
+                className="hidden sm:inline-block h-1.5 w-14 overflow-hidden rounded-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
+                role="progressbar"
+                aria-valuenow={ranchSlotPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Ranch bezetting"
+              >
+                <span
+                  className="block h-full rounded-full"
+                  style={{
+                    width: `${ranchSlotPct}%`,
+                    backgroundColor:
+                      evaluation.occupiedRanchSlots > evaluation.totalRanchSlots
+                        ? 'var(--sem-negative)'
+                        : 'var(--sem-optimal)',
+                  }}
+                />
               </span>
-            </div>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-2xl">
-              Direct overzicht van welke grondstoffen en passief inkomen je al farmt, wat nog klaarstaat in je Palbox (met exacte coördinaten) en waar je <strong className="text-[var(--text-primary)]">Monitoring Stand</strong> afleiding kan uitschakelen.
-            </p>
+              <span className="text-[var(--text-muted)]">({freeRanchSlots} vrij)</span>
+            </span>
+
+            {evaluation.counts.inPalbox > 0 && (
+              <span className="inline-flex items-center gap-1 text-[var(--sem-paldium-text)]">
+                <strong>{evaluation.counts.inPalbox}</strong> klaar in Palbox
+              </span>
+            )}
+            {evaluation.counts.disabledInBase > 0 && (
+              <span
+                className="inline-flex items-center gap-1 font-semibold"
+                style={{ color: 'var(--sem-negative)' }}
+              >
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                {evaluation.counts.disabledInBase} met Farming UIT
+              </span>
+            )}
           </div>
 
-          {linkedFolderName && onRefreshFolder && (
+          {evaluation.bases.length > 0 && (
             <button
               type="button"
-              onClick={onRefreshFolder}
-              disabled={folderRefreshing}
-              className="min-h-11 px-4 rounded-lg border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shrink-0 self-start cursor-pointer disabled:opacity-60"
-              style={{
-                backgroundColor: 'var(--sem-optimal-soft)',
-                borderColor: 'var(--sem-optimal-border)',
-                color: 'var(--sem-optimal)',
-              }}
+              data-testid="ranch-toggle-bases"
+              aria-expanded={basesExpanded}
+              onClick={() => setBasesExpanded((v) => !v)}
+              className="min-h-9 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)] text-xs font-mono-tabular text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw className={`h-4 w-4 ${folderRefreshing ? 'animate-spin' : ''}`} />
-              <span>{folderRefreshing ? 'Verversen...' : 'Ververs save'}</span>
+              <Home className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {basesWithRanch.length}{' '}
+                {basesWithRanch.length === 1 ? 'base met Ranch' : 'bases met Ranch'}
+              </span>
+              {basesExpanded ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
             </button>
           )}
         </div>
 
-        {/* 4 KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3">
-            <div className="text-xs font-medium text-[var(--text-secondary)]">Essentiële items</div>
-            <div
-              className="mt-1 font-display text-2xl font-bold font-mono-tabular"
-              style={{
-                color:
-                  evaluation.counts.essentialMissingOrInactive === 0
-                    ? 'var(--sem-optimal)'
-                    : 'var(--sem-gold)',
-              }}
-              data-testid="ranch-kpi-essential"
-            >
-              {evaluation.counts.essentialActive}
-              <span className="text-sm font-medium text-[var(--text-muted)]">
-                {' '}/ {evaluation.counts.essentialTotal}
-              </span>
-            </div>
-            <div className="mt-0.5 text-xs text-[var(--text-muted)] font-mono-tabular">
-              {evaluation.counts.essentialMissingOrInactive === 0
-                ? 'Alles draait!'
-                : `${evaluation.counts.essentialMissingOrInactive} nog inactief`}
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3">
-            <div className="flex items-center justify-between gap-1 text-xs font-medium text-[var(--text-secondary)]">
-              <span>Ranch-capaciteit</span>
-              <span className="font-mono-tabular font-semibold" style={{ color: 'var(--sem-paldium)' }}>
-                {freeRanchSlots} vrij
-              </span>
-            </div>
-            <div className="mt-1 font-display text-2xl font-bold font-mono-tabular text-[var(--text-primary)]">
-              {evaluation.occupiedRanchSlots}
-              <span className="text-sm font-medium text-[var(--text-muted)]">
-                {' '}/ {evaluation.totalRanchSlots}
-              </span>
-            </div>
-            <div
-              className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
-              role="progressbar"
-              aria-valuenow={ranchSlotPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Ranch bezetting"
-            >
-              <div
-                className="h-full rounded-full"
-                style={{
-                  width: `${ranchSlotPct}%`,
-                  backgroundColor:
-                    evaluation.occupiedRanchSlots > evaluation.totalRanchSlots
-                      ? 'var(--sem-negative)'
-                      : 'var(--sem-optimal)',
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3">
-            <div className="text-xs font-medium text-[var(--text-secondary)]">Klaar in Palbox</div>
-            <div
-              className="mt-1 font-display text-2xl font-bold font-mono-tabular"
-              style={{ color: 'var(--sem-paldium)' }}
-            >
-              {evaluation.counts.inPalbox}
-            </div>
-            <div className="mt-0.5 text-xs text-[var(--text-muted)] font-mono-tabular">
-              {evaluation.counts.disabledInBase > 0
-                ? `+ ${evaluation.counts.disabledInBase} met Farming UIT`
-                : 'Direct inzetbaar'}
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3">
-            <div className="text-xs font-medium text-[var(--text-secondary)]">Upgradebaar</div>
-            <div
-              className="mt-1 font-display text-2xl font-bold font-mono-tabular"
-              style={{ color: 'var(--el-dark)' }}
-            >
-              {evaluation.counts.upgradeable}
-            </div>
-            <div className="mt-0.5 text-xs text-[var(--text-muted)] font-mono-tabular">
-              Hogere Farming Lv. of 24/7 Dark
-            </div>
-          </div>
-        </div>
-
-        {/* Per-Base Ranch Strip */}
-        {evaluation.bases.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-1">
+        {/* Progressive Disclosure: Per-Base Ranch breakdown */}
+        {basesExpanded && evaluation.bases.length > 0 && (
+          <div className="flex flex-wrap gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
             {evaluation.bases.map((b) => {
               const activeInBase = b.activeRanchPals.filter((p) => !p.farmingDisabled).length;
               const capacity = b.ranchCount * 4;
@@ -292,7 +257,7 @@ export const RanchIncomeView: React.FC<RanchIncomeViewProps> = ({
               return (
                 <div
                   key={b.baseId}
-                  className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-mono-tabular"
+                  className="inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-mono-tabular"
                   style={
                     b.ranchCount === 0
                       ? {
@@ -319,47 +284,70 @@ export const RanchIncomeView: React.FC<RanchIncomeViewProps> = ({
                   <span>
                     {b.ranchCount === 0
                       ? 'Geen Ranch'
-                      : `${b.ranchCount} ${b.ranchCount === 1 ? 'Ranch' : 'Ranches'} (${activeInBase}/${capacity} bezet)`}
+                      : `${b.ranchCount} ${b.ranchCount === 1 ? 'Ranch' : 'Ranches'} (${activeInBase}/${capacity})`}
                   </span>
                 </div>
               );
             })}
           </div>
         )}
-      </section>
 
-      {/* Filter & Search Bar */}
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 sm:p-4 space-y-3">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          {/* Status Filter Pills */}
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter op ranch status">
-            {(
-              [
-                { id: 'all', label: `Alles (${evaluation.counts.total})` },
-                { id: 'inactive', label: `Niet actief (${inactiveCount})` },
-                { id: 'active', label: `Actief (${evaluation.counts.active})` },
-                { id: 'upgradeable', label: `Upgradebaar (${evaluation.counts.upgradeable})` },
-              ] as Array<{ id: StatusFilter; label: string }>
-            ).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                data-testid={`ranch-filter-${f.id}`}
-                onClick={() => setStatusFilter(f.id)}
-                aria-pressed={statusFilter === f.id}
-                className={`min-h-11 rounded-lg border px-3 text-xs font-mono-tabular font-semibold transition-colors cursor-pointer ${
-                  statusFilter === f.id
-                    ? 'border-[var(--sem-accent)] bg-[var(--sem-accent)] text-[var(--sem-accent-fg)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+        {/* Row 2: Unified MetricFilterBar + Category + Search */}
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <MetricFilterBar<StatusFilter>
+              ariaLabel="Filter op ranch status"
+              activeId={statusFilter}
+              onSelect={setStatusFilter}
+              items={[
+                { id: 'all', label: 'Alles', count: evaluation.counts.total, testId: 'ranch-filter-all' },
+                {
+                  id: 'inactive',
+                  label: 'Niet actief',
+                  count: inactiveCount,
+                  tone: inactiveCount > 0 ? 'gold' : 'default',
+                  testId: 'ranch-filter-inactive',
+                },
+                {
+                  id: 'active',
+                  label: 'Actief',
+                  count: evaluation.counts.active,
+                  tone: 'optimal',
+                  testId: 'ranch-filter-active',
+                },
+                {
+                  id: 'upgradeable',
+                  label: 'Upgradebaar',
+                  count: evaluation.counts.upgradeable,
+                  tone: evaluation.counts.upgradeable > 0 ? 'paldium' : 'default',
+                  testId: 'ranch-filter-upgradeable',
+                },
+              ]}
+            />
+
+            <label htmlFor="ranch-category-select" className="sr-only">
+              Filter op categorie
+            </label>
+            <select
+              id="ranch-category-select"
+              data-testid="ranch-category-select"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value as CategoryFilter)}
+              className="min-h-11 sm:min-h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs font-mono-tabular font-medium text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[var(--border-strong)]"
+            >
+              <option value="all" className="bg-[var(--bg-surface)]">
+                Alle categorieën ({evaluation.counts.total})
+              </option>
+              <option value="essential" className="bg-[var(--bg-surface)]">
+                Essentieel ({evaluation.counts.essentialTotal})
+              </option>
+              <option value="extra" className="bg-[var(--bg-surface)]">
+                Extra &amp; Inkomen ({evaluation.counts.total - evaluation.counts.essentialTotal})
+              </option>
+            </select>
           </div>
 
-          {/* Search Input */}
-          <div className="relative flex-1 md:max-w-xs">
+          <div className="relative flex-1 lg:max-w-xs">
             <label htmlFor="ranch-search-input" className="sr-only">
               Zoek Ranch-item of Pal
             </label>
@@ -373,51 +361,22 @@ export const RanchIncomeView: React.FC<RanchIncomeViewProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Zoek item of Pal (bijv. Milk, IceFox)..."
-              className="min-h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-9 pr-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--sem-accent)]"
+              placeholder="Zoek item of Pal (bijv. Milk)..."
+              className="min-h-11 sm:min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-9 pr-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)]"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Zoektekst wissen"
-                className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
-
-        {/* Category Pills */}
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter op categorie">
-          {(
-            [
-              { id: 'all', label: 'Alle categorieën' },
-              { id: 'essential', label: `Essentieel (${evaluation.counts.essentialTotal})` },
-              {
-                id: 'extra',
-                label: `Extra & Passief Inkomen (${evaluation.counts.total - evaluation.counts.essentialTotal})`,
-              },
-            ] as Array<{ id: CategoryFilter; label: string }>
-          ).map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              data-testid={`ranch-cat-${c.id}`}
-              onClick={() => setCategoryFilter(c.id)}
-              aria-pressed={categoryFilter === c.id}
-              className={`min-h-10 rounded-lg border px-3 text-xs font-mono-tabular font-semibold transition-colors cursor-pointer ${
-                categoryFilter === c.id
-                  ? 'border-[var(--sem-paldium)] bg-[var(--sem-paldium-soft)] text-[var(--sem-paldium-text)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      </section>
 
       {/* Ranch Item Cards Grid */}
       {sortedItems.length === 0 ? (
@@ -441,12 +400,13 @@ export const RanchIncomeView: React.FC<RanchIncomeViewProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {sortedItems.map((ev) => (
             <RanchItemCard
               key={ev.item.id}
               ev={ev}
               onOpenRecipe={(speciesId) => openBreedingExplorer(speciesId)}
+              onOpenPalUpgrade={handleOpenRanchPalUpgrade}
             />
           ))}
         </div>
@@ -458,12 +418,17 @@ export const RanchIncomeView: React.FC<RanchIncomeViewProps> = ({
 interface RanchItemCardProps {
   ev: RanchItemEvaluation;
   onOpenRecipe: (speciesId: string) => void;
+  onOpenPalUpgrade: (palInstanceId: string) => void;
 }
 
-const RanchItemCard: React.FC<RanchItemCardProps> = ({ ev, onOpenRecipe }) => {
+const RanchItemCard: React.FC<RanchItemCardProps> = ({ ev, onOpenRecipe, onOpenPalUpgrade }) => {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
   const badge = STATUS_BADGE[ev.status];
   const topCandidate = ev.candidates.find((c) => !c.isSecondary) ?? ev.candidates[0];
   const bestOwned = ev.ownedCandidates[0];
+  const hasSecondaryDetails =
+    Boolean(ev.breedSuggestion) || ev.ownedCandidates.length > 1 || ev.candidates.length > 1;
 
   return (
     <article
@@ -478,48 +443,36 @@ const RanchItemCard: React.FC<RanchItemCardProps> = ({ ev, onOpenRecipe }) => {
               : 'var(--border-subtle)',
       }}
     >
-      <div className="space-y-3">
-        {/* Card Header */}
-        <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="space-y-2.5">
+        {/* Card Header: Item + Status + Stock */}
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
                 {ev.item.name}
-              </h3>
-              <span className="font-mono-tabular text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]">
-                {ev.item.category === 'essential' ? 'Essentieel' : 'Extra'}
-              </span>
+              </h2>
+              {ev.item.category === 'essential' && (
+                <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Essentieel
+                </span>
+              )}
             </div>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">{ev.item.purpose}</p>
           </div>
 
           <div className="flex flex-col items-end gap-1 shrink-0">
             <span
-              className="rounded-full border px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold"
+              className="rounded-full border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold"
               style={badge.style}
             >
               {badge.label}
             </span>
             {ev.stock !== undefined && (
               <span
-                className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold"
-                style={
-                  ev.isLowStock
-                    ? {
-                        backgroundColor: 'var(--sem-action-soft)',
-                        borderColor: 'var(--sem-action-border)',
-                        color: 'var(--sem-action)',
-                      }
-                    : {
-                        backgroundColor: 'var(--bg-surface-elevated)',
-                        borderColor: 'var(--border-subtle)',
-                        color: 'var(--text-secondary)',
-                      }
-                }
+                className="font-mono-tabular text-[11px]"
+                style={ev.isLowStock ? { color: 'var(--sem-action)', fontWeight: 600 } : undefined}
               >
-                <Package className="h-3 w-3" aria-hidden="true" />
-                Voorraad: {formatStock(ev.stock)}
-                {ev.isLowStock ? ' (laag)' : ''}
+                {formatStock(ev.stock)} op voorraad{ev.isLowStock ? ' (laag)' : ''}
               </span>
             )}
           </div>
@@ -546,12 +499,8 @@ const RanchItemCard: React.FC<RanchItemCardProps> = ({ ev, onOpenRecipe }) => {
                         </span>
                         {w.isDark && (
                           <span
-                            className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold border"
-                            style={{
-                              backgroundColor: 'var(--el-dark-soft)',
-                              borderColor: 'var(--el-dark-border)',
-                              color: 'var(--el-dark)',
-                            }}
+                            className="inline-flex items-center gap-0.5 font-mono-tabular text-[10px] font-semibold"
+                            style={{ color: 'var(--el-dark)' }}
                           >
                             <Moon className="h-2.5 w-2.5" aria-hidden="true" /> 24/7
                           </span>
@@ -562,14 +511,25 @@ const RanchItemCard: React.FC<RanchItemCardProps> = ({ ev, onOpenRecipe }) => {
                       </div>
                     </div>
                   </div>
-                  <CheckCircle2
-                    className="h-4 w-4 shrink-0"
-                    style={{ color: 'var(--sem-optimal)' }}
-                    aria-hidden="true"
-                  />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      data-testid={`ranch-active-upgrade-${w.instanceId}`}
+                      onClick={() => onOpenPalUpgrade(w.instanceId)}
+                      title={`Bekijk directe passive- en Surgery-upgrades voor ${w.species.name}`}
+                      className="min-h-9 px-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <span>Upgrade</span>
+                      <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: 'var(--sem-optimal)' }}
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
 
-                {/* Monitoring Stand Distraction Alert */}
                 {w.distractingWorksEnabled.length > 0 && (
                   <div
                     className="rounded-md border px-2.5 py-1.5 text-[11px] flex items-start gap-1.5"
@@ -581,8 +541,8 @@ const RanchItemCard: React.FC<RanchItemCardProps> = ({ ev, onOpenRecipe }) => {
                   >
                     <Wrench className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
-                      <strong>Monitoring Stand tip:</strong> zet{' '}
-                      {w.distractingWorksEnabled.map(workLabel).join(', ')} uit zodat deze Pal niet wegloopt uit je Ranch.
+                      <strong>Monitoring Stand:</strong> zet{' '}
+                      {w.distractingWorksEnabled.map(workLabel).join(', ')} uit.
                     </span>
                   </div>
                 )}
@@ -597,7 +557,7 @@ const RanchItemCard: React.FC<RanchItemCardProps> = ({ ev, onOpenRecipe }) => {
             {ev.disabledInBasePals.map((w, idx) => (
               <div
                 key={`dis_${w.instanceId}_${idx}`}
-                className="rounded-lg border p-2.5 flex items-start gap-2.5 text-xs"
+                className="rounded-lg border p-2.5 flex items-start gap-2 text-xs"
                 style={{
                   backgroundColor: 'var(--sem-negative-soft)',
                   borderColor: 'var(--sem-negative-border)',
@@ -606,50 +566,106 @@ const RanchItemCard: React.FC<RanchItemCardProps> = ({ ev, onOpenRecipe }) => {
               >
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <strong>{w.species.name}</strong> staat in <strong>{w.baseLabel}</strong>, maar{' '}
-                  <strong>Farming staat UIT</strong> op je Monitoring Stand! Zet Farming aan om direct {ev.item.name} te produceren.
+                  <strong>{w.species.name}</strong> in <strong>{w.baseLabel}</strong> heeft{' '}
+                  <strong>Farming UIT</strong> op de Monitoring Stand.
                 </div>
               </div>
             ))}
           </div>
         )}
 
-        {/* In Palbox — Ready to Deploy with exact PALFORGE CoordPill */}
+        {/* In Palbox — Ready to Deploy */}
         {ev.status === 'in_palbox' && bestOwned && bestOwned.ownedBucket && (
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2.5 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <PalAvatar speciesId={bestOwned.species.id} size="sm" />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-display font-semibold text-sm text-[var(--text-primary)]">
-                      {bestOwned.species.name}
-                    </span>
-                    <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
-                      Farming Lv.{bestOwned.farmingLevel}
-                    </span>
-                    {bestOwned.isDark && (
-                      <span
-                        className="rounded px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold border"
-                        style={{
-                          backgroundColor: 'var(--el-dark-soft)',
-                          borderColor: 'var(--el-dark-border)',
-                          color: 'var(--el-dark)',
-                        }}
-                      >
-                        24/7 Dark
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-[var(--text-secondary)]">{bestOwned.note}</div>
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <PalAvatar speciesId={bestOwned.species.id} size="sm" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-display font-semibold text-sm text-[var(--text-primary)]">
+                    {bestOwned.species.name}
+                  </span>
+                  <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
+                    Lv.{bestOwned.farmingLevel}
+                    {bestOwned.isDark ? ' · 24/7' : ''}
+                  </span>
+                </div>
+                <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                  {bestOwned.note}
                 </div>
               </div>
-              {bestOwned.ownedBucket.all[0] && (
-                <CoordPill label={bestOwned.ownedBucket.all[0].location.label} size="sm" />
-              )}
             </div>
+            {bestOwned.ownedBucket.all[0] && (
+              <CoordPill label={bestOwned.ownedBucket.all[0].location.label} size="sm" />
+            )}
+          </div>
+        )}
+
+        {/* Missing — Top Recommendation */}
+        {ev.status === 'missing' && topCandidate && (
+          <div className="rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-2.5 flex items-center gap-2.5">
+            <PalAvatar speciesId={topCandidate.species.id} size="sm" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="font-display font-semibold text-sm text-[var(--text-primary)]">
+                  Aanrader: {topCandidate.species.name}
+                </span>
+                <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
+                  Farming Lv.{topCandidate.farmingLevel}
+                </span>
+              </div>
+              <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                {topCandidate.note}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Upgrade Banner (only when genuinely upgradeable) */}
+        {ev.upgradeCandidate && (
+          <div
+            className="rounded-lg border px-2.5 py-2 text-xs flex items-center gap-2"
+            style={{
+              backgroundColor: 'var(--sem-paldium-soft)',
+              borderColor: 'var(--sem-paldium-border)',
+              color: 'var(--sem-paldium-text)',
+            }}
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              <strong>Upgrade:</strong> {ev.upgradeCandidate.species.name} (Lv.
+              {ev.upgradeCandidate.farmingLevel}
+              {ev.upgradeCandidate.isDark ? ' · 24/7' : ''})
+              {ev.upgradeCandidate.ownedBucket?.all[0]
+                ? ` · ${ev.upgradeCandidate.ownedBucket.all[0].location.label}`
+                : ''}
+            </span>
+          </div>
+        )}
+
+        {/* Progressive Disclosure Details: Breed hint + other owned candidates */}
+        {detailsOpen && (
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2.5 space-y-1.5 text-xs text-[var(--text-secondary)]">
+            {ev.breedSuggestion && (
+              <div>
+                {ev.breedSuggestion.kind === 'one_step' && ev.breedSuggestion.oneStep ? (
+                  <span>
+                    <strong className="text-[var(--text-primary)]">Direct te fokken (1 stap):</strong>{' '}
+                    {resolveSpecies(ev.breedSuggestion.oneStep.recipe.parentA).name} +{' '}
+                    {resolveSpecies(ev.breedSuggestion.oneStep.recipe.parentB).name} →{' '}
+                    <strong>{resolveSpecies(ev.breedSuggestion.targetSpeciesId).name}</strong>
+                  </span>
+                ) : ev.breedSuggestion.twoStep ? (
+                  <span>
+                    <strong className="text-[var(--text-primary)]">Te fokken (2 stappen):</strong>{' '}
+                    via {resolveSpecies(ev.breedSuggestion.twoStep.intermediateSpeciesId).name} +{' '}
+                    {resolveSpecies(ev.breedSuggestion.twoStep.step2.ownedPartnerSpeciesId).name} →{' '}
+                    <strong>{resolveSpecies(ev.breedSuggestion.targetSpeciesId).name}</strong>
+                  </span>
+                ) : null}
+              </div>
+            )}
             {ev.ownedCandidates.length > 1 && (
-              <div className="text-[11px] text-[var(--text-muted)] font-mono-tabular">
+              <div className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
                 Ook in bezit:{' '}
                 {ev.ownedCandidates
                   .slice(1)
@@ -657,81 +673,38 @@ const RanchItemCard: React.FC<RanchItemCardProps> = ({ ev, onOpenRecipe }) => {
                   .join(', ')}
               </div>
             )}
-          </div>
-        )}
-
-        {/* Missing — Best Target Candidate */}
-        {ev.status === 'missing' && topCandidate && (
-          <div className="rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <PalAvatar speciesId={topCandidate.species.id} size="sm" />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-display font-semibold text-sm text-[var(--text-primary)]">
-                    Aanrader: {topCandidate.species.name}
-                  </span>
-                  <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
-                    Farming Lv.{topCandidate.farmingLevel}
-                  </span>
-                </div>
-                <div className="text-[11px] text-[var(--text-secondary)]">{topCandidate.note}</div>
-              </div>
+            <div className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+              Alle geschikte soorten: {ev.candidates.map((c) => c.species.name).join(', ')}
             </div>
-          </div>
-        )}
-
-        {/* Upgrade Opportunity Banner */}
-        {ev.upgradeCandidate && (
-          <div
-            className="rounded-lg border px-3 py-2 text-xs flex items-center justify-between gap-2"
-            style={{
-              backgroundColor: 'var(--sem-paldium-soft)',
-              borderColor: 'var(--sem-paldium-border)',
-              color: 'var(--sem-paldium-text)',
-            }}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">
-                <strong>Upgrade:</strong> {ev.upgradeCandidate.species.name} (Farming Lv.
-                {ev.upgradeCandidate.farmingLevel}
-                {ev.upgradeCandidate.isDark ? ' · 24/7 Dark' : ''})
-                {ev.upgradeCandidate.ownedBucket?.all[0]
-                  ? ` — al in bezit (${ev.upgradeCandidate.ownedBucket.all[0].location.label})`
-                  : ''}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Quick Breed Hint */}
-        {ev.breedSuggestion && (
-          <div className="text-xs text-[var(--text-secondary)] bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2">
-            {ev.breedSuggestion.kind === 'one_step' && ev.breedSuggestion.oneStep ? (
-              <span>
-                <strong className="text-[var(--text-primary)]">Direct te fokken (1 stap):</strong>{' '}
-                {resolveSpecies(ev.breedSuggestion.oneStep.recipe.parentA).name} +{' '}
-                {resolveSpecies(ev.breedSuggestion.oneStep.recipe.parentB).name} →{' '}
-                <strong>{resolveSpecies(ev.breedSuggestion.targetSpeciesId).name}</strong>
-              </span>
-            ) : ev.breedSuggestion.twoStep ? (
-              <span>
-                <strong className="text-[var(--text-primary)]">Te fokken (2 stappen):</strong>{' '}
-                via {resolveSpecies(ev.breedSuggestion.twoStep.intermediateSpeciesId).name} +{' '}
-                {resolveSpecies(ev.breedSuggestion.twoStep.step2.ownedPartnerSpeciesId).name} →{' '}
-                <strong>{resolveSpecies(ev.breedSuggestion.targetSpeciesId).name}</strong>
-              </span>
-            ) : null}
           </div>
         )}
       </div>
 
-      {/* Card Footer CTA */}
+      {/* Card Footer: Disclosure Toggle (left) + Single Clear Action (right) */}
       {(ev.upgradeCandidate || ev.status === 'missing' || ev.candidates.length > 0) && (
-        <div className="pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
-          <div className="text-[11px] text-[var(--text-muted)] font-mono-tabular truncate">
-            {ev.candidates.length} {ev.candidates.length === 1 ? 'geschikte Pal' : 'geschikte Pals'}
-          </div>
+        <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+          {hasSecondaryDetails ? (
+            <button
+              type="button"
+              aria-expanded={detailsOpen}
+              onClick={() => setDetailsOpen((v) => !v)}
+              className="min-h-9 px-2 rounded-md text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>
+                {ev.breedSuggestion ? 'Fok-hint & opties' : `${ev.candidates.length} opties`}
+              </span>
+              {detailsOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+          ) : (
+            <span className="text-[11px] text-[var(--text-muted)] font-mono-tabular">
+              {ev.candidates.length} geschikte Pal
+            </span>
+          )}
+
           <button
             type="button"
             onClick={() =>
@@ -742,12 +715,7 @@ const RanchItemCard: React.FC<RanchItemCardProps> = ({ ev, onOpenRecipe }) => {
                   ev.candidates[0]!.species.id,
               )
             }
-            className="min-h-10 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            style={{
-              backgroundColor: 'var(--sem-paldium-soft)',
-              borderColor: 'var(--sem-paldium-border)',
-              color: 'var(--sem-paldium-text)',
-            }}
+            className="min-h-10 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] hover:border-[var(--text-secondary)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             {ev.upgradeCandidate || ev.status === 'missing' ? (
               <>

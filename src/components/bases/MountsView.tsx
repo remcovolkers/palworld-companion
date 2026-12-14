@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { ArrowUpRight, Gauge, Shield, Waves, Wind, Zap } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowUpRight, ChevronDown, ChevronUp, Gauge, Shield, Waves, Wind } from 'lucide-react';
 import {
   FLYING_MOUNTS,
   SWIMMING_MOUNTS,
@@ -40,52 +40,32 @@ export const MountsView: React.FC<MountsViewProps> = ({ ownedPals }) => {
   );
 
   return (
-    <div className="space-y-5" data-testid="mounts-view">
-      {/* Header */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
-        <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-          Palworld v1.0.5 Snelheidstabel · Saddle Tech Levels · Speed-Passives
-        </div>
-        <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight mt-0.5">
-          Snelste Mounts uit jouw Save
-        </h2>
-        <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
-          Vergelijkt je snelste <strong className="text-[var(--text-primary)]">Vliegende</strong> en{' '}
-          <strong className="text-[var(--text-primary)]">Zwemmende</strong> mounts inclusief eventuele snelheidspassives (Swift +30%, Runner +20%, Legend +15%, Nimble +10%), stamina en het benodigde Saddle Tech-level.
-        </p>
-      </section>
-
-      {/* Two-Column Mount Category Panels */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <MountCategorySection
-          title="Vliegende Mounts"
-          subtitle="Snelste verkenning & Oil Rig / Feybreak reizen"
-          icon={Wind}
-          accentColor="var(--sem-paldium)"
-          owned={flyingOwned}
-          upgrades={flyingUpgrades}
-          onBreed={(speciesId) => openBreedingExplorer(speciesId)}
-          testId="mounts-flying-section"
-        />
-        <MountCategorySection
-          title="Zwemmende Mounts"
-          subtitle="Oceaan-oversteek & v1.0.5 zee-eilanden"
-          icon={Waves}
-          accentColor="var(--el-water)"
-          owned={swimmingOwned}
-          upgrades={swimmingUpgrades}
-          onBreed={(speciesId) => openBreedingExplorer(speciesId)}
-          testId="mounts-swimming-section"
-        />
-      </div>
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4" data-testid="mounts-view">
+      <MountCategorySection
+        title="Vliegende Mounts"
+        icon={Wind}
+        accentColor="var(--sem-paldium)"
+        owned={flyingOwned}
+        upgrades={flyingUpgrades}
+        onBreed={(speciesId) => openBreedingExplorer(speciesId)}
+        testId="mounts-flying-section"
+      />
+      <MountCategorySection
+        title="Zwemmende Mounts"
+        icon={Waves}
+        accentColor="var(--el-water)"
+        owned={swimmingOwned}
+        upgrades={swimmingUpgrades}
+        onBreed={(speciesId) => openBreedingExplorer(speciesId)}
+        testId="mounts-swimming-section"
+      />
     </div>
   );
 };
 
 interface MountCategorySectionProps {
   title: string;
-  subtitle: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   accentColor: string;
   owned: RankedOwnedMount[];
   upgrades: UnownedMountTarget[];
@@ -95,7 +75,6 @@ interface MountCategorySectionProps {
 
 const MountCategorySection: React.FC<MountCategorySectionProps> = ({
   title,
-  subtitle,
   icon: Icon,
   accentColor,
   owned,
@@ -103,7 +82,8 @@ const MountCategorySection: React.FC<MountCategorySectionProps> = ({
   onBreed,
   testId,
 }) => {
-  // Deduplicate top species while showing best instance per species (up to 5)
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
   const topOwned = useMemo(() => {
     const seen = new Set<string>();
     const out: RankedOwnedMount[] = [];
@@ -116,131 +96,62 @@ const MountCategorySection: React.FC<MountCategorySectionProps> = ({
     return out;
   }, [owned]);
 
+  const champion = topOwned[0] ?? null;
+  const runnersUp = topOwned.slice(1);
+
   return (
     <section
       data-testid={testId}
-      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-4"
+      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3.5"
     >
-      <div className="flex items-start justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-        <div className="flex items-center gap-2.5">
-          <div
-            className="h-9 w-9 rounded-lg border flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: 'var(--sem-paldium-soft)',
-              borderColor: 'var(--sem-paldium-border)',
-              color: accentColor,
-            }}
-          >
-            <Icon className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div>
-            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">{title}</h3>
-            <p className="text-xs text-[var(--text-secondary)]">{subtitle}</p>
-          </div>
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center gap-2">
+          <Icon className="h-4 w-4 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
+          <h2 className="font-display text-base font-bold text-[var(--text-primary)]">{title}</h2>
         </div>
-        <span className="font-mono-tabular text-xs font-semibold px-2 py-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] whitespace-nowrap shrink-0">
+        <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
           {owned.length} in bezit
         </span>
       </div>
 
-      {/* Owned Mounts Ranking */}
-      {topOwned.length === 0 ? (
+      {/* #1 Featured Fastest Owned Mount + Compact #2-#5 Rows */}
+      {!champion ? (
         <div className="rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-4 text-xs text-[var(--text-secondary)] text-center">
-          Nog geen {title.toLowerCase()} gevonden in je huidige save. Bekijk de upgrades hieronder om er direct één te fokken!
+          Nog geen {title.toLowerCase()} in je huidige save. Bekijk de snellere opties hieronder.
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {topOwned.map((entry, idx) => (
-            <div
-              key={entry.pal.instanceId}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 space-y-2"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <div className="relative">
-                    <PalAvatar
-                      speciesId={entry.species.id}
-                      size="md"
-                      isAlpha={entry.pal.isAlpha}
-                      isLucky={entry.pal.isLucky}
-                    />
-                    <span
-                      className="absolute -top-1.5 -left-1.5 h-5 min-w-5 px-1 rounded-full font-mono-tabular text-[10px] font-bold flex items-center justify-center border"
-                      style={
-                        idx === 0
-                          ? {
-                              backgroundColor: 'var(--sem-gold)',
-                              borderColor: 'var(--sem-gold-border)',
-                              color: 'var(--sem-gold-fg)',
-                            }
-                          : {
-                              backgroundColor: 'var(--bg-surface)',
-                              borderColor: 'var(--border-strong)',
-                              color: 'var(--text-secondary)',
-                            }
-                      }
-                    >
-                      #{idx + 1}
-                    </span>
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-display font-bold text-sm text-[var(--text-primary)]">
-                        {entry.species.name}
-                      </span>
-                      <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                        Lv.{entry.pal.level}
-                      </span>
-                      {entry.species.elements.slice(0, 2).map((el) => (
-                        <ElementBadge key={el} element={el} size="xs" />
-                      ))}
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-wrap mt-1">
-                      <CoordPill label={entry.pal.location.label} size="sm" />
-                      <span className="font-mono-tabular text-[11px] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] whitespace-nowrap">
-                        Tech Lv.{entry.meta.tech}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+        <div className="space-y-2">
+          {/* #1 Champion Card */}
+          <MountRow
+            entry={champion}
+            rank={1}
+            featured
+            expanded={expandedId === champion.pal.instanceId}
+            onToggle={() =>
+              setExpandedId((cur) =>
+                cur === champion.pal.instanceId ? null : champion.pal.instanceId,
+              )
+            }
+          />
 
-                {/* Speed Telemetry */}
-                <div className="text-right shrink-0">
-                  <div
-                    className="font-mono-tabular text-sm font-bold inline-flex items-center gap-1"
-                    style={{ color: idx === 0 ? 'var(--sem-optimal)' : 'var(--text-primary)' }}
-                  >
-                    <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
-                    {entry.effectiveSprint}
-                  </div>
-                  <div className="font-mono-tabular text-[10px] text-[var(--text-muted)]">
-                    sprint {entry.speedBonusPct > 0 ? `(+${entry.speedBonusPct}%)` : '(basis)'}
-                  </div>
-                  <div className="font-mono-tabular text-[10px] text-[var(--text-muted)]">
-                    cruise {entry.effectiveCruise} · stam {entry.meta.stamina}
-                  </div>
-                </div>
-              </div>
-
-              {(entry.matchedSpeedTraits.length > 0 || entry.meta.note) && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border-subtle)]">
-                  <div className="flex flex-wrap gap-1">
-                    {entry.matchedSpeedTraits.map((tid) => (
-                      <TraitPill key={tid} passiveId={tid} compact />
-                    ))}
-                    {entry.matchedSpeedTraits.length === 0 && (
-                      <span className="text-[11px] text-[var(--text-muted)] inline-flex items-center gap-1">
-                        <Zap className="h-3 w-3" aria-hidden="true" /> Tip: fok met Swift/Runner (+50% snelheid)
-                      </span>
-                    )}
-                  </div>
-                  {entry.meta.note && (
-                    <span className="text-[11px] text-[var(--text-secondary)]">{entry.meta.note}</span>
-                  )}
-                </div>
-              )}
+          {/* #2-#5 Compact Rows */}
+          {runnersUp.length > 0 && (
+            <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] overflow-hidden">
+              {runnersUp.map((entry, idx) => (
+                <MountRow
+                  key={entry.pal.instanceId}
+                  entry={entry}
+                  rank={idx + 2}
+                  expanded={expandedId === entry.pal.instanceId}
+                  onToggle={() =>
+                    setExpandedId((cur) =>
+                      cur === entry.pal.instanceId ? null : entry.pal.instanceId,
+                    )
+                  }
+                />
+              ))}
             </div>
-          ))}
+          )}
         </div>
       )}
 
@@ -249,13 +160,13 @@ const MountCategorySection: React.FC<MountCategorySectionProps> = ({
         <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
           <div className="flex items-center gap-1.5 font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Snellere upgrades om te vangen of fokken</span>
+            <span>Snellere upgrades</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {upgrades.map((u) => (
               <div
                 key={u.species.id}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 flex items-center justify-between gap-2"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2.5 flex items-center justify-between gap-2"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <PalAvatar speciesId={u.species.id} size="sm" />
@@ -271,12 +182,7 @@ const MountCategorySection: React.FC<MountCategorySectionProps> = ({
                 <button
                   type="button"
                   onClick={() => onBreed(u.species.id)}
-                  className="min-h-9 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--sem-paldium-soft)',
-                    borderColor: 'var(--sem-paldium-border)',
-                    color: 'var(--sem-paldium-text)',
-                  }}
+                  className="min-h-9 px-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--text-secondary)] text-[11px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
                 >
                   <span>Recept</span>
                   <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -289,3 +195,125 @@ const MountCategorySection: React.FC<MountCategorySectionProps> = ({
     </section>
   );
 };
+
+interface MountRowProps {
+  entry: RankedOwnedMount;
+  rank: number;
+  featured?: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+}
+
+const MountRow: React.FC<MountRowProps> = ({
+  entry,
+  rank,
+  featured = false,
+  expanded,
+  onToggle,
+}) => (
+  <div
+    className={
+      featured
+        ? 'rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-3 space-y-2'
+        : 'p-2.5 space-y-2'
+    }
+  >
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="relative shrink-0">
+          <PalAvatar
+            speciesId={entry.species.id}
+            size={featured ? 'md' : 'sm'}
+            isAlpha={entry.pal.isAlpha}
+            isLucky={entry.pal.isLucky}
+          />
+          <span
+            className="absolute -top-1 -left-1 h-4 min-w-4 px-1 rounded-full font-mono-tabular text-[10px] font-bold flex items-center justify-center border"
+            style={
+              featured
+                ? {
+                    backgroundColor: 'var(--sem-gold)',
+                    borderColor: 'var(--sem-gold-border)',
+                    color: 'var(--sem-gold-fg)',
+                  }
+                : {
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-secondary)',
+                  }
+            }
+          >
+            #{rank}
+          </span>
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-display font-bold text-sm text-[var(--text-primary)] truncate">
+              {entry.species.name}
+            </span>
+            <CoordPill label={entry.pal.location.label} size="sm" />
+          </div>
+
+          {entry.matchedSpeedTraits.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-1">
+              {entry.matchedSpeedTraits.map((tid) => (
+                <TraitPill key={tid} passiveId={tid} compact />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="text-right">
+          <div
+            className="font-mono-tabular text-sm font-bold inline-flex items-center gap-1"
+            style={{ color: featured ? 'var(--sem-optimal)' : 'var(--text-primary)' }}
+          >
+            <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
+            {entry.effectiveSprint}
+          </div>
+          <div className="font-mono-tabular text-[10px] text-[var(--text-muted)]">
+            {entry.speedBonusPct > 0 ? `+${entry.speedBonusPct}% speed` : 'basis'}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          aria-label={`Details van ${entry.species.name}`}
+          className="min-h-9 min-w-9 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center cursor-pointer"
+        >
+          {expanded ? (
+            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+    </div>
+
+    {/* Progressive Disclosure: Cruise, Stamina, Saddle Tech Level, Elements & Note */}
+    {expanded && (
+      <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-2">
+          <span>Lv.{entry.pal.level}</span>
+          <span>·</span>
+          <span>Saddle Tech Lv.{entry.meta.tech}</span>
+          <span>·</span>
+          <span>Cruise {entry.effectiveCruise}</span>
+          <span>·</span>
+          <span>Stamina {entry.meta.stamina}</span>
+          <span className="inline-flex items-center gap-1">
+            {entry.species.elements.slice(0, 2).map((el) => (
+              <ElementBadge key={el} element={el} size="xs" />
+            ))}
+          </span>
+        </div>
+        {entry.meta.note && <span className="font-sans text-[var(--text-muted)]">{entry.meta.note}</span>}
+      </div>
+    )}
+  </div>
+);

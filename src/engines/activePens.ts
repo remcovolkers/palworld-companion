@@ -7,6 +7,7 @@ import type {
   EasyUpgradeOpportunity,
   EggLocationCounts,
   EggsBySpeciesMap,
+  Gender,
   ParsedPal,
 } from '../types/palworld';
 
@@ -28,7 +29,7 @@ export const POPULAR_DESIRED_PASSIVE_IDS: string[] = [
   'PAL_CorporateSlave',      // Work Slave
   'CraftSpeed_up1',          // Serious
   'Nocturnal',               // Nocturnal
-  'Vampiric',                // Vampiric
+  'Vampire',                 // Vampiric
   'PAL_Sanity_Down_2',       // Workaholic
   'HeartOfTheImmovableKing', // Heart of the Immovable King
   'MoveSpeed_up_3',          // Swift
@@ -45,6 +46,26 @@ export const POPULAR_DESIRED_PASSIVE_IDS: string[] = [
 export function clampEggGoal(value: number): number {
   if (!Number.isFinite(value)) return MIN_EGG_GOAL;
   return Math.max(MIN_EGG_GOAL, Math.min(MAX_EGG_GOAL, Math.round(value)));
+}
+
+export function oppositeGender(gender?: Gender): DesiredGender {
+  if (gender === 'Male') return 'Female';
+  if (gender === 'Female') return 'Male';
+  return 'any';
+}
+
+function normalizePassives(list?: string[]): string[] {
+  if (!list || list.length === 0) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of list) {
+    const cid = canonicalPassiveId(raw);
+    if (!seen.has(cid)) {
+      seen.add(cid);
+      out.push(cid);
+    }
+  }
+  return out;
 }
 
 function makePenId(speciesId: string): string {
@@ -76,6 +97,8 @@ export function createOneStepPen(params: {
   const childId = resolveSpecies(params.childSpeciesId).id;
   const pAId = resolveSpecies(params.parentASpeciesId).id;
   const pBId = resolveSpecies(params.parentBSpeciesId).id;
+  const passives = normalizePassives(params.desiredPassives);
+  const desiredGender = params.desiredGender ?? 'any';
 
   return {
     id: makePenId(childId),
@@ -84,8 +107,8 @@ export function createOneStepPen(params: {
     finalTargetSpeciesId: childId,
     currentStepIndex: 0,
     targetEggCount: clampEggGoal(params.targetEggCount ?? 1),
-    desiredGender: params.desiredGender ?? 'any',
-    desiredPassives: (params.desiredPassives ?? []).map((p) => canonicalPassiveId(p)),
+    desiredGender,
+    desiredPassives: passives,
     baselineInstanceIds: getBaselineIds(childId, params.ownedPals),
     steps: [
       {
@@ -96,6 +119,8 @@ export function createOneStepPen(params: {
         parentBInstanceId: params.parentB?.instanceId,
         parentACoord: params.parentA?.location.label,
         parentBCoord: params.parentB?.location.label,
+        targetPassives: passives,
+        neededChildGender: desiredGender,
         isUniqueCombo: params.isUniqueCombo,
         needsPalReverser: params.needsPalReverser,
       },
@@ -116,7 +141,12 @@ export function createTwoStepPen(params: {
   step1NeedsReverser?: boolean;
   neededIntermediateGender?: DesiredGender;
   targetEggCount?: number;
+  /** Legacy/fallback desired passives (used for Step 2 if step2DesiredPassives is omitted, and Step 1 if step1DesiredPassives is omitted) */
   desiredPassives?: string[];
+  /** Passives required specifically on the Step 1 intermediate Pal (e.g. 2 of 4 final traits) */
+  step1DesiredPassives?: string[];
+  /** Full target passives required on the Step 2 final Pal */
+  step2DesiredPassives?: string[];
   label?: string;
 }): ActiveBreedingPen {
   const midId = resolveSpecies(params.intermediateSpeciesId).id;
@@ -124,6 +154,28 @@ export function createTwoStepPen(params: {
   const s1A = resolveSpecies(params.step1ParentAId).id;
   const s1B = resolveSpecies(params.step1ParentBId).id;
   const s2Partner = resolveSpecies(params.step2PartnerId).id;
+
+  const s1Passives = normalizePassives(
+    params.step1DesiredPassives !== undefined ? params.step1DesiredPassives : params.desiredPassives,
+  );
+  const s2Passives = normalizePassives(
+    params.step2DesiredPassives !== undefined ? params.step2DesiredPassives : params.desiredPassives,
+  );
+
+  // Infer required gender for Step 1 child from the Step 2 partner's gender if not explicitly provided
+  let inferredStep1Gender: DesiredGender = params.neededIntermediateGender ?? 'any';
+  if (inferredStep1Gender === 'any' && params.step2Partner) {
+    inferredStep1Gender = oppositeGender(params.step2Partner.gender);
+  }
+  if (inferredStep1Gender === 'any' && !params.step2Partner) {
+    const ownedPartner = params.ownedPals.filter(
+      (p) => resolveSpecies(p.speciesId).id === s2Partner,
+    );
+    const hasMale = ownedPartner.some((p) => p.gender === 'Male');
+    const hasFemale = ownedPartner.some((p) => p.gender === 'Female');
+    if (hasMale && !hasFemale) inferredStep1Gender = 'Female';
+    else if (hasFemale && !hasMale) inferredStep1Gender = 'Male';
+  }
 
   const steps: ActiveBreedingPenStep[] = [
     {
@@ -134,6 +186,8 @@ export function createTwoStepPen(params: {
       parentBInstanceId: params.step1ParentB?.instanceId,
       parentACoord: params.step1ParentA?.location.label,
       parentBCoord: params.step1ParentB?.location.label,
+      targetPassives: s1Passives,
+      neededChildGender: inferredStep1Gender,
       needsPalReverser: params.step1NeedsReverser,
     },
     {
@@ -142,6 +196,8 @@ export function createTwoStepPen(params: {
       childSpeciesId: finalId,
       parentBInstanceId: params.step2Partner?.instanceId,
       parentBCoord: params.step2Partner?.location.label,
+      targetPassives: s2Passives,
+      neededChildGender: 'any',
     },
   ];
 
@@ -152,8 +208,8 @@ export function createTwoStepPen(params: {
     finalTargetSpeciesId: finalId,
     currentStepIndex: 0,
     targetEggCount: clampEggGoal(params.targetEggCount ?? 1),
-    desiredGender: params.neededIntermediateGender ?? 'any',
-    desiredPassives: (params.desiredPassives ?? []).map((p) => canonicalPassiveId(p)),
+    desiredGender: inferredStep1Gender,
+    desiredPassives: s1Passives,
     baselineInstanceIds: getBaselineIds(midId, params.ownedPals),
     steps,
   };
@@ -161,6 +217,8 @@ export function createTwoStepPen(params: {
 
 /**
  * Converts an Easy Upgrade Opportunity (1-step or 2-step) straight into an ActiveBreedingPen.
+ * Preserves per-step passives (Step 1 only asks for the intermediate subset!) and infers the
+ * exact opposite gender needed for Step 1 to pair with Step 2's partner.
  */
 export function createPenFromUpgradeOpportunity(
   opp: EasyUpgradeOpportunity,
@@ -184,6 +242,8 @@ export function createPenFromUpgradeOpportunity(
     const s = opp.steps[0]!;
     const pA = extractStepParent(s.parentA);
     const pB = extractStepParent(s.parentB);
+    const stepTraits =
+      s.targetTraitsOnChild.length > 0 ? s.targetTraitsOnChild : opp.breedRequiredTraits;
     return createOneStepPen({
       parentASpeciesId: pA.speciesId,
       parentBSpeciesId: pB.speciesId,
@@ -193,7 +253,7 @@ export function createPenFromUpgradeOpportunity(
       parentB: pB.pal,
       isUniqueCombo: s.isUniqueCombo,
       needsPalReverser: s.genderCheck === 'same_gender_needs_reverser',
-      desiredPassives: opp.breedRequiredTraits,
+      desiredPassives: stepTraits,
       label: `${opp.baseName} · ${opp.roleLabel}`,
     });
   }
@@ -207,6 +267,14 @@ export function createPenFromUpgradeOpportunity(
   const midId = resolveSpecies(s1.resultSpeciesId).id;
   const step2Partner = s2A.speciesId === midId ? s2B : s2A;
 
+  // Step 1 ONLY expects the traits Step 1's parents actually pass to the intermediate Pal,
+  // while Step 2 expects the full final traits!
+  const step1Passives = normalizePassives(s1.targetTraitsOnChild);
+  const step2Passives = normalizePassives(
+    s2.targetTraitsOnChild.length > 0 ? s2.targetTraitsOnChild : opp.breedRequiredTraits,
+  );
+  const neededStep1Gender = oppositeGender(step2Partner.pal?.gender);
+
   return createTwoStepPen({
     step1ParentAId: s1A.speciesId,
     step1ParentBId: s1B.speciesId,
@@ -218,7 +286,9 @@ export function createPenFromUpgradeOpportunity(
     step1ParentB: s1B.pal,
     step2Partner: step2Partner.pal,
     step1NeedsReverser: s1.genderCheck === 'same_gender_needs_reverser',
-    desiredPassives: opp.breedRequiredTraits,
+    neededIntermediateGender: neededStep1Gender,
+    step1DesiredPassives: step1Passives,
+    step2DesiredPassives: step2Passives,
     label: `${opp.baseName} · ${opp.roleLabel}`,
   });
 }
@@ -228,13 +298,44 @@ export function buildStep2TransitionPatch(
   ownedPals: ParsedPal[],
 ): Partial<ActiveBreedingPen> {
   if (pen.steps.length < 2) return {};
+  const step1 = pen.steps[0]!;
   const step2 = pen.steps[1]!;
+
+  // Pick the best qualifying newly hatched intermediate Pal from Step 1 so Step 2 immediately
+  // pins the exact Pal with the bred passives & opposite gender (never a random Party Pal!).
+  const step1Eval = evaluateActivePen(
+    { ...pen, currentStepIndex: 0 },
+    ownedPals,
+  );
+  const chosenMid =
+    step1Eval.candidates.find((c) => c.qualifiesForGoal)?.pal ??
+    step1Eval.candidates.find((c) => c.meetsCriteria)?.pal;
+
+  const nextStep2: ActiveBreedingPenStep = {
+    ...step2,
+    ...(chosenMid
+      ? {
+          parentAInstanceId: chosenMid.instanceId,
+          parentACoord: chosenMid.location.label,
+        }
+      : {}),
+  };
+
+  const nextDesiredPassives =
+    step2.targetPassives !== undefined
+      ? normalizePassives(step2.targetPassives)
+      : normalizePassives(pen.desiredPassives);
+
   return {
     currentStepIndex: 1,
-    desiredGender: 'any',
+    steps: [step1, nextStep2],
+    desiredPassives: nextDesiredPassives,
+    desiredGender: step2.neededChildGender ?? 'any',
     baselineInstanceIds: getBaselineIds(step2.childSpeciesId, ownedPals),
   };
 }
+
+export type ActivePenParentGenderStatus = 'valid' | 'same_gender' | 'unknown' | 'missing';
 
 export interface EvaluatedHatchPal {
   pal: ParsedPal;
@@ -266,6 +367,205 @@ export interface ActivePenEvaluation {
   parentPassiveSuggestions: Array<{ passiveId: string; onParentA: boolean; onParentB: boolean }>;
   liveParentA?: ParsedPal;
   liveParentB?: ParsedPal;
+  parentGenderStatus: ActivePenParentGenderStatus;
+  parentAOptions: ParsedPal[];
+  parentBOptions: ParsedPal[];
+  /** On Step 1 of a 2-step pen, the owned Step 2 partner (explains needed gender & Step 2 passives) */
+  step2Partner?: ParsedPal;
+  /** On Step 1 of a 2-step pen, the final Step 2 desired passives */
+  step2TargetPassives?: string[];
+}
+
+function scoreParentCandidate(
+  cand: ParsedPal,
+  desiredPassives: string[],
+  partner?: ParsedPal,
+): number {
+  const desiredSet = new Set(desiredPassives);
+  const partnerPassives = new Set(
+    (partner?.passives ?? []).map((p) => canonicalPassiveId(p)),
+  );
+  const candCanonicals = cand.passives.map((p) => canonicalPassiveId(p));
+  const candSet = new Set(candCanonicals);
+
+  let newlyCovered = 0;
+  let totalMatched = 0;
+  for (const req of desiredSet) {
+    const hasExact = candSet.has(req);
+    const hasNocturnalMatch =
+      !hasExact &&
+      resolvePassive(req).isNocturnal &&
+      candCanonicals.some((c) => resolvePassive(c).isNocturnal);
+    if (hasExact || hasNocturnalMatch) {
+      totalMatched += 1;
+      if (!partnerPassives.has(req)) {
+        newlyCovered += 1;
+      }
+    }
+  }
+
+  let junkCount = 0;
+  if (desiredSet.size > 0) {
+    for (const c of candCanonicals) {
+      if (!desiredSet.has(c)) junkCount += 1;
+    }
+  }
+
+  let genderScore = 0;
+  if (partner && partner.gender !== 'Unknown' && cand.gender !== 'Unknown') {
+    genderScore = partner.gender !== cand.gender ? 600 : -600;
+  }
+
+  const storageBonus = cand.location.type === 'party' ? 0 : 15;
+  const ivAvg = cand.ivs ? (cand.ivs.hp + cand.ivs.attack + cand.ivs.defense) / 3 : 50;
+
+  return (
+    newlyCovered * 1000 +
+    totalMatched * 250 +
+    genderScore -
+    junkCount * 30 +
+    storageBonus +
+    ivAvg * 0.2 +
+    cand.condenseRank * 5
+  );
+}
+
+function checkParentGenderStatus(
+  parentA?: ParsedPal,
+  parentB?: ParsedPal,
+): ActivePenParentGenderStatus {
+  if (!parentA || !parentB) return 'missing';
+  if (parentA.gender === 'Unknown' || parentB.gender === 'Unknown') return 'unknown';
+  return parentA.gender !== parentB.gender ? 'valid' : 'same_gender';
+}
+
+/**
+ * Resolves the concrete live Parent A & Parent B instances for an Active Pen step.
+ * Respects explicitly pinned `parentAInstanceId` / `parentBInstanceId` when still present in the save;
+ * for any unpinned parent, selects the best owned candidate by **desired-passive coverage + opposite gender**
+ * (never blindly grabbing a random high-level Party Pal with wrong passives or same gender!).
+ */
+function resolveActivePenParents(
+  activeStep: ActiveBreedingPenStep,
+  ownedPals: ParsedPal[],
+  ownedIndex: OwnedSpeciesIndex,
+  desiredPassives: string[],
+): {
+  liveParentA?: ParsedPal;
+  liveParentB?: ParsedPal;
+  parentAOptions: ParsedPal[];
+  parentBOptions: ParsedPal[];
+  parentGenderStatus: ActivePenParentGenderStatus;
+} {
+  const palById = new Map(ownedPals.map((p) => [p.instanceId, p]));
+  const pAId = resolveSpecies(activeStep.parentASpeciesId).id;
+  const pBId = resolveSpecies(activeStep.parentBSpeciesId).id;
+  const poolA = ownedIndex.get(pAId)?.all ?? [];
+  const poolB = ownedIndex.get(pBId)?.all ?? [];
+
+  const pinnedA = activeStep.parentAInstanceId ? palById.get(activeStep.parentAInstanceId) : undefined;
+  const pinnedB = activeStep.parentBInstanceId ? palById.get(activeStep.parentBInstanceId) : undefined;
+
+  let liveParentA: ParsedPal | undefined = pinnedA;
+  let liveParentB: ParsedPal | undefined = pinnedB;
+
+  if (pinnedA && !pinnedB && poolB.length > 0) {
+    const candidatesB = poolB.filter((p) => p.instanceId !== pinnedA.instanceId);
+    liveParentB = [...candidatesB].sort(
+      (x, y) =>
+        scoreParentCandidate(y, desiredPassives, pinnedA) -
+        scoreParentCandidate(x, desiredPassives, pinnedA),
+    )[0];
+  } else if (!pinnedA && pinnedB && poolA.length > 0) {
+    const candidatesA = poolA.filter((p) => p.instanceId !== pinnedB.instanceId);
+    liveParentA = [...candidatesA].sort(
+      (x, y) =>
+        scoreParentCandidate(y, desiredPassives, pinnedB) -
+        scoreParentCandidate(x, desiredPassives, pinnedB),
+    )[0];
+  } else if (!pinnedA && !pinnedB) {
+    if (poolA.length > 0 && poolB.length > 0) {
+      // Evaluate best pair (a, b) maximizing combined desired passives + opposite gender - junk
+      const topA =
+        poolA.length <= 20
+          ? poolA
+          : [...poolA]
+              .sort(
+                (x, y) =>
+                  scoreParentCandidate(y, desiredPassives) - scoreParentCandidate(x, desiredPassives),
+              )
+              .slice(0, 20);
+      const topB =
+        poolB.length <= 20
+          ? poolB
+          : [...poolB]
+              .sort(
+                (x, y) =>
+                  scoreParentCandidate(y, desiredPassives) - scoreParentCandidate(x, desiredPassives),
+              )
+              .slice(0, 20);
+
+      let bestScore = -Infinity;
+      for (const a of topA) {
+        const aPass = new Set(a.passives.map((p) => canonicalPassiveId(p)));
+        for (const b of topB) {
+          if (a.instanceId === b.instanceId) continue;
+          const bPass = new Set(b.passives.map((p) => canonicalPassiveId(p)));
+          let covered = 0;
+          for (const req of desiredPassives) {
+            if (aPass.has(req) || bPass.has(req)) covered += 1;
+          }
+          const genderScore =
+            a.gender !== 'Unknown' && b.gender !== 'Unknown'
+              ? a.gender !== b.gender
+                ? 600
+                : -600
+              : 0;
+          const desiredSet = new Set(desiredPassives);
+          const junkA =
+            desiredSet.size > 0
+              ? a.passives.filter((p) => !desiredSet.has(canonicalPassiveId(p))).length
+              : 0;
+          const junkB =
+            desiredSet.size > 0
+              ? b.passives.filter((p) => !desiredSet.has(canonicalPassiveId(p))).length
+              : 0;
+          const nonParty =
+            (a.location.type === 'party' ? 0 : 10) + (b.location.type === 'party' ? 0 : 10);
+          const pairScore = covered * 1000 + genderScore - (junkA + junkB) * 25 + nonParty;
+          if (pairScore > bestScore) {
+            bestScore = pairScore;
+            liveParentA = a;
+            liveParentB = b;
+          }
+        }
+      }
+      if (!liveParentA) liveParentA = poolA[0];
+      if (!liveParentB) liveParentB = poolB.find((p) => p.instanceId !== liveParentA?.instanceId) ?? poolB[0];
+    } else {
+      liveParentA = poolA[0];
+      liveParentB = poolB[0];
+    }
+  }
+
+  const parentAOptions = [...poolA].sort(
+    (x, y) =>
+      scoreParentCandidate(y, desiredPassives, liveParentB) -
+      scoreParentCandidate(x, desiredPassives, liveParentB),
+  );
+  const parentBOptions = [...poolB].sort(
+    (x, y) =>
+      scoreParentCandidate(y, desiredPassives, liveParentA) -
+      scoreParentCandidate(x, desiredPassives, liveParentA),
+  );
+
+  return {
+    liveParentA,
+    liveParentB,
+    parentAOptions,
+    parentBOptions,
+    parentGenderStatus: checkParentGenderStatus(liveParentA, liveParentB),
+  };
 }
 
 export function evaluateActivePen(
@@ -284,7 +584,7 @@ export function evaluateActivePen(
   const childBucket = ownedIndex.get(childId);
   const childPals = childBucket?.all ?? [];
   const baselineSet = new Set(pen.baselineInstanceIds);
-  const desiredPassives = pen.desiredPassives.map((p) => canonicalPassiveId(p));
+  const desiredPassives = normalizePassives(pen.desiredPassives);
 
   const candidates: EvaluatedHatchPal[] = childPals.map((pal) => {
     const isNew = !baselineSet.has(pal.instanceId);
@@ -351,24 +651,33 @@ export function evaluateActivePen(
     }
   }
 
-  // Live parent resolution (exact instance if still exists, else best owned of species)
-  const palById = new Map(ownedPals.map((p) => [p.instanceId, p]));
-  const pABucket = ownedIndex.get(resolveSpecies(activeStep.parentASpeciesId).id);
-  const pBBucket = ownedIndex.get(resolveSpecies(activeStep.parentBSpeciesId).id);
-  const liveParentA =
-    (activeStep.parentAInstanceId ? palById.get(activeStep.parentAInstanceId) : undefined) ??
-    pABucket?.all[0];
-  const liveParentB =
-    (activeStep.parentBInstanceId ? palById.get(activeStep.parentBInstanceId) : undefined) ??
-    pBBucket?.all[0];
+  // Passive-aware & gender-compatible live parent resolution
+  const { liveParentA, liveParentB, parentAOptions, parentBOptions, parentGenderStatus } =
+    resolveActivePenParents(activeStep, ownedPals, ownedIndex, desiredPassives);
 
-  // Collect passive suggestions present on Parent A and Parent B
+  // On Step 1 of a 2-step pen, also resolve Step 2's partner & final passives for clear context
+  let step2Partner: ParsedPal | undefined;
+  let step2TargetPassives: string[] | undefined;
+  if (isTwoStep && stepNumber === 1 && pen.steps[1]) {
+    const s2 = pen.steps[1]!;
+    const palById = new Map(ownedPals.map((p) => [p.instanceId, p]));
+    step2Partner =
+      (s2.parentBInstanceId ? palById.get(s2.parentBInstanceId) : undefined) ??
+      ownedIndex.get(resolveSpecies(s2.parentBSpeciesId).id)?.all[0];
+    if (s2.targetPassives && s2.targetPassives.length > 0) {
+      step2TargetPassives = normalizePassives(s2.targetPassives);
+    }
+  }
+
+  // Collect passive suggestions present on the selected parents first (falling back to species bucket)
   const pASet = new Set<string>();
   const pBSet = new Set<string>();
-  for (const p of pABucket?.all ?? []) {
+  const sourceA = liveParentA ? [liveParentA] : parentAOptions;
+  const sourceB = liveParentB ? [liveParentB] : parentBOptions;
+  for (const p of sourceA) {
     for (const pid of p.passives) pASet.add(canonicalPassiveId(pid));
   }
-  for (const p of pBBucket?.all ?? []) {
+  for (const p of sourceB) {
     for (const pid of p.passives) pBSet.add(canonicalPassiveId(pid));
   }
   const allParentPassives = Array.from(new Set([...pASet, ...pBSet])).filter(
@@ -408,6 +717,11 @@ export function evaluateActivePen(
     parentPassiveSuggestions,
     liveParentA,
     liveParentB,
+    parentGenderStatus,
+    parentAOptions,
+    parentBOptions,
+    step2Partner,
+    step2TargetPassives,
   };
 }
 
