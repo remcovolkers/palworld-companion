@@ -27,6 +27,7 @@ import { useFolderSync, useSaveParser } from '../../hooks/useSaveParser';
 import { isFolderSyncSupported } from '../../utils/folderSync';
 import { PalSphereMark } from '../common/PalforgeLogo';
 import { HelpSectionButton } from '../common/CalmPrimitives';
+import { ExcludedPrefixControl } from '../common/ExcludedPrefixControl';
 
 const SAVE_PATHS = [
   {
@@ -858,6 +859,8 @@ export const SaveSyncView: React.FC = () => {
                   className="h-4 w-4 accent-[var(--sem-optimal)] cursor-pointer"
                 />
               </label>
+
+              <ExcludedPrefixControl testIdPrefix="sync-prefix" />
 
               <label className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] cursor-pointer">
                 <span className="text-xs sm:text-sm font-medium">24/7 Server Nacht-modus</span>

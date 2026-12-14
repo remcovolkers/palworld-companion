@@ -22,6 +22,7 @@ import {
 } from '../../data/ranchCatalog';
 import { resolveSpecies, WORK_TYPE_LABELS } from '../../data/registry';
 import { useAppStore } from '../../store/useAppStore';
+import { isPalExcludedByPrefix } from '../../utils/palFilters';
 import { PalAvatar } from '../common/PalAvatar';
 import { CoordPill } from '../common/TraitPill';
 import { WorkIcon } from '../common/PalworldIcons';
@@ -91,7 +92,15 @@ export const RanchIncomeView: React.FC<RanchIncomeViewProps> = ({
   const openBreedingExplorer = useAppStore((s) => s.openBreedingExplorer);
   const openUpgradeForPal = useAppStore((s) => s.openUpgradeForPal);
   const bases = useAppStore((s) => s.bases);
+  const excludedNicknamePrefixes = useAppStore((s) => s.excludedNicknamePrefixes);
   const toggleFreeWorkerRequirement = useAppStore((s) => s.toggleFreeWorkerRequirement);
+
+  const ranchEligiblePals = useMemo(() => {
+    if (excludedNicknamePrefixes.length === 0) return ownedPals;
+    return ownedPals.filter(
+      (p) => p.location.type === 'base' || !isPalExcludedByPrefix(p, excludedNicknamePrefixes),
+    );
+  }, [ownedPals, excludedNicknamePrefixes]);
 
   const handleOpenRanchPalUpgrade = (palInstanceId: string) => {
     const pal = ownedPals.find((p) => p.instanceId === palInstanceId);
@@ -113,8 +122,8 @@ export const RanchIncomeView: React.FC<RanchIncomeViewProps> = ({
   const [basesExpanded, setBasesExpanded] = useState(false);
 
   const evaluation = useMemo(
-    () => evaluateRanchOverview(ownedPals, ranchOverview),
-    [ownedPals, ranchOverview],
+    () => evaluateRanchOverview(ranchEligiblePals, ranchOverview),
+    [ranchEligiblePals, ranchOverview],
   );
 
   const filteredItems = useMemo(() => {

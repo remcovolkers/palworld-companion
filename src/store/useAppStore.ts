@@ -39,6 +39,10 @@ import type {
   WorldProfileMeta,
 } from '../types/palworld';
 import { clearSavedFolderHandle, type DiscoveredWorldSummary } from '../utils/folderSync';
+import {
+  normalizeNicknamePrefix,
+  sanitizeExcludedNicknamePrefixes,
+} from '../utils/palFilters';
 
 export type ActiveTab = 'bases' | 'upgrade_lab' | 'eggs' | 'palbox' | 'save_sync' | 'feedback';
 export type BaseSubTab = 'bases' | 'ranch' | 'mounts';
@@ -147,6 +151,8 @@ function defaultWorldConfig(snapshot: SaveSnapshot): WorldProfileConfig {
     selectedPlayerUid: snapshot.players[0]?.playerUid ?? null,
     includeGuildPals: true,
     excludePartyPals: true,
+    excludedNicknamePrefixes: [],
+    excludePrefixesFromBreeding: false,
     protectedPalIds: [],
     nightMode247: true,
     surgery: {
@@ -171,6 +177,8 @@ function extractCurrentWorldConfig(state: AppState): WorldProfileConfig {
     selectedPlayerUid: state.selectedPlayerUid,
     includeGuildPals: state.includeGuildPals,
     excludePartyPals: state.excludePartyPals,
+    excludedNicknamePrefixes: state.excludedNicknamePrefixes,
+    excludePrefixesFromBreeding: state.excludePrefixesFromBreeding,
     protectedPalIds: state.protectedPalIds,
     nightMode247: state.nightMode247,
     surgery: state.surgery,
@@ -255,6 +263,8 @@ export interface AppState {
   selectedBaseId: string | null;
   nightMode247: boolean;
   excludePartyPals: boolean;
+  excludedNicknamePrefixes: string[];
+  excludePrefixesFromBreeding: boolean;
   protectedPalIds: string[];
   surgery: SurgeryConfig;
   checkedSwapIds: string[];
@@ -350,6 +360,9 @@ export interface AppState {
   // Global rules & checklist
   setNightMode247: (val: boolean) => void;
   setExcludePartyPals: (val: boolean) => void;
+  addExcludedNicknamePrefix: (prefix: string) => void;
+  removeExcludedNicknamePrefix: (prefix: string) => void;
+  setExcludePrefixesFromBreeding: (val: boolean) => void;
   toggleProtectedPal: (instanceId: string) => void;
   setSurgeryEnabled: (val: boolean) => void;
   toggleVendorImplant: (passiveId: string) => void;
@@ -671,6 +684,8 @@ export const useAppStore = create<AppState>()(
       selectedBaseId: 'base-init-2',
       nightMode247: true,
       excludePartyPals: true,
+      excludedNicknamePrefixes: [],
+      excludePrefixesFromBreeding: false,
       protectedPalIds: [],
       surgery: {
         enabled: true,
@@ -972,6 +987,10 @@ export const useAppStore = create<AppState>()(
           selectedPlayerUid: nextConfig.selectedPlayerUid,
           includeGuildPals: nextConfig.includeGuildPals,
           excludePartyPals: nextConfig.excludePartyPals,
+          excludedNicknamePrefixes: sanitizeExcludedNicknamePrefixes(
+            nextConfig.excludedNicknamePrefixes,
+          ),
+          excludePrefixesFromBreeding: Boolean(nextConfig.excludePrefixesFromBreeding),
           protectedPalIds: nextConfig.protectedPalIds,
           nightMode247: nextConfig.nightMode247,
           surgery: nextConfig.surgery,
@@ -1054,6 +1073,10 @@ export const useAppStore = create<AppState>()(
           selectedPlayerUid: nextCfg.selectedPlayerUid,
           includeGuildPals: nextCfg.includeGuildPals,
           excludePartyPals: nextCfg.excludePartyPals,
+          excludedNicknamePrefixes: sanitizeExcludedNicknamePrefixes(
+            nextCfg.excludedNicknamePrefixes,
+          ),
+          excludePrefixesFromBreeding: Boolean(nextCfg.excludePrefixesFromBreeding),
           protectedPalIds: nextCfg.protectedPalIds,
           nightMode247: nextCfg.nightMode247,
           surgery: nextCfg.surgery,
@@ -1457,6 +1480,31 @@ export const useAppStore = create<AppState>()(
       setNightMode247: (val) => set({ nightMode247: val }),
       setExcludePartyPals: (val) => set({ excludePartyPals: val }),
 
+      addExcludedNicknamePrefix: (rawPrefix) =>
+        set((state) => {
+          const clean = normalizeNicknamePrefix(rawPrefix);
+          if (!clean) return state;
+          const low = clean.toLowerCase();
+          if (state.excludedNicknamePrefixes.some((p) => p.toLowerCase() === low)) {
+            return state;
+          }
+          return {
+            excludedNicknamePrefixes: [...state.excludedNicknamePrefixes, clean],
+          };
+        }),
+
+      removeExcludedNicknamePrefix: (prefix) =>
+        set((state) => {
+          const low = prefix.toLowerCase();
+          const next = state.excludedNicknamePrefixes.filter((p) => p.toLowerCase() !== low);
+          return {
+            excludedNicknamePrefixes: next,
+            excludePrefixesFromBreeding: next.length > 0 ? state.excludePrefixesFromBreeding : false,
+          };
+        }),
+
+      setExcludePrefixesFromBreeding: (val) => set({ excludePrefixesFromBreeding: val }),
+
       toggleProtectedPal: (instanceId) =>
         set((state) => {
           const exists = state.protectedPalIds.includes(instanceId);
@@ -1770,6 +1818,8 @@ export const useAppStore = create<AppState>()(
             bases: s.bases,
             nightMode247: s.nightMode247,
             excludePartyPals: s.excludePartyPals,
+            excludedNicknamePrefixes: s.excludedNicknamePrefixes,
+            excludePrefixesFromBreeding: s.excludePrefixesFromBreeding,
             protectedPalIds: s.protectedPalIds,
             surgery: s.surgery,
             appliedSwapIds: s.appliedSwapIds,
@@ -1830,6 +1880,13 @@ export const useAppStore = create<AppState>()(
             typeof cfg.excludePartyPals === 'boolean'
               ? cfg.excludePartyPals
               : state.excludePartyPals;
+          const nextExcludedPrefixes = Array.isArray(cfg.excludedNicknamePrefixes)
+            ? sanitizeExcludedNicknamePrefixes(cfg.excludedNicknamePrefixes)
+            : state.excludedNicknamePrefixes;
+          const nextExcludeFromBreeding =
+            typeof cfg.excludePrefixesFromBreeding === 'boolean'
+              ? cfg.excludePrefixesFromBreeding
+              : state.excludePrefixesFromBreeding;
           const nextProtected = Array.isArray(cfg.protectedPalIds)
             ? (cfg.protectedPalIds as string[])
             : state.protectedPalIds;
@@ -1871,6 +1928,8 @@ export const useAppStore = create<AppState>()(
             selectedPlayerUid: nextPlayer,
             includeGuildPals: nextGuild,
             excludePartyPals: nextExclude,
+            excludedNicknamePrefixes: nextExcludedPrefixes,
+            excludePrefixesFromBreeding: nextExcludeFromBreeding,
             protectedPalIds: nextProtected,
             nightMode247: nextNight,
             surgery: nextSurgery,
@@ -1889,6 +1948,8 @@ export const useAppStore = create<AppState>()(
             selectedBaseId: nextSelectedBaseId,
             nightMode247: nextNight,
             excludePartyPals: nextExclude,
+            excludedNicknamePrefixes: nextExcludedPrefixes,
+            excludePrefixesFromBreeding: nextExcludeFromBreeding,
             protectedPalIds: nextProtected,
             surgery: nextSurgery,
             appliedSwapIds: nextApplied,
@@ -1951,6 +2012,8 @@ export const useAppStore = create<AppState>()(
           selectedBaseId: state.selectedBaseId,
           nightMode247: state.nightMode247,
           excludePartyPals: state.excludePartyPals,
+          excludedNicknamePrefixes: state.excludedNicknamePrefixes,
+          excludePrefixesFromBreeding: state.excludePrefixesFromBreeding,
           protectedPalIds: state.protectedPalIds,
           surgery: state.surgery,
           checkedSwapIds: state.checkedSwapIds,

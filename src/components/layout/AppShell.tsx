@@ -23,6 +23,7 @@ import {
 import { useAppStore, type ActiveTab } from '../../store/useAppStore';
 import type { GuideSectionId } from '../../data/userGuide';
 import { PalforgeLogo, PalSphereMark } from '../common/PalforgeLogo';
+import { ExcludedPrefixControl } from '../common/ExcludedPrefixControl';
 import { UserGuideModal } from '../guide/UserGuideModal';
 
 interface AppShellProps {
@@ -319,7 +320,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   role="dialog"
                   aria-label="Wereldregels"
                   data-testid="world-rules-popover"
-                  className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl overflow-hidden z-50"
+                  className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] max-h-[82dvh] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl z-50"
                 >
                   <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] flex items-center justify-between gap-2">
                     <div>
@@ -466,6 +467,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                             className="h-4 w-4 accent-[var(--sem-optimal)] cursor-pointer"
                           />
                         </label>
+                        <div className="pt-1">
+                          <ExcludedPrefixControl compact testIdPrefix="rules-prefix" />
+                        </div>
                       </div>
                     )}
                   </div>

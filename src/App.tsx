@@ -35,6 +35,7 @@ export const App: React.FC = () => {
   const {
     snapshot,
     filteredPals,
+    breedingEligiblePals,
     optimization,
     upgrades,
     sameSpeciesUpgrades,
@@ -87,7 +88,8 @@ export const App: React.FC = () => {
       ) : activeTab === 'upgrade_lab' ? (
         <BreedingWorkspaceView
           upgrades={upgrades}
-          ownedPals={filteredPals}
+          ownedPals={breedingEligiblePals}
+          allOwnedPals={filteredPals}
           effectiveGoalProfile={effectiveUpgradeGoalProfile}
           hasAnyBaseRainbowTrait={hasAnyBaseRainbowTrait}
           optimization={optimization}

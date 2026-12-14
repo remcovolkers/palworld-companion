@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { resolvePassive, resolveSpecies, WORK_TYPE_LABELS } from '../../data/registry';
+import { getMatchingExcludedPrefix } from '../../utils/palFilters';
 import { CoordPill, TraitPill } from '../common/TraitPill';
 import { PalAvatar } from '../common/PalAvatar';
 import { ElementBadge, WorkIcon } from '../common/PalworldIcons';
@@ -26,7 +27,7 @@ interface TraitVaultViewProps {
   eggsBySpecies?: EggsBySpeciesMap;
 }
 
-type LocationFilter = 'all' | 'donors' | 'base' | 'palbox' | 'dps' | 'viewing_cage' | 'party';
+type LocationFilter = 'all' | 'donors' | 'excluded' | 'base' | 'palbox' | 'dps' | 'viewing_cage' | 'party';
 type SortMode = 'default' | 'iv_desc' | 'level_desc';
 
 function ivAverage(ivs?: PalIvs): number {
@@ -42,6 +43,8 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
   eggsBySpecies,
 }) => {
   const protectedPalIds = useAppStore((s) => s.protectedPalIds);
+  const excludedNicknamePrefixes = useAppStore((s) => s.excludedNicknamePrefixes);
+  const excludePrefixesFromBreeding = useAppStore((s) => s.excludePrefixesFromBreeding);
   const toggleProtectedPal = useAppStore((s) => s.toggleProtectedPal);
   const bases = useAppStore((s) => s.bases);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
@@ -76,11 +79,31 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
 
   const hasAnyIvs = useMemo(() => pals.some((p) => Boolean(p.ivs)), [pals]);
 
+  const excludedPrefixByPalId = useMemo(() => {
+    const map = new Map<string, string>();
+    if (excludedNicknamePrefixes.length === 0) return map;
+    for (const p of pals) {
+      const matched = getMatchingExcludedPrefix(p, excludedNicknamePrefixes);
+      if (matched) map.set(p.instanceId, matched);
+    }
+    return map;
+  }, [pals, excludedNicknamePrefixes]);
+
+  const excludedCount = excludedPrefixByPalId.size;
+  const effectiveLocFilter: LocationFilter =
+    locFilter === 'excluded' && excludedCount === 0 ? 'all' : locFilter;
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = pals.filter((pal) => {
-      if (locFilter === 'donors' && !traitDonorMap.has(pal.instanceId)) return false;
-      if (locFilter !== 'all' && locFilter !== 'donors' && pal.location.type !== locFilter) {
+      if (effectiveLocFilter === 'donors' && !traitDonorMap.has(pal.instanceId)) return false;
+      if (effectiveLocFilter === 'excluded' && !excludedPrefixByPalId.has(pal.instanceId)) return false;
+      if (
+        effectiveLocFilter !== 'all' &&
+        effectiveLocFilter !== 'donors' &&
+        effectiveLocFilter !== 'excluded' &&
+        pal.location.type !== effectiveLocFilter
+      ) {
         return false;
       }
       if (!q) return true;
@@ -104,7 +127,7 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
       return [...list].sort((a, b) => b.level - a.level || ivAverage(b.ivs) - ivAverage(a.ivs));
     }
     return list;
-  }, [pals, query, locFilter, traitDonorMap, sortMode]);
+  }, [pals, query, effectiveLocFilter, traitDonorMap, excludedPrefixByPalId, sortMode]);
 
   const donorCount = traitDonorMap.size;
   const selectedPal = selectedPalId
@@ -176,6 +199,9 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
               [
                 { id: 'all', label: `Alle (${pals.length})` },
                 { id: 'donors', label: `Trait Donors (${donorCount})`, isDonor: donorCount > 0 },
+                ...(excludedCount > 0
+                  ? [{ id: 'excluded' as const, label: `Uitgesloten (${excludedCount})` }]
+                  : []),
                 { id: 'base', label: `Bases (${locationCounts.base})` },
                 { id: 'palbox', label: `Palbox (${locationCounts.palbox})` },
                 { id: 'party', label: `Party (${locationCounts.party})` },
@@ -185,7 +211,7 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
                   : []),
               ] as Array<{ id: LocationFilter; label: string; isDonor?: boolean }>
             ).map((f) => {
-              const active = locFilter === f.id;
+              const active = effectiveLocFilter === f.id;
               return (
                 <button
                   key={f.id}
@@ -223,6 +249,7 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
         {filtered.slice(0, 120).map((pal) => {
           const sp = resolveSpecies(pal.speciesId);
           const isProtected = protectedPalIds.includes(pal.instanceId);
+          const matchedPrefix = excludedPrefixByPalId.get(pal.instanceId);
           const donorTraits = traitDonorMap.get(pal.instanceId);
           const assignedBaseId = assignedPalIds[pal.instanceId];
           const assignedBase = assignedBaseId ? baseById.get(assignedBaseId) : undefined;
@@ -262,6 +289,11 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
                       <span className="font-display font-semibold text-sm text-[var(--text-primary)] group-hover:underline truncate">
                         {sp.name}
                       </span>
+                      {pal.nickname && (
+                        <span className="text-xs text-[var(--text-muted)] truncate">
+                          &ldquo;{pal.nickname}&rdquo;
+                        </span>
+                      )}
                       {pal.condenseRank > 0 && (
                         <span
                           className="font-mono-tabular text-xs font-bold"
@@ -277,6 +309,15 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
 
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <CoordPill label={pal.location.label} size="sm" />
+                      {matchedPrefix && (
+                        <span
+                          data-testid={`pal-excluded-badge-${pal.instanceId}`}
+                          title={`Uitgesloten van bases door naam-prefix "${matchedPrefix}"${excludePrefixesFromBreeding ? ' (ook van Breeding)' : ''}`}
+                          className="font-mono-tabular text-[10px] font-semibold px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]"
+                        >
+                          {matchedPrefix}
+                        </span>
+                      )}
                       {donorTraits && (
                         <span
                           className="inline-flex items-center gap-1 font-mono-tabular text-[10px] font-semibold px-1.5 py-0.5 rounded border"
@@ -408,6 +449,7 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
           {selectedPal && (() => {
             const sp = resolveSpecies(selectedPal.speciesId);
             const isProtected = protectedPalIds.includes(selectedPal.instanceId);
+            const selectedMatchedPrefix = excludedPrefixByPalId.get(selectedPal.instanceId);
             const donorTraits = traitDonorMap.get(selectedPal.instanceId);
             const assignedBaseId = assignedPalIds[selectedPal.instanceId];
             const assignedBase = assignedBaseId ? baseById.get(assignedBaseId) : undefined;
@@ -476,6 +518,15 @@ export const TraitVaultView: React.FC<TraitVaultViewProps> = ({
                     {sp.elements.map((el) => (
                       <ElementBadge key={el} element={el} size="xs" showLabel />
                     ))}
+                    {selectedMatchedPrefix && (
+                      <span
+                        data-testid="drawer-excluded-prefix-badge"
+                        className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]"
+                      >
+                        Uitgesloten ({selectedMatchedPrefix}
+                        {excludePrefixesFromBreeding ? ' · ook Breeding' : ''})
+                      </span>
+                    )}
                     {assignedBase && (
                       <span
                         className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded border"

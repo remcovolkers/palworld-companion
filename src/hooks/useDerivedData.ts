@@ -3,6 +3,7 @@ import { useAppStore } from '../store/useAppStore';
 import { optimizeMultiBase } from '../engines/baseOptimizer';
 import { computeEasyUpgrades } from '../engines/breedingSolver';
 import { canonicalPassiveId } from '../data/registry';
+import { isPalExcludedByPrefix } from '../utils/palFilters';
 import type { ParsedPal, UpgradeGoalProfile } from '../types/palworld';
 
 const ELITE_DONOR_TRAITS = new Set([
@@ -29,6 +30,8 @@ export function useDerivedCompanionData() {
   const bases = useAppStore((s) => s.bases);
   const nightMode247 = useAppStore((s) => s.nightMode247);
   const excludePartyPals = useAppStore((s) => s.excludePartyPals);
+  const excludedNicknamePrefixes = useAppStore((s) => s.excludedNicknamePrefixes);
+  const excludePrefixesFromBreeding = useAppStore((s) => s.excludePrefixesFromBreeding);
   const protectedPalIds = useAppStore((s) => s.protectedPalIds);
   const surgery = useAppStore((s) => s.surgery);
   const upgradeModeTab = useAppStore((s) => s.upgradeModeTab);
@@ -116,6 +119,13 @@ export function useDerivedCompanionData() {
 
   const protectedSet = useMemo(() => new Set(protectedPalIds), [protectedPalIds]);
 
+  const breedingEligiblePals = useMemo(() => {
+    if (!excludePrefixesFromBreeding || excludedNicknamePrefixes.length === 0) {
+      return filteredPals;
+    }
+    return filteredPals.filter((pal) => !isPalExcludedByPrefix(pal, excludedNicknamePrefixes));
+  }, [filteredPals, excludePrefixesFromBreeding, excludedNicknamePrefixes]);
+
   // Global Multi-Base Allocation
   const optimization = useMemo(() => {
     if (!snapshot) return null;
@@ -123,33 +133,59 @@ export function useDerivedCompanionData() {
       nightMode247,
       excludePartyPals,
       protectedPalIds: protectedSet,
+      excludedNicknamePrefixes,
     });
-  }, [snapshot, bases, filteredPals, nightMode247, excludePartyPals, protectedSet]);
+  }, [
+    snapshot,
+    bases,
+    filteredPals,
+    nightMode247,
+    excludePartyPals,
+    protectedSet,
+    excludedNicknamePrefixes,
+  ]);
 
   // Easy Upgrade Opportunities (for active tab mode + progression-aware goal profile + comfortable catch zones)
   const upgrades = useMemo(() => {
-    if (!optimization || filteredPals.length === 0) return [];
-    return computeEasyUpgrades(optimization.bases, filteredPals, {
+    if (!optimization || breedingEligiblePals.length === 0) return [];
+    return computeEasyUpgrades(optimization.bases, breedingEligiblePals, {
       mode: upgradeModeTab,
       goalProfile: effectiveUpgradeGoalProfile,
       nightMode247,
       surgery,
       comfortableZoneIds,
     });
-  }, [optimization, filteredPals, upgradeModeTab, effectiveUpgradeGoalProfile, nightMode247, surgery, comfortableZoneIds]);
+  }, [
+    optimization,
+    breedingEligiblePals,
+    upgradeModeTab,
+    effectiveUpgradeGoalProfile,
+    nightMode247,
+    surgery,
+    comfortableZoneIds,
+  ]);
 
   // Also precompute same-species upgrades for Base Command Live Action Queue
   const sameSpeciesUpgrades = useMemo(() => {
-    if (!optimization || filteredPals.length === 0) return [];
+    if (!optimization || breedingEligiblePals.length === 0) return [];
     if (upgradeModeTab === 'same_species') return upgrades;
-    return computeEasyUpgrades(optimization.bases, filteredPals, {
+    return computeEasyUpgrades(optimization.bases, breedingEligiblePals, {
       mode: 'same_species',
       goalProfile: effectiveUpgradeGoalProfile,
       nightMode247,
       surgery,
       comfortableZoneIds,
     });
-  }, [optimization, filteredPals, upgradeModeTab, upgrades, effectiveUpgradeGoalProfile, nightMode247, surgery, comfortableZoneIds]);
+  }, [
+    optimization,
+    breedingEligiblePals,
+    upgradeModeTab,
+    upgrades,
+    effectiveUpgradeGoalProfile,
+    nightMode247,
+    surgery,
+    comfortableZoneIds,
+  ]);
 
   // Trait Donor Radar: mark cleanest/rarest carriers of elite Rainbow traits ("Niet condensen!")
   const traitDonorMap = useMemo(() => {
@@ -191,6 +227,12 @@ export function useDerivedCompanionData() {
       if (pal.location.type === 'base') continue; // Never count active base workers (incl. quota-free bases) as condense fodder
       if (assigned[pal.instanceId]) continue;
       if (protectedSet.has(pal.instanceId)) continue;
+      if (
+        excludedNicknamePrefixes.length > 0 &&
+        isPalExcludedByPrefix(pal, excludedNicknamePrefixes)
+      ) {
+        continue;
+      }
       if (traitDonorMap.has(pal.instanceId)) continue;
       if (pal.condenseRank > 0) continue; // Don't suggest already-condensed Pals as fodder
       if (Object.values(pal.appliedBooks).some((v) => (v ?? 0) > 0)) continue;
@@ -198,11 +240,12 @@ export function useDerivedCompanionData() {
     }
 
     return counts;
-  }, [filteredPals, optimization, protectedSet, traitDonorMap]);
+  }, [filteredPals, optimization, protectedSet, excludedNicknamePrefixes, traitDonorMap]);
 
   return {
     snapshot,
     filteredPals,
+    breedingEligiblePals,
     optimization,
     upgrades,
     sameSpeciesUpgrades,

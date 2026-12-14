@@ -16,6 +16,11 @@ import {
 } from '../../src/data/baseTemplates';
 import { createDemoSaveSnapshot } from '../../src/data/demoSave';
 import { sanitizePersistedBases, useAppStore } from '../../src/store/useAppStore';
+import {
+  detectNicknamePrefixSuggestions,
+  getMatchingExcludedPrefix,
+  isPalExcludedByPrefix,
+} from '../../src/utils/palFilters';
 import type { ParsedPal } from '../../src/types/palworld';
 
 describe('Global Multi-Base Allocator (baseOptimizer.ts)', () => {
@@ -1092,5 +1097,81 @@ describe('Global Multi-Base Allocator (baseOptimizer.ts)', () => {
     expect(useAppStore.getState().bases.every((b) => b.roles.length === 0 && b.template === 'custom')).toBe(true);
 
     store.removeBase(baseId);
+  });
+
+  it('excludes Pals matching configured nickname prefixes (e.g. EXP) from base allocation & swaps and auto-detects recurring prefixes', () => {
+    const expAstegon: ParsedPal = {
+      instanceId: 'exp-astegon',
+      speciesId: 'BlackMetalDragon',
+      nickname: 'EXP Astegon',
+      gender: 'Male',
+      level: 55,
+      isAlpha: true,
+      isLucky: false,
+      condenseRank: 4,
+      workSpeedSoulRank: 20,
+      passives: ['CraftSpeed_up3', 'CraftSpeed_up2', 'PAL_CorporateSlave'],
+      appliedBooks: {},
+      location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+    };
+    const bracketedExp: ParsedPal = {
+      ...expAstegon,
+      instanceId: 'exp-bracket',
+      nickname: '[exp] Orserk',
+      location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' },
+    };
+    const numberedExp: ParsedPal = {
+      ...expAstegon,
+      instanceId: 'exp-num',
+      nickname: 'EXP03',
+      location: { type: 'palbox', page: 1, slot: 3, label: 'P.1 · S.03' },
+    };
+    const normalDigtoise: ParsedPal = {
+      ...expAstegon,
+      instanceId: 'normal-dig',
+      speciesId: 'DrillGame',
+      nickname: 'Miner EXP', // EXP is NOT a prefix -> must NOT be excluded!
+      condenseRank: 0,
+      workSpeedSoulRank: 0,
+      passives: [],
+      location: { type: 'palbox', page: 1, slot: 4, label: 'P.1 · S.04' },
+    };
+
+    expect(getMatchingExcludedPrefix(expAstegon, ['EXP'])).toBe('EXP');
+    expect(getMatchingExcludedPrefix(bracketedExp, ['EXP'])).toBe('EXP');
+    expect(isPalExcludedByPrefix(numberedExp, ['exp'])).toBe(true);
+    expect(isPalExcludedByPrefix(normalDigtoise, ['EXP'])).toBe(false);
+
+    // Auto-detection finds EXP with 3 matching Pals (EXP Astegon, [exp] Orserk, EXP03)
+    const suggestions = detectNicknamePrefixSuggestions(
+      [expAstegon, bracketedExp, numberedExp, normalDigtoise],
+      [],
+      2,
+    );
+    expect(suggestions[0]).toEqual({ prefix: 'EXP', count: 3 });
+    expect(
+      detectNicknamePrefixSuggestions([expAstegon, bracketedExp, numberedExp], ['exp'], 2),
+    ).toEqual([]);
+
+    // Base optimizer must skip EXP Astegon when 'EXP' is excluded, picking normalDigtoise instead
+    const miningBase = createBaseFromTemplate('custom', 1, 'cfg-mine-pref', 'save-mine-pref');
+    miningBase.roles = [{ id: 'r-m', role: 'mining', label: 'Mining', count: 1, pinnedPalIds: {} }];
+
+    const optWithExp = optimizeMultiBase([miningBase], [expAstegon, normalDigtoise], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+      excludedNicknamePrefixes: [],
+    });
+    expect(optWithExp.bases[0]!.slots[0]!.recommendedPal?.instanceId).toBe('exp-astegon');
+
+    const optExcluded = optimizeMultiBase([miningBase], [expAstegon, normalDigtoise], {
+      nightMode247: true,
+      excludePartyPals: true,
+      protectedPalIds: new Set(),
+      excludedNicknamePrefixes: ['EXP'],
+    });
+    expect(optExcluded.bases[0]!.slots[0]!.recommendedPal?.instanceId).toBe('normal-dig');
+    expect(optExcluded.assignedPalIds['exp-astegon']).toBeUndefined();
   });
 });

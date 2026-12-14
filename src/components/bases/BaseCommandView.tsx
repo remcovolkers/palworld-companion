@@ -33,6 +33,7 @@ import {
 import { getRoleProfileDescription } from '../../data/baseTemplates';
 import { evaluateRanchOverview } from '../../data/ranchCatalog';
 import { formatRoiGain } from '../../utils/formatters';
+import { isPalExcludedByPrefix } from '../../utils/palFilters';
 import { EfficiencyRing } from '../common/EfficiencyRing';
 import { CoordPill, TraitPill } from '../common/TraitPill';
 import { PalAvatar } from '../common/PalAvatar';
@@ -116,6 +117,7 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
   const mobileQueueOpen = useAppStore((s) => s.mobileQueueOpen);
   const setMobileQueueOpen = useAppStore((s) => s.setMobileQueueOpen);
   const setHighlightedSwapId = useAppStore((s) => s.setHighlightedSwapId);
+  const excludedNicknamePrefixes = useAppStore((s) => s.excludedNicknamePrefixes);
 
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [onlyMissingReason, setOnlyMissingReason] = useState<boolean>(false);
@@ -197,12 +199,18 @@ export const BaseCommandView: React.FC<BaseCommandViewProps> = ({
   }, [activeBaseResult, activeBaseConfig, effectiveRoleFilter]);
 
   const ranchBadgeCounts = useMemo(() => {
-    const ev = evaluateRanchOverview(ownedPals, ranchOverview);
+    const ranchPals =
+      excludedNicknamePrefixes.length === 0
+        ? ownedPals
+        : ownedPals.filter(
+            (p) => p.location.type === 'base' || !isPalExcludedByPrefix(p, excludedNicknamePrefixes),
+          );
+    const ev = evaluateRanchOverview(ranchPals, ranchOverview);
     return {
       essentialActive: ev.counts.essentialActive,
       essentialTotal: ev.counts.essentialTotal,
     };
-  }, [ownedPals, ranchOverview]);
+  }, [ownedPals, ranchOverview, excludedNicknamePrefixes]);
 
   const handleInspectSwap = (swapId?: string) => {
     if (!swapId) return;

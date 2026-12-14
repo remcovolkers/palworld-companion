@@ -17,6 +17,7 @@ import type {
 interface BreedingWorkspaceViewProps {
   upgrades: EasyUpgradeOpportunity[];
   ownedPals: ParsedPal[];
+  allOwnedPals?: ParsedPal[];
   effectiveGoalProfile: UpgradeGoalProfile;
   hasAnyBaseRainbowTrait: boolean;
   optimization?: GlobalOptimizationResult | null;
@@ -28,6 +29,7 @@ interface BreedingWorkspaceViewProps {
 export const BreedingWorkspaceView: React.FC<BreedingWorkspaceViewProps> = ({
   upgrades,
   ownedPals,
+  allOwnedPals,
   effectiveGoalProfile,
   hasAnyBaseRainbowTrait,
   optimization,
@@ -123,7 +125,7 @@ export const BreedingWorkspaceView: React.FC<BreedingWorkspaceViewProps> = ({
           ranchOverview={ranchOverview}
         />
       ) : (
-        <ActivePensView ownedPals={ownedPals} eggsBySpecies={eggsBySpecies} />
+        <ActivePensView ownedPals={allOwnedPals ?? ownedPals} eggsBySpecies={eggsBySpecies} />
       )}
     </div>
   );

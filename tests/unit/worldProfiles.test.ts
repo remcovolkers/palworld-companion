@@ -173,6 +173,8 @@ describe('Multi-World Save Switcher & LevelMeta.sav', () => {
     expect(useAppStore.getState().bases[0]!.breedingPens).toBe(1);
     useAppStore.getState().setSurgeryEnabled(false);
     useAppStore.getState().setComfortableZoneIds(['windswept_hills']);
+    useAppStore.getState().addExcludedNicknamePrefix('EXP');
+    useAppStore.getState().setExcludePrefixesFromBreeding(true);
     useAppStore.getState().renameWorldProfile(idA, 'Mijn Guild Wereld');
     const baseAId = useAppStore.getState().bases[0]!.id;
     useAppStore.getState().renameBase(baseAId, 'Guild Hoofdbasis');
@@ -185,6 +187,8 @@ describe('Multi-World Save Switcher & LevelMeta.sav', () => {
     expect(useAppStore.getState().worldProfiles).toHaveLength(2);
     expect(useAppStore.getState().surgery.enabled).toBe(true);
     expect(useAppStore.getState().comfortableZoneIds).toEqual([]);
+    expect(useAppStore.getState().excludedNicknamePrefixes).toEqual([]);
+    expect(useAppStore.getState().excludePrefixesFromBreeding).toBe(false);
     useAppStore.getState().setNightMode247(false);
     useAppStore.getState().setComfortableZoneIds(['world_tree']);
 
@@ -202,6 +206,8 @@ describe('Multi-World Save Switcher & LevelMeta.sav', () => {
     expect(useAppStore.getState().surgery.enabled).toBe(false);
     expect(useAppStore.getState().nightMode247).toBe(true);
     expect(useAppStore.getState().comfortableZoneIds).toEqual(['windswept_hills']);
+    expect(useAppStore.getState().excludedNicknamePrefixes).toEqual(['EXP']);
+    expect(useAppStore.getState().excludePrefixesFromBreeding).toBe(true);
     expect(useAppStore.getState().bases[0]!.name).toBe('Guild Hoofdbasis');
 
     // Re-upload World A -> smart matching updates profile A in-place, keeping customName & base name!

@@ -1672,4 +1672,172 @@ test.describe('Palworld Companion App — Desktop & Mobile-Ready E2E Suite', () 
 
     expect(consoleErrors).toEqual([]);
   });
+
+  test('14. Excluded Nickname Prefixes (EXP), Optional Breeding Toggle, Auto-Suggestions & Trait Vault Filter (Desktop + Mobile + WCAG)', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === 'mobile';
+    const shotBucket = isMobile ? 'mobile' : 'desktop';
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await bootDemoSave(page);
+
+    // Import a lightweight .palcomp.json with 3 EXP-prefixed expedition Pals so auto-detection & exclusion run on real UI data
+    await navigateTo(page, 'save_sync', isMobile);
+    const expPortable = {
+      format: 'palforge-snapshot',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      snapshot: {
+        version: 1,
+        sourceType: 'json_import',
+        fileName: 'exp-test.palcomp.json',
+        worldName: 'Expedition Test',
+        importedAt: new Date().toISOString(),
+        isDedicatedServer: false,
+        players: [{ playerUid: 'p1', playerName: 'Tester', palCount: 4 }],
+        guilds: [],
+        bases: [
+          {
+            baseId: 'b-exp',
+            name: 'Base 1',
+            workerInstanceIds: ['w-base-1'],
+            detectedBreedingPens: 0,
+            baseCampLevel: 15,
+          },
+        ],
+        pals: [
+          {
+            instanceId: 'w-base-1',
+            speciesId: 'DrillGame',
+            gender: 'Male',
+            level: 30,
+            isAlpha: false,
+            isLucky: false,
+            condenseRank: 0,
+            workSpeedSoulRank: 0,
+            passives: [],
+            appliedBooks: {},
+            ownerPlayerUid: 'p1',
+            location: { type: 'base', baseId: 'b-exp', baseName: 'Base 1', slot: 1, label: 'Base 1 · S.01' },
+          },
+          {
+            instanceId: 'exp-1',
+            speciesId: 'BlackMetalDragon',
+            nickname: 'EXP Astegon',
+            gender: 'Male',
+            level: 55,
+            isAlpha: true,
+            isLucky: false,
+            condenseRank: 4,
+            workSpeedSoulRank: 10,
+            passives: ['CraftSpeed_up3', 'CraftSpeed_up2'],
+            appliedBooks: {},
+            ownerPlayerUid: 'p1',
+            location: { type: 'palbox', page: 1, slot: 1, label: 'P.1 · S.01' },
+          },
+          {
+            instanceId: 'exp-2',
+            speciesId: 'ThunderDragonMan',
+            nickname: '[EXP] Orserk',
+            gender: 'Female',
+            level: 55,
+            isAlpha: false,
+            isLucky: false,
+            condenseRank: 4,
+            workSpeedSoulRank: 0,
+            passives: ['CraftSpeed_up2'],
+            appliedBooks: {},
+            ownerPlayerUid: 'p1',
+            location: { type: 'palbox', page: 1, slot: 2, label: 'P.1 · S.02' },
+          },
+          {
+            instanceId: 'exp-3',
+            speciesId: 'Anubis',
+            nickname: 'EXP03',
+            gender: 'Male',
+            level: 50,
+            isAlpha: false,
+            isLucky: false,
+            condenseRank: 3,
+            workSpeedSoulRank: 0,
+            passives: [],
+            appliedBooks: {},
+            ownerPlayerUid: 'p1',
+            location: { type: 'palbox', page: 1, slot: 3, label: 'P.1 · S.03' },
+          },
+        ],
+        warnings: [],
+      },
+      config: {},
+    };
+
+    await page.getByTestId('save-file-input').setInputFiles({
+      name: 'exp-test.palcomp.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(expPortable), 'utf-8'),
+    });
+    await expect(page.getByTestId('sync-prefix-suggest-exp')).toBeVisible();
+
+    // 1. Open Wereldregels popover -> expand compact Naam-prefixes uitsluiten -> click 1-click "+ EXP (3)"
+    await page.getByTestId('world-rules-trigger').click();
+    const rulesPopover = page.getByTestId('world-rules-popover');
+    await expect(rulesPopover).toBeVisible();
+    await rulesPopover.getByTestId('rules-prefix-toggle').click();
+    await expect(rulesPopover.getByTestId('rules-prefix-suggest-exp')).toContainText('EXP');
+    await expect(rulesPopover.getByTestId('rules-prefix-suggest-exp')).toContainText('(3)');
+    // Breeding toggle is hidden while 0 prefixes are active (progressive disclosure!)
+    await expect(rulesPopover.getByTestId('rules-prefix-breeding-toggle')).toHaveCount(0);
+
+    await rulesPopover.getByTestId('rules-prefix-suggest-exp').click();
+    await expect(rulesPopover.getByTestId('rules-prefix-chip-exp')).toBeVisible();
+    await expect(rulesPopover.getByTestId('rules-prefix-count')).toContainText('3 Pals');
+    await expect(rulesPopover.getByTestId('rules-prefix-breeding-toggle')).toBeVisible();
+    await rulesPopover.getByTestId('rules-prefix-breeding-toggle').check();
+
+    // WCAG 2.1 AA + overflow check + fresh screenshot of Wereldregels popover with EXP active
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:rules-excluded-prefixes`);
+    const axeRules = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(axeRules.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
+
+    await page.screenshot({
+      path: `e2e/screenshots/${shotBucket}/18-rules-excluded-prefixes.png`,
+      fullPage: false,
+    });
+    await page.keyboard.press('Escape');
+
+    // 2. Base Command -> Digtoise requires Mining -> EXP Astegon MUST NOT be recommended as swap!
+    await navigateTo(page, 'bases', isMobile);
+    const digCard = page.locator('[data-testid^="free-worker-card-"]').filter({ hasText: 'Digtoise' }).first();
+    await expect(digCard).toBeVisible();
+    await digCard.locator('[data-testid$="-mining"]').click();
+    await expect(digCard.getByTestId('free-swap-replace-panel')).toHaveCount(0);
+
+    // 3. Trait Vault -> conditional "Uitgesloten (3)" pill appears & drawer shows prefix status
+    await navigateTo(page, 'palbox', isMobile);
+    const excludedPill = page.getByTestId('vault-filter-excluded');
+    await expect(excludedPill).toBeVisible();
+    await expect(excludedPill).toContainText('Uitgesloten (3)');
+    await excludedPill.click();
+    await expect(page.getByTestId('pal-excluded-badge-exp-1')).toContainText('EXP');
+    await page.getByTestId('pal-excluded-badge-exp-1').click();
+    await expect(page.getByTestId('pal-detail-drawer')).toBeVisible();
+    await expect(page.getByTestId('drawer-excluded-prefix-badge')).toContainText('Uitgesloten (EXP · ook Breeding)');
+    await assertNoHorizontalOverflow(page, `${testInfo.project.name}:vault-excluded-filter`);
+    await page.keyboard.press('Escape');
+
+    // 4. Removing EXP prefix restores EXP Astegon as Mining swap cleanly
+    await page.getByTestId('world-rules-trigger').click();
+    await page.getByTestId('rules-prefix-chip-exp').click();
+    await expect(page.getByTestId('rules-prefix-chip-exp')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await navigateTo(page, 'bases', isMobile);
+    await expect(digCard.getByTestId('free-swap-replace-panel')).toContainText('Astegon');
+
+    expect(consoleErrors).toEqual([]);
+  });
 });

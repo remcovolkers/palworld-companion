@@ -7,6 +7,7 @@ import {
   WORK_TYPE_LABELS,
 } from '../data/registry';
 import { formatRoiGain } from '../utils/formatters';
+import { isPalExcludedByPrefix } from '../utils/palFilters';
 import type {
   AssignedSlotResult,
   BaseConfig,
@@ -26,6 +27,7 @@ export interface OptimizerOptions {
   nightMode247: boolean;
   excludePartyPals: boolean;
   protectedPalIds: Set<string>;
+  excludedNicknamePrefixes?: readonly string[];
   antiChurnBonusPct?: number; // Default 0.03 (+3% stickiness for already-deployed Pals)
 }
 
@@ -189,9 +191,11 @@ export function optimizeMultiBase(
   const antiChurn = options.antiChurnBonusPct ?? 0.03;
 
   // Filter eligible pool
+  const excludedPrefixes = options.excludedNicknamePrefixes ?? [];
   const eligiblePool = allPals.filter((pal) => {
     if (options.excludePartyPals && pal.location.type === 'party') return false;
     if (options.protectedPalIds.has(pal.instanceId)) return false;
+    if (excludedPrefixes.length > 0 && isPalExcludedByPrefix(pal, excludedPrefixes)) return false;
     return true;
   });
 

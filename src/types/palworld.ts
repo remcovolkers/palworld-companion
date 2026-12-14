@@ -278,6 +278,8 @@ export interface WorldProfileConfig {
   selectedPlayerUid: string | null;
   includeGuildPals: boolean;
   excludePartyPals: boolean;
+  excludedNicknamePrefixes: string[];
+  excludePrefixesFromBreeding: boolean;
   protectedPalIds: string[];
   nightMode247: boolean;
   surgery: SurgeryConfig;
