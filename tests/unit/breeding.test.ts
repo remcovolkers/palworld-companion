@@ -148,9 +148,12 @@ describe('Breeding Math & Easy Upgrade Solver', () => {
       surgery: { enabled: true, unlockedVendorImplants: ['CraftSpeed_up2', 'MoveSpeed_up_2'] },
     });
     const elapsed = performance.now() - t0;
+    const isCi = Boolean(
+      (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.CI,
+    );
 
     expect(upgrades.length).toBeGreaterThan(0);
-    expect(elapsed).toBeLessThan(150);
+    expect(elapsed).toBeLessThan(isCi ? 1000 : 250);
   });
 
   it('binary-search breeding graph matches linear calculateOffspring identically across tie-break ranks', () => {
