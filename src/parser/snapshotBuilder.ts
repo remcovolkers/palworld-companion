@@ -558,6 +558,7 @@ export async function parseSaveFiles(
 
   // 7. Parse optional Dimensional Pal Storage (*_dps.sav) & GlobalPalStorage.sav
   const multiDpsFiles = dpsSavFiles.length > 1;
+  const showDpsOwnerLabel = multiDpsFiles || playerMap.size > 1;
   for (let dpsIdx = 0; dpsIdx < dpsSavFiles.length; dpsIdx++) {
     const dpsFile = dpsSavFiles[dpsIdx]!;
     try {
@@ -565,11 +566,11 @@ export async function parseSaveFiles(
       const ownerFromFile = extractUidFromFileName(dpsFile.name);
       const ownerInfo = ownerFromFile ? playerMap.get(ownerFromFile) : undefined;
       const extraPals = parseSidecarStorageGvas(dpsGvas, 'dps', {
-        fileKey: ownerFromFile ?? `file${dpsIdx}`,
+        fileKey: ownerFromFile ? `${ownerFromFile}-${dpsIdx}` : `file${dpsIdx}`,
         fallbackOwnerUid: ownerFromFile,
         fallbackOwnerName: ownerInfo?.playerName,
         fallbackGuildId: ownerInfo?.guildId,
-        storageOwnerLabel: multiDpsFiles && ownerInfo?.playerName ? ownerInfo.playerName : undefined,
+        storageOwnerLabel: showDpsOwnerLabel && ownerInfo?.playerName ? ownerInfo.playerName : undefined,
         playerMap,
         seenInstanceIds,
       });
@@ -579,8 +580,9 @@ export async function parseSaveFiles(
         seenInstanceIds.add(ep.instanceId);
         pals.push(ep);
       }
-    } catch {
-      warnings.push(`Dimensional Pal Storage (${dpsFile.name}) kon niet worden gelezen.`);
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? `: ${err.message}` : '.';
+      warnings.push(`Dimensional Pal Storage (${dpsFile.name}) kon niet worden gelezen${detail}`);
     }
   }
   if (globalPalboxFile) {
@@ -1148,10 +1150,21 @@ function parseSidecarStorageGvas(
       extractGuidField(individualIdObj?.PlayerUId) ?? meta.fallbackOwnerUid;
 
     const saveParamField = slot.SaveParameter;
+    const nestedSaveParam =
+      saveParamField &&
+      typeof saveParamField === 'object' &&
+      !(saveParamField instanceof Uint8Array)
+        ? (saveParamField as PropertyDict).SaveParameter
+        : undefined;
     const rawField =
       slot.RawData ??
       (saveParamField && typeof saveParamField === 'object' && !(saveParamField instanceof Uint8Array)
         ? (saveParamField as PropertyDict).RawData
+        : undefined) ??
+      (nestedSaveParam &&
+      typeof nestedSaveParam === 'object' &&
+      !(nestedSaveParam instanceof Uint8Array)
+        ? (nestedSaveParam as PropertyDict).RawData
         : undefined);
 
     let dec: DecodedCharacterParam | null = null;
@@ -1353,7 +1366,10 @@ function extractNestedId(val: unknown): string | undefined {
 }
 
 function extractUidFromFileName(fileName: string): string | undefined {
-  const m = fileName.match(/([0-9a-f]{32})/i);
+  // Always inspect only the basename so a 32-hex World directory ID
+  // (e.g. `0C51224E4BA7D7F2D0DC34A3E4A3AF77/Players/<PlayerUID>_dps.sav`) never shadows the Player UID.
+  const baseName = fileName.replace(/\\/g, '/').split('/').pop() ?? fileName;
+  const m = baseName.match(/([0-9a-f]{32})/i);
   if (!m?.[1]) return undefined;
   const h = m[1].toLowerCase();
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;

@@ -154,7 +154,12 @@ export function extractCharacterFromObject(
 
   const isPlayer = Boolean(unwrap(rawObj.IsPlayer));
   const rawCharId = String(unwrap(rawObj.CharacterID) ?? '');
-  const nickname = String(unwrap(rawObj.NickName) ?? '').trim() || undefined;
+  const primaryNick = unwrap(rawObj.NickName);
+  const filteredNick = unwrap(rawObj.FilteredNickName);
+  const nickname =
+    (typeof primaryNick === 'string' && primaryNick.trim()) ||
+    (typeof filteredNick === 'string' && filteredNick.trim()) ||
+    undefined;
 
   if (isPlayer) {
     return {
@@ -565,8 +570,8 @@ function scanGuildAdminAndPlayers(raw: Uint8Array, startOffset: number): Scanned
     const playerCount = r.readUint32();
     if (playerCount > 128) continue;
 
-    // Try both player entry layouts: standard (0 extra bytes) and v1.0 rank-byte (1 extra byte after name)
-    const extraByteModes = playerCount <= 1 ? [0] : [0, 1];
+    // Try standard (0 extra bytes) and v1.0 rank extensions (1 or 4 extra bytes after name)
+    const extraByteModes = playerCount <= 1 ? [0] : [0, 1, 4];
     for (const extraByte of extraByteModes) {
       const pr = new BinaryReader(raw);
       pr.seek(r.offset);

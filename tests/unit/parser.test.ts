@@ -1056,4 +1056,197 @@ describe('Palworld Binary .sav Decompressor & Selective Skip-Parser', () => {
     expect(dpsPals[0]!.ivs?.hp).toBe(94);
     expect(dpsPals[0]!.ownerPlayerUid).toBe('00000000-0000-0000-0000-000000000002');
   });
+
+  it('extracts player UID from basename (not 32-hex World dir) so multi-player *_dps.sav files never collide or lose guild ownership', async () => {
+    // Build a synthetic Level.sav with a 2-player Guild ("Blue Guild": Remco + Mel)
+    const guildRaw = new BinWriter();
+    guildRaw.writeGuid([0xaaaaaaaa, 0xbbbbbbbb, 0xcccccccc, 0xdddddddd]); // group_id
+    guildRaw.writeFString('BlueGuildRaw');
+    guildRaw.writeUint32(0); // 0 character handles
+    guildRaw.writeUint8(0); // org_type
+    guildRaw.writeUint32(0); // 0 base_ids
+    guildRaw.writeInt32(12); // base_camp_level
+    guildRaw.writeUint32(0); // 0 points
+    guildRaw.writeFString('Blue Guild');
+    guildRaw.writeGuid([0, 0, 0, 0]); // modifier
+    guildRaw.writeGuid([0, 0, 0, 1]); // admin_player_uid (Remco)
+    guildRaw.writeUint32(2); // 2 players
+    guildRaw.writeGuid([0, 0, 0, 1]); // Remco
+    guildRaw.writeUint64(100000);
+    guildRaw.writeFString('Remco');
+    guildRaw.writeGuid([0, 0, 0, 2]); // Mel
+    guildRaw.writeUint64(100001);
+    guildRaw.writeFString('Mel');
+    const guildRawBytes = guildRaw.toBytes();
+
+    const gmap = new BinWriter();
+    gmap.writeUint32(0);
+    gmap.writeUint32(1); // 1 guild entry
+    gmap.writeGuid([0xaaaaaaaa, 0xbbbbbbbb, 0xcccccccc, 0xdddddddd]); // key GUID
+
+    const gTypeStr = new BinWriter();
+    gTypeStr.writeFString('EPalGroupType::Guild');
+    const gTypeBuf = gTypeStr.toBytes();
+    gmap.writeFString('GroupType');
+    gmap.writeFString('EnumProperty');
+    gmap.writeUint64(gTypeBuf.length);
+    gmap.writeFString('EPalGroupType');
+    gmap.writeUint8(0);
+    gmap.writeBytes(gTypeBuf);
+
+    const gRawArr = new BinWriter();
+    gRawArr.writeUint32(guildRawBytes.length);
+    gRawArr.writeBytes(guildRawBytes);
+    const gRawArrBytes = gRawArr.toBytes();
+    gmap.writeFString('RawData');
+    gmap.writeFString('ArrayProperty');
+    gmap.writeUint64(gRawArrBytes.length);
+    gmap.writeFString('ByteProperty');
+    gmap.writeUint8(0);
+    gmap.writeBytes(gRawArrBytes);
+    gmap.writeFString('None');
+    const gmapBytes = gmap.toBytes();
+
+    const world = new BinWriter();
+    world.writeFString('GroupSaveDataMap');
+    world.writeFString('MapProperty');
+    world.writeUint64(gmapBytes.length);
+    world.writeFString('StructProperty');
+    world.writeFString('StructProperty');
+    world.writeUint8(0);
+    world.writeBytes(gmapBytes);
+    world.writeFString('None');
+    const worldBytes = world.toBytes();
+
+    const levelRoot = new BinWriter();
+    levelRoot.writeAscii('GVAS');
+    levelRoot.writeInt32(3);
+    levelRoot.writeInt32(522);
+    levelRoot.writeInt32(1008);
+    levelRoot.writeUint16(5);
+    levelRoot.writeUint16(1);
+    levelRoot.writeUint16(1);
+    levelRoot.writeUint32(0);
+    levelRoot.writeFString('++UE5');
+    levelRoot.writeInt32(3);
+    levelRoot.writeInt32(0);
+    levelRoot.writeFString('/Script/Pal.PalWorldSaveGame');
+    levelRoot.writeFString('worldSaveData');
+    levelRoot.writeFString('StructProperty');
+    levelRoot.writeUint64(worldBytes.length);
+    levelRoot.writeFString('PalWorldSaveData');
+    levelRoot.writeGuid([0, 0, 0, 0]);
+    levelRoot.writeUint8(0);
+    levelRoot.writeBytes(worldBytes);
+    levelRoot.writeFString('None');
+
+    const buildRealDps = (species: string, filteredNick?: string): Uint8Array => {
+      const spBody = new BinWriter();
+      const cid = new BinWriter();
+      cid.writeFString(species);
+      const cidBuf = cid.toBytes();
+      spBody.writeFString('CharacterID');
+      spBody.writeFString('NameProperty');
+      spBody.writeUint64(cidBuf.length);
+      spBody.writeUint8(0);
+      spBody.writeBytes(cidBuf);
+
+      if (filteredNick) {
+        const emptyNick = new BinWriter();
+        emptyNick.writeFString('');
+        const emptyBuf = emptyNick.toBytes();
+        spBody.writeFString('NickName');
+        spBody.writeFString('StrProperty');
+        spBody.writeUint64(emptyBuf.length);
+        spBody.writeUint8(0);
+        spBody.writeBytes(emptyBuf);
+
+        const fn = new BinWriter();
+        fn.writeFString(filteredNick);
+        const fnBuf = fn.toBytes();
+        spBody.writeFString('FilteredNickName');
+        spBody.writeFString('StrProperty');
+        spBody.writeUint64(fnBuf.length);
+        spBody.writeUint8(0);
+        spBody.writeBytes(fnBuf);
+      }
+
+      spBody.writeFString('None');
+      const spBytes = spBody.toBytes();
+
+      const slotStruct = new BinWriter();
+      slotStruct.writeFString('SaveParameter');
+      slotStruct.writeFString('StructProperty');
+      slotStruct.writeUint64(spBytes.length);
+      slotStruct.writeFString('PalIndividualCharacterSaveParameter');
+      slotStruct.writeGuid([0, 0, 0, 0]);
+      slotStruct.writeUint8(0);
+      slotStruct.writeBytes(spBytes);
+      slotStruct.writeFString('None');
+      const slotBytes = slotStruct.toBytes();
+
+      const arr = new BinWriter();
+      arr.writeUint32(1);
+      arr.writeFString('SaveParameterArray');
+      arr.writeFString('StructProperty');
+      arr.writeUint64(slotBytes.length);
+      arr.writeFString('PalDimensionPalStorageSaveParameter');
+      arr.writeGuid([0, 0, 0, 0]);
+      arr.writeUint8(0);
+      arr.writeBytes(slotBytes);
+      const arrBytes = arr.toBytes();
+
+      const root = new BinWriter();
+      root.writeAscii('GVAS');
+      root.writeInt32(3);
+      root.writeInt32(522);
+      root.writeInt32(1008);
+      root.writeUint16(5);
+      root.writeUint16(1);
+      root.writeUint16(1);
+      root.writeUint32(0);
+      root.writeFString('++UE5');
+      root.writeInt32(3);
+      root.writeInt32(0);
+      root.writeFString('/Script/Pal.PalDimensionStorageSaveGame');
+      root.writeFString('SaveParameterArray');
+      root.writeFString('ArrayProperty');
+      root.writeUint64(arrBytes.length);
+      root.writeFString('StructProperty');
+      root.writeUint8(0);
+      root.writeBytes(arrBytes);
+      root.writeFString('None');
+      return wrapPlZ(root.toBytes(), false);
+    };
+
+    const snap = await parseSaveFiles([
+      { name: '0C51224E4BA7D7F2D0DC34A3E4A3AF77/Level.sav', data: wrapPlZ(levelRoot.toBytes(), false) },
+      {
+        name: '0C51224E4BA7D7F2D0DC34A3E4A3AF77/Players/00000000000000000000000000000001_dps.sav',
+        data: buildRealDps('Anubis', 'EXP Anubis'),
+      },
+      {
+        name: '0C51224E4BA7D7F2D0DC34A3E4A3AF77/Players/00000000000000000000000000000002_dps.sav',
+        data: buildRealDps('HerculesBeetle'),
+      },
+    ]);
+
+    const dpsPals = snap.pals.filter((p) => p.location.type === 'dps');
+    expect(dpsPals).toHaveLength(2);
+
+    const remcoPal = dpsPals.find((p) => p.speciesId === 'Anubis')!;
+    const melPal = dpsPals.find((p) => p.speciesId === 'HerculesBeetle')!;
+
+    expect(remcoPal.ownerPlayerUid).toBe('00000000-0000-0000-0000-000000000001');
+    expect(remcoPal.ownerPlayerName).toBe('Remco');
+    expect(remcoPal.guildId).toBe('aaaaaaaa-bbbb-bbbb-cccc-ccccdddddddd');
+    expect(remcoPal.location.label).toBe('DPS (Remco) P.1 · S.01');
+    expect(remcoPal.nickname).toBe('EXP Anubis');
+
+    expect(melPal.ownerPlayerUid).toBe('00000000-0000-0000-0000-000000000002');
+    expect(melPal.ownerPlayerName).toBe('Mel');
+    expect(melPal.guildId).toBe('aaaaaaaa-bbbb-bbbb-cccc-ccccdddddddd');
+    expect(melPal.location.label).toBe('DPS (Mel) P.1 · S.01');
+    expect(melPal.instanceId).not.toBe(remcoPal.instanceId);
+  });
 });
